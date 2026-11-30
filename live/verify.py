@@ -17,6 +17,9 @@ A name missing from the patch is reported with the reason the run recorded (patc
 by live/remark.py since 2026-11-17: a code such as stale_chain, fetch_http_429, fetch_network, empty_chain, combine, plus
 the detail and whether a retry ran). Every result also lists the run's remark_failed names, so a fetch problem on a name
 nobody asked about still shows.
+With --chains PATCH_JSON (the live workflow's last step, on the patch that run wrote) only one check runs: every
+researched name has a chain quoted in the session, from Cboe or the Nasdaq fallback (Kilian 2026-11-30 "this should
+literally never happen because of the nasdaq chain"); any name whose chain failed on both sources turns the run red.
 Prints one JSON line; exit 0 when all hold, 1 (with the reason and the fix) when any fails. Run by live/nightly.sh after
 every push, research and tape step; anyone can run it to answer "is the page live?".
 """
@@ -36,6 +39,9 @@ ROOT = opt('--root', '/mnt/project-files')
 SINCE = opt('--since', '')
 WAIT = int(opt('--wait', '300'))
 BASE_ONLY = '--base-only' in ARGS
+CHAINS = opt('--chains')
+CHAIN_CODES = {'fetch_http_429', 'fetch_http_5xx', 'fetch_http', 'fetch_network', 'fetch_bad_json', 'empty_chain', 'chain_parse',
+               'stale_chain', 'error'}
 SYMS = [a.upper() for a in ARGS if a != '--base-only']
 
 
@@ -64,6 +70,7 @@ def reason(s, reasons, old):  # one readable line for why the run left s without
     if isinstance(f, str): return f
     out = f"{f.get('code')}: {f.get('detail')}"
     if f.get('first'): out += f" (after a retry; first try {f['first'].get('code')}: {f['first'].get('detail')})"
+    if f.get('nasdaq'): out += f" (Nasdaq fallback: {f['nasdaq']})"
     if f.get('pull'): out += f" (pull: {f['pull'].get('code')}: {f['pull'].get('detail')})"
     if f.get('kept_leg_utc'): out += f", kept the leg pulled {f['kept_leg_utc']}"
     return out
@@ -74,7 +81,20 @@ def fail(why, fix, **kw):
     sys.exit(1)
 
 
+def chains(path):  # live.yml's last step: no researched name may be left without a chain quoted in the session
+    p = json.load(open(path))
+    bad = {s: reason(s, p.get('remark_failed') or {}, False) for s, f in sorted((p.get('remark_failed') or {}).items())
+           if f.get('code') in CHAIN_CODES or (f.get('pull') or {}).get('code') in CHAIN_CODES}
+    nq = sorted(p.get('remark_nasdaq') or {})
+    if bad:
+        fail(f'{len(bad)} researched name(s) have no option chain quoted in this session from Cboe or Nasdaq; they were not '
+             're-marked (never built on a stale chain)', 'read the reasons below; a Nasdaq parse error means nasdaq_chain.py '
+             'needs a fix, then live/nightly.sh push', stale=bad, nasdaq_fallback=nq, version=p.get('version'))
+    print(json.dumps(dict(live_verify='ok', checked='chains', nasdaq_fallback=nq, version=p.get('version'))))
+
+
 def main():
+    if CHAINS: return chains(CHAINS)
     want = page_key(os.path.join(ROOT, 'valuation', 'report.html'))
     sl = branch_file('live-data', 'slice.json') or {}
     if sl.get('base') != want:
@@ -113,6 +133,7 @@ def main():
              'empty_chain, chain_parse, combine or no_prior need a look at the name', page_key=want, version=patch.get('version'),
              remark_failed=failed)
     print(json.dumps(dict(live_verify='ok', page_key=want, version=patch.get('version'), remark_failed=failed,
+                          nasdaq_fallback=sorted(patch.get('remark_nasdaq') or {}),
                           names={s: {k: rem[s].get(k) for k in ('target', 'research') if rem[s].get(k) is not None} for s in syms})))
 
 
