@@ -34,7 +34,15 @@ then live/nightly.sh tape).
 Failure reasons (Kilian 2026-11-17): every researched name that gets no fresh leg is in 'failed' or 'skipped' with a code
 (fetch_http_429, fetch_http_5xx, fetch_http, fetch_network, fetch_bad_json, empty_chain, chain_parse, stale_chain, combine,
 research_combine; skipped: no_live_quote, quote_not_in_session, no_prior) and the detail; stale, empty, 429, 5xx and network
-failures get one more pull at the end of the run ('retried'). live/run.py writes all three into the patch and
+failures get one more pull at the end of the run ('retried').
+Nasdaq fallback (Kilian 2026-11-30 "this should literally never happen because of the nasdaq chain"; card 2026-11-24
+"Nasdaq only when Cboe is stale"): every Cboe failure above (stale, empty, unreadable or a failed fetch) gets one Nasdaq
+pull (valuation/nasdaq_chain.py) in the same attempt; a Nasdaq chain quoted in the session is used like a Cboe one (its
+legs carry chain_source='nasdaq', the page tags them) and the name is listed in 'nasdaq' with the Cboe failure. Until
+then only the nightly had the fallback, so a Cboe chain stuck on Nov 20-23 left 11 names unre-marked all day on 11-30.
+A name is in 'failed' only when both sources failed; its code is the Cboe one and 'nasdaq' holds Nasdaq's reason.
+No leg is ever built from a chain not quoted in the live session, and live.yml's last step turns the run red while any
+researched name is left without a fresh chain after both sources (live/verify.py --chains). live/run.py writes all three into the patch and
 live/verify.py prints them. A pushed research round whose pull failed is still re-marked on the slice's own leg.
 Prints one JSON line."""
 import datetime as dt, glob, json, math, os, shutil, socket, sys, tempfile, time, urllib.error
@@ -74,25 +82,50 @@ def why(e):  # a pull's exception -> (code, detail)
     return 'error', f'{type(e).__name__}: {e}'[:200]
 
 
-def attempt(s, chains, session_date):  # (m12, m1) on a chain quoted in the live session, else a failure dict
-    try: os.remove(f'{chains}/{s}.json')  # a retry must not read the first pull's cached chain
-    except FileNotFoundError: pass
-    t = time.time()
+def cboe(s, chains, session_date):  # (m12, m1) on Cboe's chain quoted in the live session, else a failure dict
     try:
         m12, m1 = pull(s, chains)
     except (Exception, SystemExit) as e:
         code, detail = why(e)
-        return None, dict(code=code, detail=detail, at=t)
+        return None, dict(code=code, detail=detail)
     if m12['market_date'] != session_date:
         return None, dict(code='stale_chain', detail=f"chain quoted {m12['market_date']}, not {session_date}",
-                          chain_date=m12['market_date'], at=t)
+                          chain_date=m12['market_date'])
     return (m12, m1), None
+
+
+def nasdaq(s, chains, session_date):  # the same on Nasdaq's chain (nasdaq_chain.py, Cboe format), else Nasdaq's reason
+    d = f'{chains}/nasdaq'
+    try:
+        j = nasdaq_chain.fetch(session_date, s); dd = j['data']
+        if dd['last_trade_time'][:10] != session_date or not dd['options']:
+            return None, f"Nasdaq chain last trade {dd['last_trade_time']}, {len(dd['options'])} quotes"
+        os.makedirs(d, exist_ok=True); json.dump(j, open(f'{d}/{s}.json', 'w'))
+        m12, m1 = market_dist.market_dist(s, d), market_dist.market_dist(s, d, 30)
+    except (Exception, SystemExit) as e:
+        return None, f'{type(e).__name__}: {e}'[:200]
+    if m12['market_date'] != session_date: return None, f"Nasdaq chain quoted {m12['market_date']}, not {session_date}"
+    return (m12, m1), None
+
+
+def attempt(s, chains, session_date):  # (m12, m1) on a chain quoted in the live session (Cboe, else Nasdaq), else a failure dict
+    for f in (f'{chains}/{s}.json', f'{chains}/nasdaq/{s}.json'):  # a retry must not read the first pull's cached chain
+        try: os.remove(f)
+        except FileNotFoundError: pass
+    t = time.time()
+    legs, f = cboe(s, chains, session_date)
+    if legs: return legs, None
+    legs, nq = nasdaq(s, chains, session_date)
+    if legs:
+        for m in legs: m['cboe_failed'] = f
+        return legs, None
+    return None, dict(f, nasdaq=nq, at=t)
 
 
 if __name__ == '__main__':
     SLICE, OUT = (os.path.abspath(a) for a in sys.argv[1:3])
     V = f'{SLICE}/valuation'; sys.path.insert(0, V); os.chdir(V)
-    import book, combine, divs, last_print, market_dist
+    import book, combine, divs, last_print, market_dist, nasdaq_chain
     combine._LOG_OPS = {}  # collect forecast_log.csv rows and drop them
     META = json.load(open(f'{SLICE}/slice.json')); D = META['date']
     PUSHED = {k: v for k, v in (META.get('research') or {}).items() if v > D}  # intraday research rounds (live/nightly.sh research)
@@ -102,7 +135,7 @@ if __name__ == '__main__':
     session = max([q.get('date') or '' for q in quotes.values()] + [''])
     for f in glob.glob(f'{R}/*.json'):  # a market leg from an earlier session is the nightly's job now
         if json.load(open(f)).get('market_date') != session: os.remove(f)
-    pulled, checked, failed, cands, rdm, skipped, retried = [], {}, {}, {}, [], {}, {}  # failed/skipped: {SYM: {code, detail, ...}}
+    pulled, checked, failed, cands, rdm, skipped, retried, nq = [], {}, {}, {}, [], {}, {}, {}  # failed/skipped: {SYM: {code, detail, ...}}
     # Kilian 2026-11-05 card 'Tape-triggered news hold': a QQQ -4% / SMH -7% session records an event in the slice's
     # data/tape_hold.json, so review.py (run next) holds the exposed names' adds and they are no swap candidates
     try: import tape_hold
@@ -136,6 +169,7 @@ if __name__ == '__main__':
         for m in legs: m['intraday'] = dict(pulled_utc=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), move=checked[s])
         json.dump(legs[0], open(f'{R}/{s}.json', 'w'), indent=1); json.dump(legs[1], open(f'{R}/{s}_1m.json', 'w'), indent=1)
         pulled.append(s)
+        if legs[0].get('cboe_failed'): nq[s] = dict(cboe=legs[0]['cboe_failed'], spot=legs[0]['spot'], market_date=legs[0]['market_date'])
     for s in scope:
         q = quotes.get(s) or {}; P = q.get('price')
         if not P: skipped[s] = dict(code='no_live_quote', detail='live_quotes.json has no price'); continue
@@ -188,5 +222,5 @@ if __name__ == '__main__':
             if s in cands: cands[s]['remarked'] = True
         except (Exception, SystemExit) as e:
             failed[s] = dict(code='combine', detail=str(e)[:200], **({'pull': failed[s]} if s in failed else {}))
-    print(json.dumps(dict(session=session, checked=checked, pulled=pulled, remarked=remarked, failed=failed, skipped=skipped, retried=retried, candidates=cands, research=PUSHED,
+    print(json.dumps(dict(session=session, checked=checked, pulled=pulled, remarked=remarked, failed=failed, skipped=skipped, retried=retried, nasdaq=nq, candidates=cands, research=PUSHED,
                           tape_hold=dict(seen=tape_seen, on_hold=sorted(TAPE)))))

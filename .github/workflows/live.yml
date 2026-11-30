@@ -86,3 +86,6 @@ jobs:
           rm -rf .git && git init -q && git checkout -q -b live-out && git add patch.json state.json && { [ -d remark ] && git add remark || true; }
           git -c user.name=live-bot -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "live $(date -u +%FT%TZ)"
           git push -qf "$URL" live-out
+          # stale-chain check, after the push so the other names still go live: the run turns red when a researched name
+          # has no chain quoted in the session from Cboe or the Nasdaq fallback (Kilian 2026-11-30)
+          python3 ../main/live/verify.py --chains patch.json
