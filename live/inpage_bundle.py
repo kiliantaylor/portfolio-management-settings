@@ -1,8 +1,9 @@
 """Files for in-page sizing (live/inpage.py, Kilian 2026-11-30): the slice the page starts from, and each live run's overlay.
 
     python3 live/inpage_bundle.py bundle SLICE OUTDIR    (live/nightly.sh push, after slicing)
-        OUTDIR/bundle.json {id, chunks, bytes} and OUTDIR/bundle.N.b64.txt: the slice plus live/inpage.py and live/patch.py
-        as one gzip tar in base64 text chunks, published beside Price Targets (artifacts serve no archives). Writes
+        OUTDIR/bundle.json {id, chunks, bytes} and OUTDIR/bundle.<sha>.b64.txt: the slice plus live/inpage.py and
+        live/patch.py as one gzip tar split into content-addressed base64 packs (bundle() below), published beside Price
+        Targets (artifacts serve no archives). Writes
         SLICE/inpage_manifest.json {id, files: {path: sha1}}, which goes to live-data with the slice, so every live run
         knows what the page's bundle holds.
     python3 live/inpage_bundle.py overlay SLICE          (a test print of live run's overlay size)
@@ -14,7 +15,6 @@ exactly the state the live run ended in."""
 import base64, gzip, hashlib, io, json, os, sys, tarfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CHUNK = 12_000_000  # characters per published text file (16 MB limit per file)
 SKIP_DIRS = {'.git', '__pycache__', '.github'}
 SKIP_FILES = {'inpage_manifest.json'}
 OWN = ('inpage.py', 'patch.py')  # live/ files the page runs, packed under _live/
@@ -35,24 +35,78 @@ def sha(p):
     with open(p, 'rb') as f: return sha_bytes(f.read())
 
 
+PACK_MERGE = 200_000   # consecutive small groups are packed together up to this many compressed bytes
+PACK_MAX = 8_000_000   # raw tar bytes per pack (its base64 stays under the 12 M character file limit once compressed)
+
+
+def group(rel):
+    """Files that change together share a pack: one per run folder (runs/D/SYM), per risk model file, else per folder."""
+    p = rel.split('/')
+    if rel.startswith('valuation/runs/'): return '/'.join(p[:4])
+    if rel.startswith('risk/model/'): return rel
+    return os.path.dirname(rel)
+
+
+def member(rel, p):
+    """One tar member (header + data, padded to 512), so packs concatenate into one valid tar stream."""
+    ti = tarfile.TarInfo(rel); ti.size = os.path.getsize(p); ti.mtime = 0; ti.mode = 0o644
+    with open(p, 'rb') as f: data = f.read()
+    return ti.tobuf(tarfile.PAX_FORMAT, 'utf-8', 'surrogateescape') + data + b'\0' * (-len(data) % 512)
+
+
+def gz3(raw):
+    """gzip member whose length is a multiple of 3 (padded in the header's FEXTRA field, which gzip readers skip), so the
+    packs' base64 texts join into one valid base64 text: a page that joins the chunk texts before decoding still works."""
+    z = gzip.compress(raw, compresslevel=9, mtime=0)
+    k = -(len(z) + 6) % 3
+    extra = b'PD' + k.to_bytes(2, 'little') + b'\0' * k
+    hdr = bytearray(z[:10]); hdr[3] |= 4  # FLG.FEXTRA
+    return bytes(hdr) + len(extra).to_bytes(2, 'little') + extra + z[10:]
+
+
 def bundle(slice_dir, out):
+    """2026-11-30 (Kilian "it takes you too long to publish to pt"): the bundle is a list of content-addressed packs,
+    bundle.<sha>.b64.txt, each a gzip member holding whole tar members. Joined in order they are one multi-member gzip of
+    one tar stream (tarfile reads it as before). A pack whose files did not change keeps its name, so a republish only
+    uploads the packs that changed (valuation/publish_pt.py) and the browser keeps the rest cached."""
     man = {rel: sha(p) for rel, p in files(slice_dir)}
-    buf = io.BytesIO()
-    with gzip.GzipFile(fileobj=buf, mode='wb', mtime=0, compresslevel=9) as gz, tarfile.open(fileobj=gz, mode='w', format=tarfile.PAX_FORMAT) as tar:
-        def add(rel, p):
-            ti = tarfile.TarInfo(rel); ti.size = os.path.getsize(p); ti.mtime = 0; ti.mode = 0o644
-            with open(p, 'rb') as f: tar.addfile(ti, f)
-        for rel, p in files(slice_dir): add(rel, p)
-        for f in OWN: add(f'_live/{f}', os.path.join(HERE, f))
-    raw = buf.getvalue(); bid = hashlib.sha1(raw).hexdigest()[:16]
-    text = base64.b64encode(raw).decode()
+    entries = [(rel, p) for rel, p in files(slice_dir)] + [(f'_live/{f}', os.path.join(HERE, f)) for f in OWN]
+    groups = []  # [[key, [raw members]]] in path order
+    for rel, p in entries:
+        k = '_live' if rel.startswith('_live/') else group(rel)
+        if not groups or groups[-1][0] != k: groups.append([k, []])
+        groups[-1][1].append(member(rel, p))
+    packs, cur, cur_z = [], [], 0
+    def flush():
+        nonlocal cur, cur_z
+        if cur: packs.append(b''.join(cur))
+        cur, cur_z = [], 0
+    for k, mem in groups:
+        raw = b''.join(mem)
+        if len(raw) > PACK_MAX:  # one big folder: split it at member boundaries
+            flush(); part = []
+            for m in mem:
+                if part and sum(map(len, part)) + len(m) > PACK_MAX: packs.append(b''.join(part)); part = []
+                part.append(m)
+            if part: packs.append(b''.join(part))
+            continue
+        z = len(gzip.compress(raw, compresslevel=1, mtime=0))
+        if z >= PACK_MERGE: flush(); packs.append(raw); continue
+        if cur_z + z > PACK_MERGE: flush()
+        cur.append(raw); cur_z += z
+    flush()
+    packs[-1] += b'\0' * 1024  # end of the tar stream
+    zs = [gz3(r) for r in packs]
+    bid = hashlib.sha1(b''.join(zs)).hexdigest()[:16]
     os.makedirs(out, exist_ok=True)
-    for f in os.listdir(out):
-        if f.startswith('bundle.'): os.remove(os.path.join(out, f))
     chunks = []
-    for i in range(0, len(text), CHUNK):
-        name = f'bundle.{len(chunks)}.b64.txt'; open(os.path.join(out, name), 'w').write(text[i:i + CHUNK]); chunks.append(name)
-    meta = dict(id=bid, chunks=chunks, bytes=len(raw), files=len(man))
+    for z in zs:
+        name = f'bundle.{hashlib.sha1(z).hexdigest()[:16]}.b64.txt'; chunks.append(name)
+        dst = os.path.join(out, name)
+        if not os.path.exists(dst): open(dst, 'w').write(base64.b64encode(z).decode())
+    for f in os.listdir(out):
+        if f.startswith('bundle.') and f != 'bundle.json' and f not in chunks: os.remove(os.path.join(out, f))
+    meta = dict(id=bid, chunks=chunks, bytes=sum(map(len, zs)), files=len(man))
     json.dump(meta, open(os.path.join(out, 'bundle.json'), 'w'))
     json.dump(dict(id=bid, files=man), open(os.path.join(slice_dir, 'inpage_manifest.json'), 'w'))
     return meta

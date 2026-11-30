@@ -62,7 +62,7 @@ BASH_ACTIONS = [
     ('driver model script', MODEL_WORDS, re.compile(r'driver_models/([A-Z][A-Z.\-]{0,9})/\S+\.py')),
     ('driver sensitivity run', MODEL_WORDS, re.compile(r'sens\.py\s+run()')),
     ('target publish (combine)', PUBLISH_WORDS, re.compile(r'combine\.py\s+' + DATE + r'\s+([A-Za-z.\-]+)?')),
-    ('nightly / page build', PUBLISH_WORDS, re.compile(r'(?:nightly|build_report|publish_check)\.py\b()')),
+    ('nightly / page build', PUBLISH_WORDS, re.compile(r'(?:nightly|build_report|publish_check|publish_pt)\.py\b()')),
     ('git commit', ('commit',), re.compile(r'\bgit\b[^|;&]*\bcommit\b()')),
     ('git push', ('push',), re.compile(r'\bgit\b[^|;&]*\bpush\b()')),
     ('GitHub write', ('pr', 'pull request', 'merge', 'github', 'comment', 'review'),
