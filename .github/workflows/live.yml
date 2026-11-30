@@ -4,7 +4,8 @@ name: live
 # Outputs: the Sheet's live tab (read by the page), fills/ on main (folded into trades.json nightly), branch live-out.
 on:
   # Started every 30 minutes by a time trigger in the Price Targets live Sheet (Apps Script, live/apps_script.gs): while the
-  # New York market is open, and outside it only when a new fill is waiting. GitHub's own schedule skipped most runs here.
+  # New York market is open, and outside it only when a new fill is waiting. A one-minute trigger also starts it as soon as
+  # a new fill appears (checkFills). GitHub's own schedule skipped most runs here.
   workflow_dispatch:
     inputs:
       force:
