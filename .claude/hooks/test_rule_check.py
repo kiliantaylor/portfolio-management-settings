@@ -1,0 +1,63 @@
+"""Tests for rule_check.py: python3 .claude/hooks/test_rule_check.py (needs routines/rule_coverage.py from the project folder,
+or RULE_CHECK_ROUTINES_DIR pointing at a copy)."""
+import json, os, sys, tempfile
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rule_check as h
+
+m = h.rc()
+T = tempfile.mkdtemp()
+V = os.path.join(T, 'valuation'); os.makedirs(os.path.join(V, 'data'))
+for f in ('rules_check.py', 'combine.py'): open(os.path.join(V, f), 'w').write('OWN_MODEL_FROM = 1\n')
+m.ROOT, m.VAL, m.EXC, m._INDEX = T, V, os.path.join(V, 'data', 'rule_coverage.json'), None
+m.SETTINGS, m.SETTINGS_RAW = [os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))], 'http://127.0.0.1:9/'
+RULES = os.path.join(V, 'RULES.md')
+open(RULES, 'w').write('# r\n\n## Always-on rules\n0. No defense. [rules_check.py]\n1. Old rule with no check.\n')
+m.RULES_MD = RULES
+
+# parsing: bracket groups with nested [[links]], 28a-style sub-rules, (a)-style continuation
+P = m.parse_rules('## A\n2. x [a.py, b.py; [[c-d]]]\n24. y\n (a) z [[q]]\n28. Model updates:\n a) p [x.py]\n b) q\n')
+assert [i for i, _ in P] == ['2', '24', '28a', '28b'], P
+assert m.check_refs('x [a.py, b.py; [[c-d]]]') and not m.check_refs('only [[link]]')
+
+E = lambda o, n: {'file_path': RULES, 'old_string': o, 'new_string': n}
+# a new rule with no check is refused; one naming an existing check passes; a missing file is refused
+r = h.check('Edit', E('1. Old rule with no check.\n', '1. Old rule with no check.\n2. New rule.\n'), m); assert r and 'rule 2' in r, r
+assert h.check('Edit', E('1. Old rule with no check.\n', '1. Old rule with no check.\n2. New rule. [rules_check.py]\n'), m) is None
+r = h.check('Edit', E('1. Old rule with no check.\n', '1. Old rule with no check.\n2. New. [nope_check.py]\n'), m); assert r and 'nope_check.py' in r
+assert h.check('Edit', E('1. Old rule with no check.\n', '1. Old. [combine.OWN_MODEL_FROM]\n'), m) is None
+r = h.check('Edit', E('1. Old rule with no check.\n', '1. Old. [combine.NOT_THERE]\n'), m); assert r and 'NOT_THERE' in r
+# changing an unchecked rule's text needs its check too; untouched unchecked rules do not block other edits
+r = h.check('Edit', E('1. Old rule with no check.', '1. Old rule, reworded.'), m); assert r and 'rule 1' in r
+assert h.check('Edit', E('0. No defense.', '0. No defense names.'), m) is None
+# hooks in this repo count as checks
+assert h.check('Edit', E('1. Old rule with no check.\n', '1. Old. [settings repo .claude/hooks/rule_check.py]\n'), m) is None
+# Kilian's card exempts a rule; an entry without his answer does not
+json.dump({'no_check': {'1': {'card': 'cmsg_x', 'option': 'No code check', 'decided_utc': '2026-11-30T20:00:00Z'}}}, open(m.EXC, 'w'))
+assert h.check('Edit', E('1. Old rule with no check.', '1. Old rule, reworded.'), m) is None
+json.dump({'no_check': {'1': {'card': 'cmsg_x'}}}, open(m.EXC, 'w'))
+assert h.check('Edit', E('1. Old rule with no check.', '1. Old rule, reworded.'), m)
+
+# memory: a new standing bullet must cite a checked RULES rule or name a [check: ...]
+MD = os.path.join(T, 'memory', 'team', 'silo'); os.makedirs(MD); IDX = os.path.join(MD, 'MEMORY.md')
+open(IDX, 'w').write('# P\n\n## Kilian standing rules (11-24)\n- A rule (RULES 0).\n\n## Open\n- x\n')
+add = lambda b: {'file_path': IDX, 'old_string': '- A rule (RULES 0).\n', 'new_string': '- A rule (RULES 0).\n- ' + b + '\n'}
+r = h.check('Edit', add('Never do X (Kilian 11-30).'), m); assert r and 'STANDING RULE' in r
+r = h.check('Edit', add('Never do X (RULES 1).'), m); assert r and 'RULES 1' in r      # rule 1 has no check
+assert h.check('Edit', add('Never do X (RULES 0).'), m) is None
+assert h.check('Edit', add('Never do X [check: rules_check.py].'), m) is None
+assert h.check('Edit', {'file_path': IDX, 'old_string': '- x\n', 'new_string': '- y\n'}, m) is None   # Open section: not a rule
+FB = os.path.join(MD, 'new-rule.md')
+fb = lambda body: {'file_path': FB, 'content': f'---\nname: new-rule\ndescription: d\nmetadata:\n  type: feedback\n---\n{body}\n'}
+assert h.check('Write', fb('Kilian said never do X.'), m)
+assert h.check('Write', fb('Kilian said never do X. RULES 0.'), m) is None
+assert h.check('Write', {'file_path': os.path.join(MD, 'p.md'), 'content': '---\nmetadata:\n  type: project\n---\nstate'}, m) is None
+
+# Bash writes around the hook are refused; reads are fine
+for c in ("sed -i 's/a/b/' /mnt/project-files/valuation/RULES.md", 'echo "- x" >> /tmp/claude/memory/team/silo/MEMORY.md',
+          "python3 -c \"open('/mnt/project-files/valuation/RULES.md','w').write('x')\"", 'cp /tmp/x.md /tmp/claude/memory/team/silo/a.md'):
+    assert h.check('Bash', {'command': c}, m), c
+for c in ('cat /mnt/project-files/valuation/RULES.md', 'grep -n RULES /tmp/claude/memory/team/silo/MEMORY.md',
+          'git -C /mnt/project-files diff valuation/RULES.md', 'python3 /mnt/project-files/routines/memory_trim.py --apply'):
+    assert h.check('Bash', {'command': c}, m) is None, c
+assert h.check('Edit', {'file_path': '/mnt/project-files/valuation/METHOD.md', 'old_string': 'a', 'new_string': 'b'}, m) is None
+print('rule_check tests passed')
