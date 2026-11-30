@@ -77,7 +77,7 @@ def sheet_check(tool, inp):
     if gs_write or (tool in DRIVE_WRITE and SHEETY.search(json.dumps(inp))):
         return ('SHEET WRITE REFUSED (RULES.md 28b, Kilian 2026-11-24: no writing to Google Sheets or Excel at all; Sheets live '
                 f'only in Claude Sheets). {tool} would write a spreadsheet outside Claude Sheets. For a driver model run '
-                f'`python3 {VAL}/name_update.py sheet D SYM` and follow runs/D/SYM/gsheet_upload_brief.md (Claude Sheets import), '
+                f'`python3 {VAL}/name_update.py sheet D SYM` and follow runs/D/SYM/sheet_upload_brief.md (Claude Sheets import), '
                 f'then `name_update.py link D SYM <claude.ai/artifact URL>`. Reading a Google Sheet (get_values) still works.')
     return None
 
