@@ -2,7 +2,8 @@
 # Nightly hand-off between the project files and the live workflow (run by the nightly routine, not by Actions).
 #   live/nightly.sh fold   before the re-mark: append the page's fills (repo fills/) to valuation/data/trades.json
 #   live/nightly.sh push   after Price Targets is published: push the live run's inputs to branch live-data and
-#                          remove the folded fill files from main (the workflow then rebuilds the patch on the new page)
+#                          remove the folded fill files from main (the workflow then rebuilds the patch on the new page);
+#                          also writes the page's in-page sizing bundle to valuation/inpage/ (republish with it after)
 #   live/nightly.sh research SYM [SYM ...]
 #                          intraday, once a model update is finished (name_update.py finish, gate clean): add its round to
 #                          the published slice (live/slice.py --research) so the next live run, started by this push, re-marks
@@ -41,6 +42,9 @@ case "${1:-}" in
   push)
     git clone -q --depth 1 -b live-data "$REPO" "$W/slice" 2>/dev/null || { git init -q "$W/slice" && git -C "$W/slice" checkout -q -b live-data; }
     python3 "$W/main/live/slice.py" "$W/slice" --root "$ROOT"
+    # 2026-11-30 in-page sizing (live/inpage.py): the slice as the page's bundle (valuation/inpage/bundle*, published
+    # beside Price Targets by live/inpage_publish.py) and its manifest on live-data, which each live run's overlay is cut against
+    python3 "$W/main/live/inpage_bundle.py" bundle "$W/slice" "$ROOT/valuation/inpage" >&2
     # 2026-11-04: each build has its own live-patch key, so the page shows no live prices until a live run patches the
     # new build. This workflow rides in the live-data tree: a push here starts live.yml at once instead of at the next
     # 30-minute tick. (Pushes made with the Actions token, such as live.yml's fold, start no workflow, so no loop.)
