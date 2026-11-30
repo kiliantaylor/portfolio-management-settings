@@ -100,37 +100,41 @@ def traced_review():  # review.py at live prices, with tonight's quotes dated to
     finally: os.unlink(f.name)
 
 def wanted():
-    yield from glob.glob(f'{V}/*.py')
-    yield f'{ROOT}/adhoc/page_search.py'
-    yield f'{ROOT}/risk/riskcalc.py'
-    yield from glob.glob(f'{ROOT}/risk/model/*.json')
-    yield from (p for p in glob.glob(f'{V}/data/*.json') if not SKIP.search(p))
+    """Every file the live run reads. 2026-11-30 (Kilian "it takes you too long to publish to pt"): the traced scripts
+    run side by side (they only read the project files; their writes go to their own temp folders), not one by one."""
+    out = []
+    out += glob.glob(f'{V}/*.py')
+    out += [f'{ROOT}/adhoc/page_search.py', f'{ROOT}/risk/riskcalc.py']
+    out += glob.glob(f'{ROOT}/risk/model/*.json')
+    out += [p for p in glob.glob(f'{V}/data/*.json') if not SKIP.search(p)]
     trades = json.load(open(f'{V}/data/trades.json'))
     held = {t['symbol'] for t in (trades['trades'] if isinstance(trades, dict) else trades)}
-    yield from (p for p in glob.glob(f'{V}/data/daily_*.csv') if p[len(V) + 12:-4] in held)
-    yield from walk(f'{ROOT}/portfolio/data')
+    out += [p for p in glob.glob(f'{V}/data/daily_*.csv') if p[len(V) + 12:-4] in held]
+    out += list(walk(f'{ROOT}/portfolio/data'))
     # live/scorecard_live.py reruns the Scorecard box's live book (Kilian 2026-11-27); its closes for every name ever held
-    yield f'{V}/scoring/scorecard.py'
-    yield from (p for p in glob.glob(f'{V}/analyst_weights/history/px_*.csv') if p.split('/px_')[-1][:-4] in held | {'SPY'})
-    yield from walk(f'{V}/priors/{D}')
-    yield from traced('build_report.py', D, '--out', '/tmp/slice_trace_page.html')
+    out.append(f'{V}/scoring/scorecard.py')
+    out += [p for p in glob.glob(f'{V}/analyst_weights/history/px_*.csv') if p.split('/px_')[-1][:-4] in held | {'SPY'}]
+    out += list(walk(f'{V}/priors/{D}'))
+    jobs = [('build_report.py', D, '--out', '/tmp/slice_trace_page.html')]
     marked = sorted(s for s in held if os.path.exists(f'{V}/priors/{D}/{s}.json'))
-    if marked: yield from traced('combine.py', D, *marked, '--dry-run')  # what live/remark.py needs to re-mark a held name
+    if marked: jobs.append(('combine.py', D, *marked, '--dry-run'))  # what live/remark.py needs to re-mark a held name
     # live/remark.py re-marks, and live/swaps.py scores, any unheld gate-clean name that falls under its Entry below
-    yield f'{ROOT}/market_color/beats_check.py'
+    out.append(f'{ROOT}/market_color/beats_check.py')
     cands = sorted(s for s in (p.split('/')[-2] for p in glob.glob(f'{V}/runs/{D}/*/result.json'))
                    if os.path.exists(f'{V}/priors/{D}/{s}.json')
                    and (json.load(open(f'{V}/runs/{D}/{s}/result.json')).get('citation_gate') or {}).get('status'))
     if cands:
-        yield from traced('combine.py', D, *cands, '--dry-run')
+        jobs.append(('combine.py', D, *cands, '--dry-run'))
         sys.path.insert(0, V); import book  # allocate.py sizes unheld names only, as the nightly does
         now = {p['symbol'] for p in book.load()['positions'] if p.get('shares')}
-        yield from traced('allocate.py', D, *[s for s in cands if s not in now])  # the inputs of beats_check.py's probe (allocate.py's own code up to its Sharpe test)
+        jobs.append(('allocate.py', D, *[s for s in cands if s not in now]))  # the inputs of beats_check.py's probe (allocate.py's own code up to its Sharpe test)
         # 2026-11-25 (Kilian card 'Swap buys the full target'): live/swaps.py sizes a swap-in at its held-name target,
         # review.py's own sizing on the book after the trade (valuation/swap_size.py), so its inputs for each candidate go in too
-        for s in cands:
-            if s not in now: yield from traced('swap_size.py', D, s)
-    yield from traced_review()
+        jobs += [('swap_size.py', D, s) for s in cands if s not in now]
+    with cf.ThreadPoolExecutor(max(2, os.cpu_count() or 2)) as ex:
+        runs = [ex.submit(traced, *j) for j in jobs] + [ex.submit(traced_review)]
+        for r in runs: out += r.result()
+    return out
 
 def base_key(data):  # the page computes the same key from its embedded DATA (applyLive in report_template.html)
     return f"{data.get('as_of')}|{data.get('generated')}|{(data.get('live') or {}).get('time_utc')}"
@@ -193,9 +197,11 @@ MARGIN = 600  # network-mount clocks can drift; anything touched near the last s
 
 def copy(src):
     rel = os.path.relpath(src, ROOT); dst = os.path.join(OUT, rel)
-    # past runs rarely change: reuse the last copy unless the source was edited after that slice (a same-size
-    # edit of runs/2026-10-28/GOOGL/supervisor.json slipped through a size-only check on 2026-11-02)
-    fresh = '/runs/' in rel and f'/runs/{D}/' not in rel
+    # reuse the last copy unless the source was edited after that slice (a same-size edit of
+    # runs/2026-10-28/GOOGL/supervisor.json slipped through a size-only check on 2026-11-02). Past runs only until
+    # 2026-11-30; now every file (risk models, code, price history rarely change), so a republish reads only what changed
+    # from the slow mount. Today's run folder is always recopied.
+    fresh = f'/runs/{D}/' not in rel
     if fresh and os.path.exists(dst):
         st = os.stat(src)
         if os.path.getsize(dst) == st.st_size and st.st_mtime < PREV - MARGIN: return 0
