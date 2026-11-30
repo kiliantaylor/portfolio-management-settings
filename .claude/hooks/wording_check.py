@@ -77,6 +77,13 @@ RULES = [
      'do not ask Kilian a yes/no question whose likely answer is yes (RULES 49): do it, say in one line that you did, and '
      'let him stop you. A genuine either/or choice goes on a decision card with a recommendation'),
 ]
+RULES.append(('obvious-question', re.compile(  # offers of follow-up work (Kilian 2026-11-30 22:22 ET: "this falls under an obvious yes/no question")
+    r"\bif you(?:'d| would)? (?:want|like|prefer|wish)\b[^.\n]{0,40}\b(?:I(?:'ll| will| can| could)|we(?:'ll| can))\b"
+    r"|\b(?:I(?:'ll| will| can| could)|we(?:'ll| can))\b[^.\n]{0,160}\bif you(?:'d| would)? (?:want|like|prefer|wish)\b"
+    r"|\b(?:let me know|tell me|just say|say the word)\b[^.\n]{0,40}\b(?:if|whether|and) (?:you(?:'d)? (?:want|like)|I should)\b"
+    r"|\b(?:happy|glad) to\b[^.\n]{0,120}\b(?:if|when) you\b|\bshall I\b|\bshould I\b|\bwant me to\b|\bwould you like me to\b", I),
+    'do not offer follow-up work ("if you want, I\'ll...", "let me know if...", "want me to"): when the likely answer is yes, do it '
+    'now and say so in one line; a genuine either/or goes on a decision card (RULES 49, Kilian 2026-11-30)'))
 RULES.append(('close-enough', re.compile(r"\b(?:close|good) enough\b|\bimmaterial\b|\bnegligible\b|\brounding error\b|\bwithin (?:rounding|tolerance)\b", I),
               'never call a model gap close enough / immaterial: name it with its size and fix it (Kilian 2026-11-30 "THERE IS '
               'NO \'CLOSE ENOUGH\', THAT IS NOT ACCEPTABLE")'))
