@@ -83,7 +83,7 @@ jobs:
           cd out
           [ -f .updated ] || exit 0
           rm .updated
-          rm -rf .git && git init -q && git checkout -q -b live-out && git add patch.json state.json && { [ -d remark ] && git add remark || true; }
+          rm -rf .git && git init -q && git checkout -q -b live-out && git add patch.json state.json && { [ -d remark ] && git add remark || true; } && { [ -f sizing_breakdown.json ] && git add sizing_breakdown.json || true; }
           git -c user.name=live-bot -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "live $(date -u +%FT%TZ)"
           git push -qf "$URL" live-out
           # stale-chain check, after the push so the other names still go live: the run turns red when a researched name
