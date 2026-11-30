@@ -7,7 +7,8 @@ own paths work. FILLS_DIR (main's fills/) holds one JSON per fill entered on the
 date, note, entered_at; the file name is the fill id). With SHEET_ID and GOOGLE_SA_JSON set, new rows on the Sheet's
 fills tab are first written there (the workflow commits them), each row gets a status, and the patch goes to the
 Sheet's live tab, where the page reads it. OUT_DIR is a checkout of the live-out branch; it gets patch.json
-(live/patch.py format, plus fills and quotes_as_of) and state.json.
+(live/patch.py format, plus fills and quotes_as_of), state.json and sizing_breakdown.json (review.py's reason for every
+trim and add rung at live prices).
 
 Every researched name (held, or in runs/D with a driver model) is re-marked on a fresh option chain first, every run
 (live/remark.py, Kilian 2026-11-05; only on a chain quoted in the live session, never on the prior close; the legs it pulls
@@ -95,6 +96,10 @@ if __name__ == '__main__':
              scorecard_live=scard)
     os.makedirs(OUT, exist_ok=True)
     json.dump(p, open(f'{OUT}/patch.json', 'w'), separators=(',', ':'))
+    # 2026-11-30 (thread 'Make sizing levels self-explaining'): review.py's per-rung breakdown of this run's levels, so
+    # 'why is this add/trim level here' is one read of live-out's sizing_breakdown.json with nothing re-run
+    if os.path.exists(f'{V}/runs/{D}/sizing_breakdown.json'):
+        import shutil; shutil.copy(f'{V}/runs/{D}/sizing_breakdown.json', f'{OUT}/sizing_breakdown.json')
     json.dump(dict(fill_key=fill_key, base=meta['base'], version=p['version']), open(f'{OUT}/state.json', 'w'))
     open(f'{OUT}/.updated', 'w').close()  # tells the workflow to push live-out
     if sheet:
