@@ -14,6 +14,10 @@ space"). Each rule below was a standing memory rule; the hook refuses the call a
                    (Kilian 2026-11-30 "if you ask me a question you should always consider what the most likely answer is
                    first stop wasting my time with this stuff" / "I need you to enforce this strictly"; RULES 49).
                    Decision cards (request_decision) are not checked for it: a card is for a real choice.
+  no-promise       "from now on I'll ...", "going forward I will ...", "won't happen again", "I'll make sure": a promise
+                   about future behavior is allowed only when code enforces it (Kilian 2026-11-30 "stop saying stuff like
+                   this when it's not true unless it is forcibly fixed"); override with --why naming the enforcing hook or
+                   check and its commit.
 
 Not checked: URLs, Markdown link targets and `inline code` / ``` blocks (file and key names keep fair_value, bull/bear
 aliases, forecast_lint.py). Quoting Kilian's own words or an outside title verbatim is the only reason for an override:
@@ -59,6 +63,11 @@ RULES = [
      'do not ask Kilian a yes/no question whose likely answer is yes (RULES 49): do it, say in one line that you did, and '
      'let him stop you. A genuine either/or choice goes on a decision card with a recommendation'),
 ]
+RULES.append(('no-promise', re.compile(r"\b(?:from now on|going forward|in (?:the )?future|next time|from here on)\b[^.\n]{0,80}\bI(?:'ll| will| won't| will not| am going to)\b"
+                                     r"|\bI(?:'ll| will)\s+(?:always|never|make sure|remember|be sure)\b"
+                                     r"|\b(?:won't|will not|never) happen again\b|\bI(?:'ve| have) learned\b|\blesson learned\b", I),
+              'no promise about future behavior unless code enforces it: name the hook/check and commit that does, or say '
+              'nothing (Kilian 2026-11-30 "stop saying stuff like this when it\'s not true unless it is forcibly fixed")'))
 NOT_ON = {'obvious-question': re.compile(r'^mcp__hearthbot__request_decision$')}
 
 

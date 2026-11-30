@@ -15,11 +15,13 @@ BAD = {
     'obvious-question': ['Should I fix it in a new thread?', 'Found a bug. Want me to fix it?', 'Do you want me to rebuild AMAT?',
                          'Would you like me to republish the page?', 'Shall I go ahead?', 'OK to merge PR #47?',
                          'I can rerun it now, or should I wait for the nightly?', 'Proceed?'],
+    'no-promise': ["Understood. From now on I'll just act when the answer is obvious.", 'Going forward I will check first.',
+                   "This won't happen again.", "I'll make sure the page is right.", 'I will always rebuild the Sheet.'],
 }
 GOOD = ['Research target (12m) 120, upside 140, downside 80.', 'Filed at 8:28am ET.', 'These risks bear on the multiple.',
         'Fees are not shown.', 'NFLX ad fees rise' , 'research weight 0.5-1x', 'Key `fair_value` and forecast_lint.py stay.',
         'See [doc](https://x.com/fair-value-bull) for analyses.', 'STD_MODEL_MEAN_CENTRE stays 0.75.', 'license, labeled, modeled',
-        'Which of the two would you pick: 20% or 25%?', 'What price did the fill get?', 'I fixed it and republished.',
+        'Which of the two would you pick: 20% or 25%?', 'What price did the fill get?', 'I fixed it and republished.', 'The hook refuses it from now on (commit abc123).', 'The live job runs next at 1pm ET.',
         'He asked "should we ship this" earlier.'.replace('should we', 'did we')]
 
 
