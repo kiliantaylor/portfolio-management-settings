@@ -15,10 +15,13 @@ BAD = {
     'obvious-question': ['Should I fix it in a new thread?', 'Found a bug. Want me to fix it?', 'Do you want me to rebuild AMAT?',
                          'Would you like me to republish the page?', 'Shall I go ahead?', 'OK to merge PR #47?',
                          'I can rerun it now, or should I wait for the nightly?', 'Proceed?'],
+    'close-enough': ['The gap is close enough to leave.', 'An immaterial 0.2% difference.', 'that is a rounding error'],
+    'upside-label': ['Target 120 (+12% upside).', 'upside of 15% on the new target', 'NVDA: 8% downside.'],
     'no-promise': ["Understood. From now on I'll just act when the answer is obvious.", 'Going forward I will check first.',
                    "This won't happen again.", "I'll make sure the page is right.", 'I will always rebuild the Sheet.'],
 }
-GOOD = ['Research target (12m) 120, upside 140, downside 80.', 'Filed at 8:28am ET.', 'These risks bear on the multiple.',
+GOOD = ['Research target (12m) 120, upside 140, downside 80.', 'Target 120 (+4% change); +12% upside vs the last price.',
+        'Upside of 15% from the last close.', 'The gap is 1.1B (5%); fixing it now.', 'Filed at 8:28am ET.', 'These risks bear on the multiple.',
         'Fees are not shown.', 'NFLX ad fees rise' , 'research weight 0.5-1x', 'Key `fair_value` and forecast_lint.py stay.',
         'See [doc](https://x.com/fair-value-bull) for analyses.', 'STD_MODEL_MEAN_CENTRE stays 0.75.', 'license, labeled, modeled',
         'Which of the two would you pick: 20% or 25%?', 'What price did the fill get?', 'I fixed it and republished.', 'The hook refuses it from now on (commit abc123).', 'The live job runs next at 1pm ET.',
@@ -56,6 +59,16 @@ def main():
                   {'type': 'tool_result', 'tool_use_id': 'm1', 'content': 'ok'}]:
             f.write(json.dumps({'message': {'content': [e]}}) + '\n')
     assert run(ev); n += 1
+    TB = {'NFLX': {38, 20}, 'T': {24}}
+    assert W.problems('Buy 38 NFLX at 58.45 or below.', 'mcp__hearthbot__post_message', TB) == []
+    assert W.problems('Trim 20 shares of NFLX; sell 24 T.', 'mcp__hearthbot__post_message', TB) == []
+    r = W.problems('Buy 40 NFLX now.', 'mcp__hearthbot__post_message', TB); assert r and 'trade-quote' in r[0] and '40 NFLX' in r[0], r
+    r = W.problems('Add 5 AMAT.', 'mcp__hearthbot__request_decision', TB); assert r and 'AMAT: nothing' in r[0], r
+    assert W.problems('Buy 40 NFLX now.', 'mcp__hearthbot__update_progress_checklist', TB) == []   # checklists are not trade quotes
+    W.table_shares = lambda: None
+    r = W.problems('Sell 3 T.', 'mcp__hearthbot__post_message'); assert r and 'cannot read' in r[0]
+    assert W.problems('The buy list is on the page.', 'mcp__hearthbot__post_message') == []
+    n += 8
     print(f'OK {n} checks')
 
 

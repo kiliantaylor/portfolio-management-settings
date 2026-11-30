@@ -18,6 +18,14 @@ space"). Each rule below was a standing memory rule; the hook refuses the call a
                    about future behavior is allowed only when code enforces it (Kilian 2026-11-30 "stop saying stuff like
                    this when it's not true unless it is forcibly fixed"); override with --why naming the enforcing hook or
                    check and its commit.
+  close-enough     "close enough", "good enough", "immaterial", "negligible", "rounding error" about a model gap: name the gap
+                   with its size and fix it (Kilian 2026-11-30 "THERE IS NO 'CLOSE ENOUGH', THAT IS NOT ACCEPTABLE").
+  upside-label     a % called upside/downside with no "vs last price" (last close, spot, current or live price) in the same
+                   sentence: a % next to a target change is only that change; upside vs the last price is labelled as such
+                   (Kilian 2026-11-30, REPORTING %; RULES 12).
+  trade-quote      "buy|sell|trim|add N SYM" in a message or card where N is not on the page's next-share table (live-out
+                   sizing_breakdown.json add/trim rungs, patch.json, the page's swap test) or a logged fill in trades.json:
+                   trades are quoted from the page only (RULES 38). Fails closed when the table cannot be read.
 
 Not checked: URLs, Markdown link targets and `inline code` / ``` blocks (file and key names keep fair_value, bull/bear
 aliases, forecast_lint.py). Quoting Kilian's own words or an outside title verbatim is the only reason for an override:
@@ -68,7 +76,85 @@ RULES.append(('no-promise', re.compile(r"\b(?:from now on|going forward|in (?:th
                                      r"|\b(?:won't|will not|never) happen again\b|\bI(?:'ve| have) learned\b|\blesson learned\b", I),
               'no promise about future behavior unless code enforces it: name the hook/check and commit that does, or say '
               'nothing (Kilian 2026-11-30 "stop saying stuff like this when it\'s not true unless it is forcibly fixed")'))
+RULES.append(('close-enough', re.compile(r"\b(?:close|good) enough\b|\bimmaterial\b|\bnegligible\b|\brounding error\b|\bwithin (?:rounding|tolerance)\b", I),
+              'never call a model gap close enough / immaterial: name it with its size and fix it (Kilian 2026-11-30 "THERE IS '
+              'NO \'CLOSE ENOUGH\', THAT IS NOT ACCEPTABLE")'))
 NOT_ON = {'obvious-question': re.compile(r'^mcp__hearthbot__request_decision$')}
+MSG_TOOLS = re.compile(r'^mcp__hearthbot__(post_message|edit_message|request_decision|post_widget)$')
+UPSIDE = re.compile(r'[+\-\u2212]?\d+(?:\.\d+)?\s?%\s+(?:of\s+)?(?:up|down)side\b|\b(?:up|down)side\s+(?:of\s+)?[+\-\u2212]?\d+(?:\.\d+)?\s?%', I)
+ANCHOR = re.compile(r'\b(?:last|current|live|latest)\s+(?:price|close|quote|trade)\b|\bspot\b|\blast close\b', I)
+TRADE = re.compile(r'\b(?i:buy|sell|trim|add)\s+(\d+)\s+(?:(?i:sh(?:ares?)?)\.?\s+(?:(?i:of)\s+)?)?([A-Z]{1,5})\b')
+LIVE_OUT = 'https://raw.githubusercontent.com/kiliantaylor/portfolio-management-settings/live-out/'
+VAL = os.environ.get('WORDING_VAL_DIR', '/mnt/project-files/valuation')
+
+
+def upside_unlabelled(t):
+    out = []
+    for sent in re.split(r'(?<=[.!?;])\s+|\n', t):
+        for m in UPSIDE.finditer(sent):
+            if not ANCHOR.search(sent): out.append(m.group(0).strip())
+    return out
+
+
+def _get(url):
+    import urllib.request
+    with urllib.request.urlopen(url, timeout=10) as r: return json.loads(r.read().decode())
+
+
+def table_shares():
+    """{SYM: set(shares)} quotable today: next-share rungs, the live patch, the page's swap test and logged fills. None = unreadable."""
+    cache = os.path.join(os.environ.get('TMPDIR', '/tmp'), 'wording_trade_table.json')
+    try:
+        c = json.load(open(cache))
+        if c.get('t', 0) > __import__('time').time() - 120: return {k: set(v) for k, v in c['q'].items()}
+    except (OSError, ValueError): pass
+    q = {}
+    add = lambda s, n: q.setdefault(str(s).upper(), set()).add(int(round(float(n)))) if isinstance(n, (int, float)) and n else None
+    try:
+        sb = _get(LIVE_OUT + 'sizing_breakdown.json')
+        for s, v in (sb.get('names') or {}).items():
+            for k in ('add', 'trim'):
+                for r in v.get(k) or []: add(s, r.get('shares'))
+        pt = _get(LIVE_OUT + 'patch.json')
+    except Exception: return None
+    def walk(x, path):
+        if isinstance(x, dict):
+            for k, v in x.items(): walk(v, path + [k])
+        elif isinstance(x, list):
+            if len(x) == 2 and isinstance(x[0], list) and all(isinstance(p, (str, int)) for p in x[0]): walk(x[1], path + list(x[0]))
+            else:
+                for v in x: walk(v, path)
+        elif (isinstance(x, (int, float)) and str(path[-1] if path else '') in ('shares', 'buy_shares', 'sell_shares', 'swap_shares')
+              and any(str(p) in ('marginal', 'swap', 'live_swaps', 'due', 'tranches', 'fills', 'add', 'trim') for p in path)):
+            for p in path:
+                if isinstance(p, str) and re.fullmatch(r'@?[A-Z]{1,5}', p): add(p.lstrip('@'), x)
+    walk(pt, [])
+    try:
+        runs = sorted(d for d in os.listdir(os.path.join(VAL, 'runs')) if d[:2] == '20')
+        st = json.load(open(os.path.join(VAL, 'runs', runs[-1], 'swap_test.json'))).get('swap') or {}
+        for side in ('buy', 'sell'):
+            if st.get(side): add(st[side], st.get(side + '_shares') or st.get('shares_' + side) or st.get('shares'))
+    except Exception: pass
+    try:  # logged fills, read through book_sync (RULES 51: no reader of trades.json goes around it)
+        sys.path.insert(0, VAL); import book_sync
+        for t in book_sync.trades(): add(t.get('symbol'), t.get('shares'))
+    except BaseException: pass
+    try: json.dump(dict(t=__import__('time').time(), q={k: sorted(v) for k, v in q.items()}), open(cache, 'w'))
+    except OSError: pass
+    return q
+
+
+def trade_problems(t, table=None):
+    hits = [(int(n), s) for n, s in TRADE.findall(t)]
+    if not hits: return []
+    q = table_shares() if table is None else table
+    if q is None:
+        return ['trade-quote: cannot read the page\'s next-share table (live-out sizing_breakdown.json / patch.json); quote no '
+                'trade until it loads (RULES 38)']
+    bad = [f'{n} {s}' for n, s in hits if n not in q.get(s, set())]
+    return [f"trade-quote: {', '.join(bad)} is not on the page's next-share table or due list (it shows "
+            + '; '.join(f"{s}: {sorted(q.get(s, set())) or 'nothing'}" for s in sorted({s for _, s in hits})) +
+            '); quote the page only (RULES 38)'] if bad else []
 
 
 def clean(t):
@@ -89,7 +175,7 @@ def strings(x, key=None):
         for v in x: yield from strings(v, key)
 
 
-def problems(text, tool=''):
+def problems(text, tool='', table=None):
     t = clean(text or '')
     P, seen = [], set()
     for rule, rx, fix in RULES:
@@ -97,6 +183,10 @@ def problems(text, tool=''):
         hits = sorted({m.group(0).strip() for m in rx.finditer(t)})
         if hits and (rule, fix) not in seen:
             seen.add((rule, fix)); P.append(f'{rule}: found {", ".join(repr(h) for h in hits[:5])}; {fix}')
+    up = upside_unlabelled(t)
+    if up: P.append(f'upside-label: found {", ".join(repr(h) for h in up[:5])}; label upside vs the last price explicitly '
+                    '("+12% vs the last price"); a % beside a target change is only that change (Kilian 2026-11-30)')
+    if MSG_TOOLS.match(tool or ''): P += trade_problems(t, table)
     return P
 
 
