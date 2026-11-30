@@ -10,6 +10,14 @@ space"). Each rule below was a standing memory rule; the hook refuses the call a
   no-lint          "lint"                          -> "the guide-anchor check" / "the forecast checks"      (11-09)
   no-fees          trading fees / commissions      -> never mention fees (fees are zero for sizing)
   agent-views      offering ~0x research weight, market-only sizing or dropping the agent forecasts      (11-09)
+  obvious-question a yes/no permission question ("Should I fix it?", "Want me to ...?") in a message: do it and say so
+                   (Kilian 2026-11-30 "if you ask me a question you should always consider what the most likely answer is
+                   first stop wasting my time with this stuff" / "I need you to enforce this strictly"; RULES 49).
+                   Decision cards (request_decision) are not checked for it: a card is for a real choice.
+  no-promise       "from now on I'll ...", "going forward I will ...", "won't happen again", "I'll make sure": a promise
+                   about future behavior is allowed only when code enforces it (Kilian 2026-11-30 "stop saying stuff like
+                   this when it's not true unless it is forcibly fixed"); override with --why naming the enforcing hook or
+                   check and its commit.
 
 Not checked: URLs, Markdown link targets and `inline code` / ``` blocks (file and key names keep fair_value, bull/bear
 aliases, forecast_lint.py). Quoting Kilian's own words or an outside title verbatim is the only reason for an override:
@@ -47,7 +55,20 @@ RULES = [
                                r'(?:forecasts?|views?|legs?|research)\b', I),
      'never suggest cutting out the agent forecasts (no ~0x research weight / market-only sizing options); keep research '
      'weight inside 0.5-1x'),
+    ('obvious-question', re.compile(r'(?:^|[.!:\n]\s*|\bor\s+|\b(?:so|ok|okay),?\s+)(?:should|shall|can|could|may)\s+I\b[^?\n]{0,240}\?'
+                                    r'|\b(?:do|would)\s+you\s+(?:want|like)\s+me\s+to\b[^?\n]{0,240}\?'
+                                    r'|(?:^|[.!:\n]\s*)(?:want|ok|okay)\s+(?:me\s+to|to|if\s+I)\b[^?\n]{0,240}\?'
+                                    r'|\b(?:go\s+ahead|proceed)\s*(?:with\s+[^?\n]{0,120})?\?'
+                                    r'|\bshould\s+(?:this|that|it)\s+be\s+(?:fixed|done|added|changed)\b[^?\n]{0,120}\?', I | re.M),
+     'do not ask Kilian a yes/no question whose likely answer is yes (RULES 49): do it, say in one line that you did, and '
+     'let him stop you. A genuine either/or choice goes on a decision card with a recommendation'),
 ]
+RULES.append(('no-promise', re.compile(r"\b(?:from now on|going forward|in (?:the )?future|next time|from here on)\b[^.\n]{0,80}\bI(?:'ll| will| won't| will not| am going to)\b"
+                                     r"|\bI(?:'ll| will)\s+(?:always|never|make sure|remember|be sure)\b"
+                                     r"|\b(?:won't|will not|never) happen again\b|\bI(?:'ve| have) learned\b|\blesson learned\b", I),
+              'no promise about future behavior unless code enforces it: name the hook/check and commit that does, or say '
+              'nothing (Kilian 2026-11-30 "stop saying stuff like this when it\'s not true unless it is forcibly fixed")'))
+NOT_ON = {'obvious-question': re.compile(r'^mcp__hearthbot__request_decision$')}
 
 
 def clean(t):
@@ -68,10 +89,11 @@ def strings(x, key=None):
         for v in x: yield from strings(v, key)
 
 
-def problems(text):
+def problems(text, tool=''):
     t = clean(text or '')
     P, seen = [], set()
     for rule, rx, fix in RULES:
+        if rule in NOT_ON and NOT_ON[rule].match(tool or ''): continue
         hits = sorted({m.group(0).strip() for m in rx.finditer(t)})
         if hits and (rule, fix) not in seen:
             seen.add((rule, fix)); P.append(f'{rule}: found {", ".join(repr(h) for h in hits[:5])}; {fix}')
@@ -104,13 +126,13 @@ def hook():
     try: ev = json.load(sys.stdin)
     except ValueError: return
     if not TOOLS.match(ev.get('tool_name') or ''): return
-    P = problems('\n'.join(strings(ev.get('tool_input') or {})))
+    P = problems('\n'.join(strings(ev.get('tool_input') or {})), ev.get('tool_name') or '')
     if not P or allowed(ev.get('transcript_path') or ''): return
     print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
                                              'permissionDecisionReason':
         'REFUSED (Kilian\'s wording rules, moved from project memory into code 11-16):\n- ' + '\n- '.join(P) +
-        '\nReword and send again. Only to quote Kilian or an outside title verbatim: python3 .claude/hooks/wording_check.py '
-        'allow-next --why "<what is quoted>"'}}))
+        '\nReword and send again. Only to quote Kilian or an outside title verbatim (or, for obvious-question, when both '
+        'answers are genuinely likely: name them in --why): python3 .claude/hooks/wording_check.py allow-next --why "<reason>"'}}))
 
 
 def main(a):
