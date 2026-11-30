@@ -61,6 +61,9 @@ if __name__ == '__main__':
     if not (FORCE or changed or market_open(now)):
         print(json.dumps({'skipped': 'market closed, no new fills'})); sys.exit(0)
 
+    # in-page sizing (live/inpage.py) starts from this run's state with the trades as they were before this run's fold,
+    # so the page folds the fills it has now (a fill removed since this run then stays out)
+    trades0 = open(f'{V}/data/trades.json', 'rb').read()
     r = subprocess.run(['python3', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fold_fills.py'), FILLS, V],
                        capture_output=True, text=True)
     if r.returncode: sys.exit(f'fold_fills.py failed:\n{r.stderr[-3000:]}')
@@ -102,7 +105,22 @@ if __name__ == '__main__':
         import shutil; shutil.copy(f'{V}/runs/{D}/sizing_breakdown.json', f'{OUT}/sizing_breakdown.json')
     json.dump(dict(fill_key=fill_key, base=meta['base'], version=p['version']), open(f'{OUT}/state.json', 'w'))
     open(f'{OUT}/.updated', 'w').close()  # tells the workflow to push live-out
+    # 2026-11-30 (Kilian "fix", in-page sizing): this run's state for the page, which re-runs the fill steps itself
+    # (live/inpage.py) when a fill is entered: the slice files this run changed against the page's bundle, the swap
+    # candidates this run re-marked and the patch fields only this job can make (re-marks, Scorecard)
+    import base64, inpage_bundle
+    ov = inpage_bundle.overlay(SLICE); inpage_note = 'no inpage_manifest.json in the slice (pushed before in-page sizing)'
+    if ov is not None:
+        tj = 'valuation/data/trades.json'; ov['files'].pop(tj, None)
+        if inpage_bundle.sha_bytes(trades0) != json.load(open(f'{SLICE}/inpage_manifest.json'))['files'].get(tj):
+            ov['files'][tj] = base64.b64encode(trades0).decode()
+        ov.update(base=meta['base'], version=p['version'], candidates=remark['candidates'],
+                  live={k: p[k] for k in ('remarked', 'remark_failed', 'remark_skipped', 'remark_retried', 'remark_nasdaq', 'scorecard_live')})
+        inpage_text = inpage_bundle.pack(ov); inpage_note = f'{len(ov["files"])} files, {len(inpage_text)} characters'
     if sheet:
+        if ov is not None:
+            try: sheet.write_inpage(inpage_text)
+            except Exception as e: inpage_note = f'Sheet inpage tab not written: {e}'[:500]  # the page then waits for this job, as before
         sheet.write_patch(p)
         tj = json.load(open(f'{V}/data/trades.json')); nightly = {t.get('fill_id') for t in tj['trades']} - set(intake['logged'])
         why = {r['id']: r['why'] for r in intake['rejected']}
@@ -116,4 +134,4 @@ if __name__ == '__main__':
                           fills_applied=len(intake['logged']), rejected=intake['rejected'], sheet=bool(sheet),
                           chains_pulled=remark['pulled'], remarked=remark['remarked'], remark_failed=remark['failed'], remark_skipped=remark.get('skipped'), remark_retried=remark.get('retried'), remark_nasdaq=remark.get('nasdaq'), research=remark.get('research'),
                           swap_candidates=sorted(remark['candidates']), swap_winners=swaps['winners'], swap_failed=swaps.get('failed'),
-                          tape_hold=remark.get('tape_hold'), scorecard_live=scard)))
+                          tape_hold=remark.get('tape_hold'), scorecard_live=scard, inpage=inpage_note)))

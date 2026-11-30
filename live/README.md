@@ -40,6 +40,16 @@ Fills, live quotes and the page's numbers update here, in GitHub Actions, with n
   date after the slice's own data, so the box shows today's mark while the market is open ("as of D, live h:mm ET") and
   keeps moving even on days the nightly does not run (Kilian 2026-11-27 "the scorecard should update automatically").
   The forecast rows stay as the nightly wrote them. The patch's `scorecard_live` says what was added or why it was skipped.
+- **In-page sizing (2026-11-30).** Kilian "fix" (to "the page can't run our Python"): Price Targets runs the fill steps itself,
+  in Pyodide (Python 3.13 with numpy), so a fill re-sizes the page in seconds. `live/inpage.py` runs `fill_intake.py`,
+  `review.py` at live quotes, `swap_test.run` and `build_report.py` in the same order as `live/run.py`, unchanged (the only
+  shims: a Python subprocess runs in-process and thread pools run in order, since Pyodide has neither), and diffs with
+  `live/patch.py`. Its inputs: the slice the page was published with (`live/inpage_bundle.py bundle`, called by
+  `live/nightly.sh push`, written to `valuation/inpage/` and published beside the page by `valuation/inpage_stage.py`; its
+  manifest goes to live-data) plus each live run's overlay (`inpage_bundle.overlay`: every slice file the run changed, the
+  trades as before its fold, its swap candidates and re-mark fields), which `live/run.py` writes to the Sheet's `inpage` tab.
+  The page applies its result like a live patch and takes the next live patch newer than it, so this job still has the last word.
+  Re-marks, live quotes and the Scorecard's closes stay here (the page cannot reach Cboe, Yahoo or SEC).
 - **Tape hold.** Each run `live/remark.py` checks QQQ and SMH against the prior close (`valuation/tape_hold.py`); a fall of
   4% / 7% or more records the day's event in the slice's `data/tape_hold.json`, so `review.py` holds adds in the exposed
   names (AI/data-center names and watchlist semis) and they are not swap candidates. A name stays held until it is cleared
