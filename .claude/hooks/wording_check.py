@@ -18,6 +18,12 @@ space"). Each rule below was a standing memory rule; the hook refuses the call a
                    about future behavior is allowed only when code enforces it (Kilian 2026-11-30 "stop saying stuff like
                    this when it's not true unless it is forcibly fixed"); override with --why naming the enforcing hook or
                    check and its commit.
+  no-promise (2)   since 2026-11-30 22:17Z (Kilian "I just said to stop saying stuff like this without enforcement"): curly
+                   apostrophes count; any sentence with a future marker (from now on, going forward, next time, in future...)
+                   or "I'll always / never / make sure / remember" is refused unless the same sentence names the enforcing
+                   check file and its commit or PR.
+  value-source     a sentence stating a method value (floor, cap, weight, factor, band, lambda ... set to a number) names what
+                   sets it: the file or data, a link, a filing, Kilian's card or words, or a RULES number (Kilian 2026-11-30).
   close-enough     "close enough", "good enough", "immaterial", "negligible", "rounding error" about a model gap: name the gap
                    with its size and fix it (Kilian 2026-11-30 "THERE IS NO 'CLOSE ENOUGH', THAT IS NOT ACCEPTABLE").
   upside-label     a % called upside/downside with no "vs last price" (last close, spot, current or live price) in the same
@@ -71,11 +77,6 @@ RULES = [
      'do not ask Kilian a yes/no question whose likely answer is yes (RULES 49): do it, say in one line that you did, and '
      'let him stop you. A genuine either/or choice goes on a decision card with a recommendation'),
 ]
-RULES.append(('no-promise', re.compile(r"\b(?:from now on|going forward|in (?:the )?future|next time|from here on)\b[^.\n]{0,80}\bI(?:'ll| will| won't| will not| am going to)\b"
-                                     r"|\bI(?:'ll| will)\s+(?:always|never|make sure|remember|be sure)\b"
-                                     r"|\b(?:won't|will not|never) happen again\b|\bI(?:'ve| have) learned\b|\blesson learned\b", I),
-              'no promise about future behavior unless code enforces it: name the hook/check and commit that does, or say '
-              'nothing (Kilian 2026-11-30 "stop saying stuff like this when it\'s not true unless it is forcibly fixed")'))
 RULES.append(('close-enough', re.compile(r"\b(?:close|good) enough\b|\bimmaterial\b|\bnegligible\b|\brounding error\b|\bwithin (?:rounding|tolerance)\b", I),
               'never call a model gap close enough / immaterial: name it with its size and fix it (Kilian 2026-11-30 "THERE IS '
               'NO \'CLOSE ENOUGH\', THAT IS NOT ACCEPTABLE")'))
@@ -86,6 +87,49 @@ ANCHOR = re.compile(r'\b(?:last|current|live|latest)\s+(?:price|close|quote|trad
 TRADE = re.compile(r'\b(?i:buy|sell|trim|add)\s+(\d+)\s+(?:(?i:sh(?:ares?)?)\.?\s+(?:(?i:of)\s+)?)?([A-Z]{1,5})\b')
 LIVE_OUT = 'https://raw.githubusercontent.com/kiliantaylor/portfolio-management-settings/live-out/'
 VAL = os.environ.get('WORDING_VAL_DIR', '/mnt/project-files/valuation')
+
+
+FUTURE = re.compile(r"\b(?:from now on|going forward|moving forward|in (?:the )?future|next time|from here on|henceforth|"
+                    r"from this point|in every (?:future|later) (?:message|reply|thread)|for all future)\b", I)
+IWILL = re.compile(r"\b(?:I|we)(?:'ll| will| won't| will not| am going to| are going to| shall)\s+(?:also\s+)?(?:always|never|"
+                   r"make sure|be sure|remember|be careful|keep (?:that|this) in mind|not (?:do|say|let) (?:that|this|it) again)\b"
+                   r"|\b(?:won't|will not|never) happen again\b|\bI(?:'ve| have) learned\b|\blesson learned\b|\bnoted for (?:the )?future\b", I)
+ENFORCED = re.compile(r"\b[0-9a-f]{7,40}\b|\bPR\s*#\d+|\b[\w/.-]+\.py\b")
+
+
+def _norm(t): return (t or '').replace('\u2019', "'").replace('\u2018', "'").replace('\u201c', '"').replace('\u201d', '"')
+
+
+def promises(raw):
+    """Sentences that promise future behavior (a future marker, or 'I'll always / make sure / say ...') with no enforcing
+    commit, PR or check file named in the same sentence (Kilian 2026-11-30 "stop saying stuff like this when it's not true
+    unless it is forcibly fixed"; 22:17Z "I just said to stop saying stuff like this without enforcement")."""
+    out = []
+    t = re.sub(r'```.*?```', ' ', _norm(raw), flags=re.S)
+    for sent in re.split(r'(?<=[.!?;])\s+|\n', t):
+        if (FUTURE.search(sent) or IWILL.search(sent)) and not ENFORCED.search(sent):
+            if FUTURE.search(sent) and not IWILL.search(sent) and not re.search(r"\b(?:I|we|my|our|every|each|all|always|never)\b", sent, I): continue
+            out.append(sent.strip()[:120])
+    return out
+
+
+VALUE = re.compile(r"\b(?:floor|cap|threshold|weight|factor|lambda|band|window|haircut|discount|premium|beta|width|sigma|"
+                   r"vol(?:atility)? target|target vol|multiple|rate|centre|center|tilt|scale|cutoff|hurdle|bar|limit)s?\b"
+                   r"[^.\n]{0,40}?\b(?:is|=|at|of|to|sets?|uses?|stays?|becomes?|moves? to)\s+[~$]?[+\-\u2212]?\d+(?:\.\d+)?\s?(?:%|x|bp|bps)?"
+                   r"|[~$]?[+\-\u2212]?\d+(?:\.\d+)?\s?(?:%|x|bp|bps)?\s+(?:floor|cap|threshold|weight|haircut|discount|premium|beta|band|window|hurdle|cutoff|lambda|tilt)\b", I)
+SOURCE = re.compile(r"https?://|\]\(|\b[\w/.-]+\.(?:py|json|md|csv|jsonl|xlsx)\b|\bdata/|\bcard\b|\bKilian\b|\bRULES\s*\d|"
+                    r"\b10-[KQ]\b|\b8-K\b|\bXBRL\b|\bfil(?:ed|ing)\b|\bmeasured\b|\bestimated (?:on|from)\b|\bsource[ds]?\b|\bfrom (?:the )?\w+", I)
+
+
+def unsourced_values(raw):
+    """A sentence that states a method value (a floor, cap, weight, factor ... set to a number) must name what sets it: a file,
+    link, filing, Kilian's card or words, a RULES number, or the data it was measured from (Kilian 2026-11-30)."""
+    out = []
+    t = re.sub(r'```.*?```', ' ', _norm(raw), flags=re.S)
+    for sent in re.split(r'(?<=[.!?;])\s+(?=[A-Z(*-])|\n', t):
+        m = VALUE.search(re.sub(r'`[^`\n]*`', lambda x: x.group(0), sent))
+        if m and not SOURCE.search(sent): out.append(m.group(0).strip()[:80])
+    return out
 
 
 def upside_unlabelled(t):
@@ -158,6 +202,7 @@ def trade_problems(t, table=None):
 
 
 def clean(t):
+    t = _norm(t)
     t = re.sub(r'```.*?```', ' ', t, flags=re.S)
     t = re.sub(r'`[^`\n]*`', ' ', t)
     t = re.sub(r'\]\([^)\s]*\)', ']', t)
@@ -183,6 +228,14 @@ def problems(text, tool='', table=None):
         hits = sorted({m.group(0).strip() for m in rx.finditer(t)})
         if hits and (rule, fix) not in seen:
             seen.add((rule, fix)); P.append(f'{rule}: found {", ".join(repr(h) for h in hits[:5])}; {fix}')
+    pr = promises(text)
+    if pr: P.append(f'no-promise: found {", ".join(repr(h) for h in pr[:3])}; no promise about future behavior unless code enforces '
+                    'it: name the hook or check file and its commit or PR in the same sentence, or say nothing (Kilian 2026-11-30 '
+                    '"I just said to stop saying stuff like this without enforcement")')
+    if not tool or MSG_TOOLS.match(tool) or tool.startswith('mcp__Claude_Docs'):
+        uv = unsourced_values(text)
+        if uv: P.append(f'value-source: found {", ".join(repr(h) for h in uv[:4])}; a stated value names what sets it in the same '
+                        'sentence (the file or data it comes from, the filing, Kilian\'s card, or the RULES number) (Kilian 2026-11-30)')
     up = upside_unlabelled(t)
     if up: P.append(f'upside-label: found {", ".join(repr(h) for h in up[:5])}; label upside vs the last price explicitly '
                     '("+12% vs the last price"); a % beside a target change is only that change (Kilian 2026-11-30)')

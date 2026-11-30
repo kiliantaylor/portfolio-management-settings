@@ -18,13 +18,19 @@ BAD = {
     'close-enough': ['The gap is close enough to leave.', 'An immaterial 0.2% difference.', 'that is a rounding error'],
     'upside-label': ['Target 120 (+12% upside).', 'upside of 15% on the new target', 'NVDA: 8% downside.'],
     'no-promise': ["Understood. From now on I'll just act when the answer is obvious.", 'Going forward I will check first.',
-                   "This won't happen again.", "I'll make sure the page is right.", 'I will always rebuild the Sheet.'],
+                   "This won't happen again.", "I'll make sure the page is right.", 'I will always rebuild the Sheet.',
+                   'From now on I\u2019ll say which number actually sets a value and where it comes from.',
+                   'Going forward, every value names its source.', 'Next time I\u2019ll check.', 'I\u2019ll make sure to cite it.'],
+    'value-source': ['The lot band floor is 1%.', 'Research weight stays at 0.75 for now.'],
 }
 GOOD = ['Research target (12m) 120, upside 140, downside 80.', 'Target 120 (+4% change); +12% upside vs the last price.',
         'Upside of 15% from the last close.', 'The gap is 1.1B (5%); fixing it now.', 'Filed at 8:28am ET.', 'These risks bear on the multiple.',
         'Fees are not shown.', 'NFLX ad fees rise' , 'research weight 0.5-1x', 'Key `fair_value` and forecast_lint.py stay.',
         'See [doc](https://x.com/fair-value-bull) for analyses.', 'STD_MODEL_MEAN_CENTRE stays 0.75.', 'license, labeled, modeled',
         'Which of the two would you pick: 20% or 25%?', 'What price did the fill get?', 'I fixed it and republished.', 'The hook refuses it from now on (commit abc123).', 'The live job runs next at 1pm ET.',
+        'Next I\'ll commit and push the hook.', 'I will always rebuild the Sheet (wording_check.py, PR #53).',
+        'The lot band floor is 1% (data/review_settings.json).', 'Vol target stays 20% (Kilian card 11-30).',
+        'NFLX is at 61.45 and the trim is at 68.52.', 'Width floor 0.8 measured on WRDS 2005-24.',
         'He asked "should we ship this" earlier.'.replace('should we', 'did we')]
 
 
