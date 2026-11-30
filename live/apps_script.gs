@@ -31,7 +31,14 @@ function dispatch_() {
   if (res.getResponseCode() !== 204) throw new Error('GitHub ' + res.getResponseCode() + ': ' + res.getContentText());
 }
 
+// The one-minute fill trigger installs itself from the 30-minute one, so no manual setup() is needed for it.
+function ensureFillTrigger_() {
+  if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'checkFills'))
+    ScriptApp.newTrigger('checkFills').timeBased().everyMinutes(1).create();
+}
+
 function runLive() {
+  ensureFillTrigger_();
   if (!marketOpen_(new Date()) && !newFillWaiting_()) return;
   dispatch_();
 }
