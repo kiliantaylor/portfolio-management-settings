@@ -12,10 +12,15 @@ BAD = {
     'no-lint': ['The lint flagged two rows.', 'it passed linting'],
     'no-fees': ['Trading fees eat the gain.', 'after fees the trade is worse', 'commission per trade'],
     'agent-views': ['Option B: 0x research weight', 'set research weight 0', 'drop the agent forecasts', 'market-only sizing'],
+    'obvious-question': ['Should I fix it in a new thread?', 'Found a bug. Want me to fix it?', 'Do you want me to rebuild AMAT?',
+                         'Would you like me to republish the page?', 'Shall I go ahead?', 'OK to merge PR #47?',
+                         'I can rerun it now, or should I wait for the nightly?', 'Proceed?'],
 }
 GOOD = ['Research target (12m) 120, upside 140, downside 80.', 'Filed at 8:28am ET.', 'These risks bear on the multiple.',
         'Fees are not shown.', 'NFLX ad fees rise' , 'research weight 0.5-1x', 'Key `fair_value` and forecast_lint.py stay.',
-        'See [doc](https://x.com/fair-value-bull) for analyses.', 'STD_MODEL_MEAN_CENTRE stays 0.75.', 'license, labeled, modeled']
+        'See [doc](https://x.com/fair-value-bull) for analyses.', 'STD_MODEL_MEAN_CENTRE stays 0.75.', 'license, labeled, modeled',
+        'Which of the two would you pick: 20% or 25%?', 'What price did the fill get?', 'I fixed it and republished.',
+        'He asked "should we ship this" earlier.'.replace('should we', 'did we')]
 
 
 def run(ev):
