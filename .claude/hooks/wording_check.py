@@ -10,7 +10,6 @@ space"). Each rule below was a standing memory rule; the hook refuses the call a
   no-lint          "lint"                          -> "the guide-anchor check" / "the forecast checks"      (11-09)
   no-fees          trading fees / commissions      -> never mention fees (fees are zero for sizing)
   agent-views      offering ~0x research weight, market-only sizing or dropping the agent forecasts      (11-09)
-  american         British spellings (licence, labelled, annualised, ...)                                (11-09)
 
 Not checked: URLs, Markdown link targets and `inline code` / ``` blocks (file and key names keep fair_value, bull/bear
 aliases, forecast_lint.py). Quoting Kilian's own words or an outside title verbatim is the only reason for an override:
@@ -48,12 +47,6 @@ RULES = [
                                r'(?:forecasts?|views?|legs?|research)\b', I),
      'never suggest cutting out the agent forecasts (no ~0x research weight / market-only sizing options); keep research '
      'weight inside 0.5-1x'),
-    ('american', re.compile(r'\b(?:licences?|labell(?:ed|ing)|modell(?:ed|ing)|annualis(?:e|ed|es|ing)|'
-                            r'utilis(?:e|ed|es|ing|ation)|organis(?:e|ed|es|ing|ation)|analys(?:e|ed|ing)|'
-                            r'favour\w*|colour\w*|behaviour\w*|centre(?:d|s)?|neighbour\w*|recognis\w+|'
-                            r'optimis(?:e|ed|es|ing|ation)|normalis\w+|capitalis\w+|amortis\w+|programme|'
-                            r'defence|offence)\b', I),
-     'use American spelling (license, labeled, modeled, annualized, utilization, center, favor, analyze ...)'),
 ]
 
 

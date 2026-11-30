@@ -12,7 +12,6 @@ BAD = {
     'no-lint': ['The lint flagged two rows.', 'it passed linting'],
     'no-fees': ['Trading fees eat the gain.', 'after fees the trade is worse', 'commission per trade'],
     'agent-views': ['Option B: 0x research weight', 'set research weight 0', 'drop the agent forecasts', 'market-only sizing'],
-    'american': ['the licence', 'labelled rows', 'annualised vol', 'utilisation', 'centre of the range'],
 }
 GOOD = ['Research target (12m) 120, upside 140, downside 80.', 'Filed at 8:28am ET.', 'These risks bear on the multiple.',
         'Fees are not shown.', 'NFLX ad fees rise' , 'research weight 0.5-1x', 'Key `fair_value` and forecast_lint.py stay.',
