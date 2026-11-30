@@ -12,7 +12,8 @@ Sheet's live tab, where the page reads it. OUT_DIR is a checkout of the live-out
 Every researched name (held, or in runs/D with a driver model) is re-marked on a fresh option chain first, every run
 (live/remark.py, Kilian 2026-11-05; only on a chain quoted in the live session, never on the prior close; the legs it pulls
 are kept in OUT_DIR/remark for the rest of the session). The unheld, gate-clean ones at or below their Entry below are
-then scored as swaps by live/swaps.py (patch key live_swaps).
+then scored as swaps by live/swaps.py (patch key live_swaps). The Scorecard box's live book is recomputed at today's prices
+(live/scorecard_live.py) before the page build.
 Runs the valuation step when the market is open or the set of fills changed since the last patch; otherwise exits.
 Applying fills is idempotent: every fill not yet in the nightly trades.json is appended on each run (fill_intake.py),
 and the nightly run folds them into the project's trades.json for good."""
@@ -75,6 +76,12 @@ if __name__ == '__main__':
     r = subprocess.run(['python3', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'swaps.py'), SLICE, json.dumps(remark['candidates'])],
                        capture_output=True, text=True)
     swaps = json.loads(r.stdout.strip().splitlines()[-1]) if not r.returncode else dict(failed=r.stderr[-500:], winners=[])
+    # the Scorecard box's live book at today's prices (live/scorecard_live.py, Kilian 2026-11-27 "the scorecard should
+    # update automatically"); writes the slice's scoring/scorecard.json, which build_report.py reads; a failure keeps the nightly's
+    r = subprocess.run(['python3', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scorecard_live.py'), SLICE],
+                       capture_output=True, text=True)
+    try: scard = json.loads(r.stdout.strip().splitlines()[-1])
+    except Exception: scard = dict(failed=(r.stderr or r.stdout)[-500:])
     sh('python3', 'build_report.py', D, '--out', '/tmp/live.html')
     live = page_data('/tmp/live.html'); base = json.load(open(f'{SLICE}/base.json'))
     live['live_swaps'] = dict(swaps, time_utc=stamp)  # the Holdings tab's swap box (report_template.html swapBox)
@@ -84,7 +91,8 @@ if __name__ == '__main__':
              fills=dict(applied=intake['logged'], already=intake['already_in_trades'], rejected=intake['rejected']),
              remarked=remark['remarked'],
              # why a name has no fresh leg this run, read by live/verify.py (Kilian 2026-11-17): {SYM: {code, detail, ...}}
-             remark_failed=remark['failed'], remark_skipped=remark.get('skipped', {}), remark_retried=remark.get('retried', {}))
+             remark_failed=remark['failed'], remark_skipped=remark.get('skipped', {}), remark_retried=remark.get('retried', {}),
+             scorecard_live=scard)
     os.makedirs(OUT, exist_ok=True)
     json.dump(p, open(f'{OUT}/patch.json', 'w'), separators=(',', ':'))
     json.dump(dict(fill_key=fill_key, base=meta['base'], version=p['version']), open(f'{OUT}/state.json', 'w'))
@@ -103,4 +111,4 @@ if __name__ == '__main__':
                           fills_applied=len(intake['logged']), rejected=intake['rejected'], sheet=bool(sheet),
                           chains_pulled=remark['pulled'], remarked=remark['remarked'], remark_failed=remark['failed'], remark_skipped=remark.get('skipped'), remark_retried=remark.get('retried'), research=remark.get('research'),
                           swap_candidates=sorted(remark['candidates']), swap_winners=swaps['winners'], swap_failed=swaps.get('failed'),
-                          tape_hold=remark.get('tape_hold'))))
+                          tape_hold=remark.get('tape_hold'), scorecard_live=scard)))

@@ -35,6 +35,11 @@ Fills, live quotes and the page's numbers update here, in GitHub Actions, with n
   Every `push`, `research` and `tape` then runs `live/verify.py`: it waits for the live run the push started and exits 1 unless
   the new patch carries the page's key and re-marks each pushed name on its round. Run `python3 live/verify.py` any time to
   answer "is the page live?".
+- **Scorecard (2026-11-29).** Each run `live/scorecard_live.py` reruns the Holdings tab's Scorecard live book (the
+  slice's `valuation/scoring/scorecard.py` `live_book()`, unchanged) with Yahoo daily closes and dividend ex-dates for every
+  date after the slice's own data, so the box shows today's mark while the market is open ("as of D, live h:mm ET") and
+  keeps moving even on days the nightly does not run (Kilian 2026-11-27 "the scorecard should update automatically").
+  The forecast rows stay as the nightly wrote them. The patch's `scorecard_live` says what was added or why it was skipped.
 - **Tape hold.** Each run `live/remark.py` checks QQQ and SMH against the prior close (`valuation/tape_hold.py`); a fall of
   4% / 7% or more records the day's event in the slice's `data/tape_hold.json`, so `review.py` holds adds in the exposed
   names (AI/data-center names and watchlist semis) and they are not swap candidates. A name stays held until it is cleared

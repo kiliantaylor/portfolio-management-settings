@@ -109,6 +109,9 @@ def wanted():
     held = {t['symbol'] for t in (trades['trades'] if isinstance(trades, dict) else trades)}
     yield from (p for p in glob.glob(f'{V}/data/daily_*.csv') if p[len(V) + 12:-4] in held)
     yield from walk(f'{ROOT}/portfolio/data')
+    # live/scorecard_live.py reruns the Scorecard box's live book (Kilian 2026-11-27); its closes for every name ever held
+    yield f'{V}/scoring/scorecard.py'
+    yield from (p for p in glob.glob(f'{V}/analyst_weights/history/px_*.csv') if p.split('/px_')[-1][:-4] in held | {'SPY'})
     yield from walk(f'{V}/priors/{D}')
     yield from traced('build_report.py', D, '--out', '/tmp/slice_trace_page.html')
     marked = sorted(s for s in held if os.path.exists(f'{V}/priors/{D}/{s}.json'))
