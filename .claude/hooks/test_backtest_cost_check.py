@@ -1,0 +1,15 @@
+"""Tests for backtest_cost_check.py: python3 .claude/hooks/test_backtest_cost_check.py"""
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import backtest_cost_check as h
+W = lambda p, c: h.check('Write', {'file_path': p, 'content': c})
+assert W('/mnt/project-files/x_backtest/run.py', 'def run(fee=6.0):\n    return 1 - fee\n')
+assert W('/mnt/project-files/wrds/code/rev_strategy.py', 'pr = v * (1 - half_spread)\n')
+assert W('/mnt/project-files/adhoc/a.py', '"""Backtest of momentum."""\ncost_bps = 5\n')
+assert h.check('Edit', {'file_path': '/m/sizing_backtest/bt.py', 'old_string': 'a', 'new_string': 'r -= commission'})
+assert h.check('Bash', {'command': "cat > /mnt/project-files/adhoc/backtest_x.py <<'E'\nslippage = 0.001\nE"})
+assert W('/mnt/project-files/x_backtest/run.py', '"""No fees or slippage: Kilian 11-24."""\n# no fee\nr = ret.mean()\n') is None
+assert W('/mnt/project-files/valuation/review.py', 'fee_ = 0\n') is None          # not a backtest
+assert W('/mnt/project-files/x_backtest/notes.md', 'fee 6') is None
+assert h.check('Bash', {'command': 'python3 /mnt/project-files/x_backtest/run.py'}) is None
+print('backtest_cost_check tests passed')
