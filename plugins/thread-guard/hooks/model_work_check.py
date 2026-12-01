@@ -53,16 +53,29 @@ def segments(cmd): return [p for p in re.split(r'\|\||&&|;|\||\n', cmd) if p.str
 MODEL_WORDS = ('model', 'engine', 'rerun', 're-run', 'update round', 'round', 'fix', 'gate', 'finish', 'sensitivity', 'driver')
 SHEET_WORDS = ('sheet',)
 PUBLISH_WORDS = ('publish', 'target', 'page', 'nightly', 'combine', 'republish', 'report')
+# A script counts only when the segment RUNS it: `python[3] [flags] [path/]script.py`, or the script (path) as the command
+# itself, after optional VAR=x / timeout / nohup / env. A read, grep, sed or test that merely names it is not an action
+# (2026-12-01: `python3 test_publish_check.py` and `grep -n x nightly.py` were refused as a page build).
+RUN = (r'^[\s(\'"]*(?:[A-Za-z_]\w*=\S*\s+)*(?:(?:sudo|timeout|nohup|env|time|exec)\s+(?:-\S+\s+)*(?:\d\S*\s+)?)*'
+       r'(?:\S*/)?(?:python[0-9.]*\s+(?:-[A-Za-z]\S*\s+)*)?'
+       r'(?:[^\s|;&<>\'"]*/)?')
+
+
+def ran(script, rest=''): return re.compile(RUN + r'(?<![A-Za-z0-9_])' + script + rest)
+
+
 BASH_ACTIONS = [
-    ('model engine run', MODEL_WORDS, re.compile(r'model_engine\.py\s+run\s+' + DATE + r'\s+([A-Za-z.\-]+)')),
-    ('Sheet rebuild', SHEET_WORDS, re.compile(r'model_sheet\.py\s+(?!verify\b)' + DATE + r'\s+([A-Za-z.\-]+)')),
-    ('Sheet rebuild', SHEET_WORDS, re.compile(r'name_update\.py\s+(?:sheet|link)\s+' + DATE + r'\s+([A-Za-z.\-]+)')),
-    ('model update round', MODEL_WORDS, re.compile(r'name_update\.py\s+start\s+([A-Za-z.\-]+)')),
-    ('model update round', MODEL_WORDS, re.compile(r'name_update\.py\s+(?:gate|finish|fix)\s+' + DATE + r'\s+([A-Za-z.\-]+)')),
-    ('driver model script', MODEL_WORDS, re.compile(r'driver_models/([A-Z][A-Z.\-]{0,9})/\S+\.py')),
-    ('driver sensitivity run', MODEL_WORDS, re.compile(r'sens\.py\s+run()')),
-    ('target publish (combine)', PUBLISH_WORDS, re.compile(r'combine\.py\s+' + DATE + r'\s+([A-Za-z.\-]+)?')),
-    ('nightly / page build', PUBLISH_WORDS, re.compile(r'(?:nightly|build_report|publish_check|publish_pt)\.py\b()')),
+    ('model engine run', MODEL_WORDS, ran(r'model_engine\.py', r'\s+run\s+' + DATE + r'\s+([A-Za-z.\-]+)')),
+    ('Sheet rebuild', SHEET_WORDS, ran(r'model_sheet\.py', r'\s+(?!verify\b)' + DATE + r'\s+([A-Za-z.\-]+)')),
+    ('Sheet rebuild', SHEET_WORDS, ran(r'name_update\.py', r'\s+(?:sheet|link)\s+' + DATE + r'\s+([A-Za-z.\-]+)')),
+    ('model update round', MODEL_WORDS, ran(r'name_update\.py', r'\s+start\s+([A-Za-z.\-]+)')),
+    ('model update round', MODEL_WORDS, ran(r'name_update\.py', r'\s+(?:gate|finish|fix)\s+' + DATE + r'\s+([A-Za-z.\-]+)')),
+    ('driver model script', MODEL_WORDS, re.compile(RUN + r'driver_models/([A-Z][A-Z.\-]{0,9})/\S+\.py')),
+    ('driver sensitivity run', MODEL_WORDS, ran(r'sens\.py', r'\s+run()')),
+    ('target publish (combine)', PUBLISH_WORDS, ran(r'combine\.py', r'\s+' + DATE + r'\s+([A-Za-z.\-]+)?')),
+    ('nightly / page build', PUBLISH_WORDS, ran(r'(?:nightly|build_report|publish_pt)\.py', r'\b()')),
+    # publish_check.py D only reads (should the page republish?); --stamp writes data/hourly_publish_state.json
+    ('nightly / page build', PUBLISH_WORDS, ran(r'publish_check\.py', r'[^|;&\n]*\s--stamp\b()')),
     ('git commit', ('commit',), re.compile(r'\bgit\b[^|;&]*\bcommit\b()')),
     ('git push', ('push',), re.compile(r'\bgit\b[^|;&]*\bpush\b()')),
     ('GitHub write', ('pr', 'pull request', 'merge', 'github', 'comment', 'review'),

@@ -9,7 +9,7 @@ T = tempfile.mkdtemp()
 V = os.path.join(T, 'valuation'); os.makedirs(os.path.join(V, 'data'))
 for f in ('rules_check.py', 'combine.py'): open(os.path.join(V, f), 'w').write('OWN_MODEL_FROM = 1\n')
 m.ROOT, m.VAL, m.EXC, m._INDEX = T, V, os.path.join(V, 'data', 'rule_coverage.json'), None
-m.SETTINGS, m.SETTINGS_RAW = [os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))], 'http://127.0.0.1:9/'
+m.SETTINGS, m.SETTINGS_RAW = [os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))], 'http://127.0.0.1:9/'  # settings repo root
 RULES = os.path.join(V, 'RULES.md')
 open(RULES, 'w').write('# r\n\n## Always-on rules\n0. No defense. [rules_check.py]\n1. Old rule with no check.\n')
 m.RULES_MD = RULES

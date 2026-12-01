@@ -13,6 +13,14 @@ It only acts in thread sessions (a <wake> in the transcript) and never blocks th
    age of the last line + the call's longest run (Bash: its timeout, default 120 s; an Agent with
    run_in_background: false: 10 min) must be under MAX_SILENCE_S (5 min). Run long steps with run_in_background: true, then post status
    while they run.
+Whose messages count: Kilian's own (from="human", trust="principal", trigger="true") and his messages the COORDINATOR
+forwards (<cited author="user"> inside <relay from="coordinator">), since he is waiting on this thread for those. A cited
+message inside a relay from another thread does not count: that thread already answered him (2026-12-01: a relayed
+thread message restarted the reply clock and kept KEEP TALKING on for 30 min). For "around", a forwarded message is aged
+from when he wrote it (its at="..."), not from when it arrived.
+OPEN CARDS: while open_cards_stop.py would refuse a chat line (cards went out earlier in this turn, or this turn is a tap
+on one card while others of the set are still open; RULES 5), none of the three parts applies, so the two hooks never
+demand and refuse the same line.
 Fails open on any error (a broken check must not stop all work).
 Tests: python3 plugins/thread-guard/hooks/test_thread_guard.py
 """
@@ -43,28 +51,43 @@ def text_of(c):
 
 
 CITED = re.compile(r'<cited\b[^>]*\bauthor="user"[^>]*>', re.S)
+RELAY = re.compile(r'<relay\b([^>]*)>(.*?)(?:</relay>|$)', re.S)
 
 
-def human_ids(text):
-    """ids of new messages Kilian wrote in a wake: his own (trigger, from human, principal), and his messages the
-    coordinator or another thread forwards (<cited author="user">), since he is waiting on those too."""
+def _when(tag):
+    a = re.search(r'\bat="([^"]+)"', tag)
+    if not a: return None
+    try: return dt.datetime.fromisoformat(a.group(1).replace('Z', '+00:00'))
+    except ValueError: return None
+
+
+def human_msgs(text):
+    """[(id, time he wrote it or None)] of new messages Kilian wrote in a wake: his own (trigger, from human, principal),
+    and his messages the coordinator forwards (<cited author="user"> in a relay from the coordinator). Cited messages in a
+    relay from another thread are skipped (that thread answered them); a cited message outside any relay still counts."""
     out = []
     for m in HUMAN_MSG.finditer(text):
         tag = m.group(0)
         if 'from="human"' in tag and 'trust="principal"' in tag and 'trigger="true"' in tag:
             i = re.search(r'\bid="([^"]+)"', tag)
-            out.append(i.group(1) if i else tag)
+            out.append((i.group(1) if i else tag, None))
+    spans = [(r.start(), r.end(), 'from="coordinator"' in r.group(1)) for r in RELAY.finditer(text)]
     for m in CITED.finditer(text):
+        inside = [coord for a, b, coord in spans if a <= m.start() < b]
+        if inside and not inside[-1]: continue
         i = re.search(r'\bid="([^"]+)"', m.group(0))
-        out.append(i.group(1) if i else m.group(0))
+        out.append((i.group(1) if i else m.group(0), _when(m.group(0))))
     return out
 
 
+def human_ids(text): return [i for i, _ in human_msgs(text)]
+
+
 def state(path):
-    """(is thread, time of Kilian's newest message, replied since it, time of the last chat line)."""
-    wake, seen, last_h, replied, last_line = False, set(), None, True, None
+    """(is thread, arrival of Kilian's newest message, replied since it, time of the last chat line, when he wrote it)."""
+    wake, seen, last_h, replied, last_line, wrote = False, set(), None, True, None, None
     try: f = open(path, encoding='utf-8')
-    except OSError: return wake, last_h, replied, last_line
+    except OSError: return wake, last_h, replied, last_line, wrote
     with f:
         for l in f:
             try: e = json.loads(l)
@@ -74,16 +97,26 @@ def state(path):
             if e.get('type') == 'user':
                 t = text_of(m.get('content'))
                 if '<wake' in t: wake = True
-                for i in human_ids(t):
+                for i, at in human_msgs(t):
                     if i in seen: continue
                     seen.add(i)
-                    if ts(e): last_h, replied = ts(e), False
+                    if ts(e): last_h, replied, wrote = ts(e), False, min(x for x in (at, ts(e)) if x is not None)
             elif e.get('type') == 'assistant':
                 for x in m.get('content') or []:
                     if isinstance(x, dict) and x.get('type') == 'tool_use':
                         if x.get('name') in REPLY_TOOLS and last_h is not None: replied = True
                         if x.get('name') in LINE_TOOLS and ts(e): last_line = ts(e)
-    return wake, last_h, replied, last_line
+    return wake, last_h, replied, last_line, wrote
+
+
+def cards_hold_lines(path):
+    """True while open_cards_stop.py refuses chat lines (RULES 5): then this hook must not demand one."""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import open_cards_stop as ocs
+        return ocs.verdict(ocs.scan(path)) is not None
+    except Exception:
+        return False
 
 
 def longest_run(tool, inp):
@@ -97,20 +130,21 @@ def longest_run(tool, inp):
 
 def check(tool, inp, path, now=None):
     if not tool or tool.startswith('mcp__hearthbot__'): return None
-    wake, last_h, replied, last_line = state(path)
+    wake, last_h, replied, last_line, wrote = state(path)
     if not wake or last_h is None: return None
+    if cards_hold_lines(path): return None
     now = now or dt.datetime.now(dt.timezone.utc)
     h_age = (now - last_h).total_seconds()
     if not replied and h_age > REPLY_S:
         return (f'REPLY FIRST (Kilian 2026-12-01: "you\'re not telling me what you\'re doing"). His newest message is '
                 f'{int(h_age)} s old and has no reply. Post one now with mcp__hearthbot__post_message: what you already know, '
                 'and what you are doing next. Every other tool is refused until then.')
-    if h_age > ACTIVE_S: return None
+    if (now - (wrote or last_h)).total_seconds() > ACTIVE_S: return None
     since = max(x for x in (last_line, last_h) if x is not None)
     quiet = (now - since).total_seconds()
     if quiet > BEAT_S:
         return (f'KEEP TALKING (Kilian 2026-12-01: "this is still taking too long and you\'re not telling me what you\'re '
-                f'doing"). Kilian wrote {int(h_age // 60)} min ago and your last chat line was {int(quiet)} s ago. Post a '
+                f'doing"). Kilian wrote {int((now - (wrote or last_h)).total_seconds() // 60)} min ago and your last chat line was {int(quiet)} s ago. Post a '
                 'one-line status with mcp__hearthbot__post_message (what is running, what it found so far, what is next), '
                 'then continue.')
     run = longest_run(tool, inp)

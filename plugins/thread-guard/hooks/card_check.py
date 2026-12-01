@@ -16,7 +16,10 @@ What this hook refuses (the card is never posted; the session gets the list of p
   4. a section whose reasoning (prose without links) is shorter than REASON_MIN characters,
   5. a section with no source link (http/https URL, or a Markdown link to a project file). Only when no outside source
      can exist (e.g. a pure workflow choice) may the section say "No source: <why>" with a reason of NOSRC_MIN+ chars,
-  6. on a valuation card (VALUATION words in the card or message), a section with no sized number (a % or a price).
+  6. on a valuation card (is_valuation(): a STRONG valuation word, or a weaker one like target/weight/exit with no
+     PROCESS word, or with a covered ticker or $ price named), a section with no sized number (a % or a price).
+     A code/process card (about a hook, check, override, nightly, PR, thread, workflow... and not a valuation card) still
+     needs 1-4, but no source line (5) and no sized number, since neither exists for it (2026-12-01).
   7. STREET FIGURE (RULES.md 25, Kilian 2026-11-24, after APP's FY2027 revenue ran ~10% above the Street and no card showed
      it): a valuation message that talks about revenue / sales / EPS and names fiscal years (FY2027, FY27, FY2027-29) needs a
      line with "Street" or "consensus" naming each of those years with its figure, or saying none is published (years
@@ -50,7 +53,7 @@ Test a draft before posting:
 Model cards from supervisor.json: `python3 valuation/judgment_check.py cards D SYM` prints a message in this form.
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_card_check.py
 """
-import datetime as dt, json, os, re, sys
+import datetime as dt, glob, json, os, re, sys
 
 CARD_TOOL = 'mcp__hearthbot__request_decision'
 MSG_TOOLS = ('mcp__hearthbot__post_message', 'mcp__hearthbot__edit_message')
@@ -59,6 +62,14 @@ REASON_MIN = 80    # prose per option, links stripped
 NOSRC_MIN = 30     # reason after "No source:"
 VALUATION = re.compile(r'research target|price target|\btarget\b|valuation|driver|multiple|forecast|\beps\b|margin|'
                        r'revenue|capex|guid(?:e|ance)|exit|weight|sizing|position|\bRT\b', re.I)
+# Words that mean a valuation call whatever else the card is about. The rest of VALUATION (target, exit, weight, sizing,
+# position, driver, multiple, guide, RT) also name code and process things ("the go-live publish of a finished target",
+# "the nightly market-hours stop"), so on their own they make a valuation card only when no PROCESS word is there or a
+# covered ticker or a $ price is named (2026-12-01: a card on removing a nightly --why override was held to valuation form).
+STRONG = re.compile(r'research target|price target|valuation|forecast|\beps\b|margin|revenue|capex|guidance|\bP/E\b|'
+                    r'EV/EBITDA|\bFCF\b|\bstop[- ]loss|take[- ]profit|\$\s?\d', re.I)
+PROCESS = re.compile(r'\b(?:code|hook|script|check|test|override|nightly|cron|job|plugin|PR|pull request|commit|merge|branch|'
+                     r'repo|thread|workflow|card|rule|refus\w*|flag|log|file|folder|run|publish|schedule|market[- ]hours)\b', re.I)
 SIZED = re.compile(r'[+\-−]?\d+(?:\.\d+)?\s?%|\$\s?\d|\b\d+\.\d+\b|\bbp\b|\b\d+\s?bps?\b', re.I)
 URL = re.compile(r'https?://[^\s)\]>]+')
 MDLINK = re.compile(r'\[[^\]]+\]\(([^)\s]+)\)')
@@ -106,7 +117,30 @@ def street_missing(text):
     return sorted(named - have)
 
 
-def problems(text, labels, valuation=None):
+FILEPATH = re.compile(r'[\w.\-]*(?:/[\w.\-]+)+\.(?:py|jsonl?|md|html|csv|xlsx|sh|txt)\b|\bvaluation/')
+
+
+def tickers():
+    """Names with a driver model or a research round (folder names under driver_models/ and runs/DATE/)."""
+    out = set()
+    for d in [os.path.join(VAL, 'driver_models')] + sorted(glob.glob(os.path.join(VAL, 'runs', '20*')))[-3:]:
+        try: out |= {n for n in os.listdir(d) if re.fullmatch(r'[A-Z][A-Z0-9]{0,6}(?:\.[A-Z])?', n)}
+        except OSError: pass
+    return out
+
+
+def is_valuation(text):
+    """A valuation card (sources, sized numbers and Street lines required) or a code/process card (context and
+    reasoning per option required). Strong valuation words always make it a valuation card; weak ones (target, weight,
+    exit, ...) do unless the text is about process and names no covered ticker and no $ price."""
+    text = FILEPATH.sub(' ', text or '')  # "valuation/nightly.py" names a folder, not a valuation
+    if STRONG.search(text): return True
+    if not VALUATION.search(text): return False
+    if not PROCESS.search(text): return True
+    return any(re.search(r'(?<![A-Za-z0-9$])' + re.escape(t) + r'(?![A-Za-z0-9])', text) for t in tickers())
+
+
+def problems(text, labels, valuation=None, process=False):
     """Form problems of a context message for a card with these option labels ([] = fine)."""
     text = text or ''
     P = []
@@ -125,7 +159,8 @@ def problems(text, labels, valuation=None):
         P.append(f'context before the first option is {len(ctx)} chars (need {CTX_MIN}+): say what the item is, how it '
                  f'enters the model or the work, what is booked now and on what evidence, and why it is a call')
     if valuation is None:
-        valuation = bool(VALUATION.search(text))
+        valuation = is_valuation(text)
+    process = process or not valuation and bool(PROCESS.search(text))
     for k, (s, e, i) in enumerate(starts):
         end = starts[k + 1][0] if k + 1 < len(starts) else len(text)
         sec, lab = text[e:end], labels[i]
@@ -134,7 +169,7 @@ def problems(text, labels, valuation=None):
         nos = NOSRC.search(sec)
         if len(prose) < REASON_MIN:
             P.append(f'option {i + 1} "{lab}": reasoning is {len(prose)} chars (need {REASON_MIN}+): why for and against it')
-        if not (URL.search(sec) or MDLINK.search(sec)):
+        if not process and not (URL.search(sec) or MDLINK.search(sec)):  # a code/process card has no outside source
             if not nos or len(nos.group(1).strip()) < NOSRC_MIN:
                 P.append(f'option {i + 1} "{lab}": no linked source (a URL, or "No source: <why none can exist>")')
         if valuation and not SIZED.search(sec):
@@ -336,7 +371,7 @@ def hook():
     card_text = ' '.join([str(inp.get('question', '')), str(inp.get('reason', ''))] + labels +
                          [str(o.get('consequence', '')) for o in inp.get('options') or [] if isinstance(o, dict)])
     G = [] if ungated is not None and len(ungated.strip()) >= 20 else \
-        gate_problems(rounds, card_text + ' ' + (msg or ''), bool(VALUATION.search(card_text + ' ' + (msg or ''))))
+        gate_problems(rounds, card_text + ' ' + (msg or ''), is_valuation(card_text + ' ' + (msg or '')))
     gate_txt = ('' if not G else
                 'CARD REFUSED (project rule, Kilian 11-15: no card while its round\'s citation gate is open or flagged). '
                 'Not clean:\n- ' + '\n- '.join(G) + '\nFix: wait for the gate, run the fix agent until citation_audit.json '
@@ -354,7 +389,7 @@ def hook():
     if msg is None:
         deny(gate_txt + head + 'No context message was posted since the last card.' + how)
         return
-    P = problems(msg, labels, valuation=bool(VALUATION.search(card_text + ' ' + msg)))
+    P = problems(msg, labels, valuation=is_valuation(card_text + ' ' + msg))
     if P:
         deny(gate_txt + head + 'The last message posted has these problems:\n- ' + '\n- '.join(P) + how)
     elif gate_txt:

@@ -89,6 +89,7 @@ def main():
     r = run([allow, res('b1')], card()); R.append(check('allow-next lets one card through', r, False, reason=r))
     r = run([allow, res('b1'), card(uid='c0'), res('c0')], card()); R.append(check('allow-next is used up by one card', r, True, 'No context', r))
     r = run([msg(GOOD)], card()); R.append(check('message without result yet (same batch) still counts', r, False, reason=r))
+    R += process_tests()
     R += gate_tests()
     R += street_tests()
     shutil.rmtree(VAL, ignore_errors=True)
@@ -150,6 +151,46 @@ def gate_tests():
     r = run(dtouch + good, card(q=q)); R.append(check('gate: driver gate clean passes', r, False, reason=r))
     put('driver_models/MOD/set.json', {}, age=1)
     r = run(dtouch + good, card(q=q)); R.append(check('gate: set.json edited after gate refused', r, True, 'changed after gate.json', r))
+    return R
+
+
+PROC = """Rule 23 says never run the nightly in market hours, but on a past close the nightly's market-hours stop still \
+accepts --why. The intraday publish of a finished target (nightly.py D --after-targets SYM --why, rule 33's go-live path) \
+also runs through it. The stop is at valuation/nightly.py lines 327-331.
+
+**Remove it, keep go-live publishes**: drop --why and refuse every past-close run in market hours, except --after-targets, \
+which only re-runs the names whose targets just finished so they go live now. Satisfies rules 23 and 33 with no override.
+**Remove it entirely**: no run on a past close in market hours at all. Rule 23 holds literally, but finished targets wait \
+for tonight, which goes against rule 33's never left for the nightly.
+**Keep the override**: it stays as chosen on 11-25. Each use is logged to data/rule_overrides.jsonl and listed to Kilian \
+so he sees every time the stop was stepped over.
+"""
+PLAB = ['Remove it, keep go-live publishes', 'Remove it entirely', 'Keep the override']
+
+
+def process_tests():
+    """2026-12-01: a code-process card was held to valuation form (sources and target-effect lines)."""
+    R = []
+    os.makedirs(os.path.join(VAL, 'driver_models', 'NVDA'), exist_ok=True)
+    pq = 'Remove the --why override from the nightly market-hours stop?'
+    r = run([msg(PROC), res('m1')], card(PLAB, q=pq)); R.append(check('process: code card with reasoning, no sources or sizes, passes', r, False, reason=r))
+    r = run([msg(PROC.split('\n\n', 1)[1]), res('m1')], card(PLAB, q=pq)); R.append(check('process: still needs context', r, True, 'context before', r))
+    thin = PROC.split('**Keep')[0] + '**Keep the override**: as is.\n'
+    r = run([msg(thin), res('m1')], card(PLAB, q=pq)); R.append(check('process: still needs reasoning per option', r, True, 'option 3 "Keep the override": reasoning', r))
+    r = run([msg(PROC.replace('**Remove it entirely**', 'Or drop all of it')), res('m1')], card(PLAB, q=pq))
+    R.append(check('process: still needs a section per option', r, True, 'option 2 "Remove it entirely" has no section', r))
+    r = run([], card(PLAB, q=pq)); R.append(check('process: still needs a context message', r, True, 'No context message', r))
+    # valuation cards that use process words stay valuation cards
+    for name, t in [('strong word (research target)', PROC.replace('finished target', 'research target')),
+                    ('covered ticker named', PROC.replace('--after-targets SYM', '--after-targets NVDA')),
+                    ('$ price named', PROC.replace('rule 33\'s go-live path', 'a $412 target'))]:
+        r = run([msg(t), res('m1')], card(PLAB, q=pq)); R.append(check(f'process: {name} -> valuation form required', r, True, 'no linked source', r))
+    r = run([msg(GOOD.replace('https://investor.tsmc.com/english/quarterly-results', 'the TSMC deck') + '\nThe nightly check runs it.\n'), res('m1')], card())
+    R.append(check('process: a valuation card naming the nightly still needs sources', r, True, 'option 1 "Keep +12%": no linked source', r))
+    w = ('Pick the NVDA position weight after the trim: the book holds it at the cap and the trim rule fires on the next print, so '
+         'this is a sizing call that changes live trades tomorrow and the page.\n\n**Hold 6%**: keeps the cap. ' + 'x' * 90 +
+         '\n**Cut to 4%**: matches the vol target. ' + 'y' * 90 + '\n')
+    r = run([msg(w), res('m1')], card(['Hold 6%', 'Cut to 4%'], q='Set NVDA weight')); R.append(check('process: weight card naming a ticker is valuation', r, True, 'no linked source', r))
     return R
 
 

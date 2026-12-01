@@ -49,4 +49,21 @@ assert ref(('Artifact', {'file_path': '/x/p.html'}), silent).startswith('SAY IT 
 assert ref(('Artifact', {'action': 'read', 'url': 'u'}), silent) is None
 assert ref(B('python3 model_engine.py run 2026-11-27 NVDA'), tr()) is None  # no thread (scheduled nightly): part 2 off
 assert ref(('mcp__hearthbot__post_message', {'text': 'x'}), silent) is None
+# 2b. a read, grep or test that only NAMES a script is not the action (2026-12-01 false positives); running it still is
+for c in ['python3 /mnt/project-files/valuation/test_publish_check.py', 'cd /mnt/project-files/valuation && python3 test_publish_check.py -v',
+          'grep -n "market" /mnt/project-files/valuation/nightly.py', 'sed -n 320,335p valuation/nightly.py', 'cat publish_pt.py | head',
+          'python3 publish_check.py 2026-11-30', 'python3 publish_check.py --live-check', 'grep -rn "python3 nightly.py" valuation/RULES.md',
+          'echo "python3 nightly.py 2026-11-30 --after-targets NVDA"', 'grep "model_engine.py run 2026-11-27 NVDA" notes.md',
+          'cat /mnt/project-files/valuation/driver_models/NVDA/build.py', 'python3 -m py_compile nightly_audit.py build_report_test.py',
+          'git log --oneline -- valuation/nightly.py', 'wc -l combine.py']:
+    assert ref(B(c), silent) is None, c
+for c in ['python3 nightly.py 2026-11-30', 'cd /mnt/project-files/valuation && python3 nightly.py 2026-11-30 --after-targets NVDA --why x',
+          'timeout 500 python3 /mnt/project-files/valuation/nightly.py 2026-11-30', 'VAL=x python3 -u build_report.py 2026-11-30',
+          './publish_pt.py 2026-11-30', 'python3 publish_check.py 2026-11-30 --stamp', 'python3 publish_check.py 2026-11-30 --page p.html --stamp --no-push',
+          '(cd valuation; python3 publish_pt.py 2026-11-30)', 'grep x a.txt && python3 nightly.py 2026-11-30', 'python3 combine.py 2026-11-27 NVDA',
+          'python3 valuation/driver_models/NVDA/legs/build.py', 'nohup python3 model_engine.py run 2026-11-27 NVDA > /tmp/l 2>&1']:
+    r = ref(B(c), silent); assert r and r.startswith('SAY IT FIRST'), c
+# freeze still catches the runs through the new matcher
+assert ref(B('cd v && timeout 900 python3 -u nightly.py 2026-11-27 --after-targets TT'), announced_tt).startswith('MODEL FREEZE')
+assert ref(B('/usr/bin/python3 /mnt/project-files/valuation/model_engine.py run 2026-11-27 TT'), announced_tt).startswith('MODEL FREEZE')
 print('test_model_work_check ok')

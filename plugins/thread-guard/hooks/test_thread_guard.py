@@ -47,5 +47,38 @@ p = tr([relay])
 expect('Kilian message forwarded by the coordinator, 90 s unanswered: refused', g.check('Read', {}, p, T('05:59:24')), True)
 p = tr([relay, call('05:58:10', P), dict(relay, timestamp='2026-12-01T06:05:00Z')])
 expect('same cited id forwarded again does not reset the reply clock', g.check('Read', {}, p, T('06:01:00')), False)
+# 2026-12-01 false positives ("Prove every rule check actually blocks"): a relayed thread message, and OPEN CARDS
+def relay_from(t, frm, cid, at):
+    return {'type': 'user', 'timestamp': f'2026-12-01T{t}Z', 'message': {'role': 'user', 'content':
+            f'<wake reason="relay"></wake><coordinator-relay><relay from="{frm}" session="s"><cited id="{cid}" author="user" at="2026-12-01T{at}Z">x</cited>'
+            '<note>merged, rebase</note></relay></coordinator-relay>'}}
+spawn = relay_from('16:03:00', 'coordinator', 'cmsg_K1', '16:01:00')
+p = tr([spawn, call('16:07:00', P), relay_from('16:08:15', 'thread', 'cmsg_K2', '16:01:30')])
+expect('Kilian message cited in a relay from another thread does not restart the reply clock',
+       g.check('Read', {}, p, T('16:09:20')), False)
+p = tr([spawn, call('16:07:00', P), relay_from('16:08:15', 'coordinator', 'cmsg_K2', '16:08:00')])
+expect('same message forwarded by the coordinator still needs a reply', g.check('Read', {}, p, T('16:09:20')), True)
+p = tr([relay_from('16:40:00', 'coordinator', 'cmsg_K3', '16:01:00'), call('16:40:20', P)])
+expect('forwarded message Kilian wrote 40 min ago: no heartbeat', g.check('Read', {}, p, T('16:45:00')), False)
+expect('... but its reply clock starts on arrival', g.check('Read', {}, tr([relay_from('16:40:00', 'coordinator', 'cmsg_K3', '16:01:00')]), T('16:41:30')), True)
+p = tr([relay_from('16:10:00', 'coordinator', 'cmsg_K4', '16:09:50'), call('16:10:20', P)])
+expect('forwarded message written 10 min ago, quiet 4 min: KEEP TALKING', g.check('Read', {}, p, T('16:14:30')), True)
+def card_post(t, uid, cid):
+    return [{'type': 'assistant', 'timestamp': f'2026-12-01T{t}Z', 'message': {'content': [{'type': 'tool_use', 'id': uid,
+             'name': 'mcp__hearthbot__request_decision', 'input': {'question': 'q', 'options': [{'label': 'a'}, {'label': 'b'}]}}]}},
+            {'type': 'user', 'timestamp': f'2026-12-01T{t}Z', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': uid,
+             'content': [{'type': 'text', 'text': json.dumps({'message_id': cid})}]}]}}]
+carded = [wake('16:10:00', 'k5'), call('16:11:00', P)] + card_post('16:16:32', 'u1', 'cmsg_CARDaaaaaaaaaaaa')
+p = tr(carded)
+expect('card went out this turn, 4 min quiet: no KEEP TALKING (OPEN CARDS refuses the line)', g.check('Read', {}, p, T('16:20:40')), False)
+expect('... nor LONG SILENT CALL', g.check('Bash', LONG, p, T('16:20:40')), False)
+p = tr(carded + [wake('16:21:00', 'k6')])
+expect('Kilian writes after the card: reply clock runs again', g.check('Read', {}, p, T('16:22:30')), True)
+p = tr(carded + card_post('16:16:40', 'u2', 'cmsg_CARDbbbbbbbbbbbb') + [
+    {'type': 'user', 'timestamp': '2026-12-01T16:30:00Z', 'message': {'role': 'user', 'content':
+     '<wake reason="decision"><message trigger="true" from="human" trust="principal" id="t1">chose a on cmsg_CARDaaaaaaaaaaaa</message></wake>'}}])
+expect('tap on one card while another is open: no REPLY FIRST (RULES 5: no reply)', g.check('Read', {}, p, T('16:31:30')), False)
+p = tr([wake('16:10:00', 'k7'), call('16:11:00', P)] + card_post('16:12:00', 'u3', 'cmsg_CARDcccccccccccc') + [wake('16:13:00', 'k8')])
+expect('card from an earlier turn, Kilian writes: REPLY FIRST still applies', g.check('Read', {}, p, T('16:14:30')), True)
 print('FAILED', fails) if fails else print('all passed')
 sys.exit(1 if fails else 0)
