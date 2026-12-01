@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for wording_check.py (run: python3 .claude/hooks/test_wording_check.py)."""
+"""Tests for wording_check.py (run: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_wording_check.py)."""
 import json, os, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wording_check as W
@@ -59,7 +59,7 @@ def main():
     assert run(doc); n += 1
     # allow-next in the transcript lets one call through
     with open(tp, 'w') as f:
-        for e in [{'type': 'tool_use', 'id': 'b1', 'name': 'Bash', 'input': {'command': 'python3 .claude/hooks/wording_check.py allow-next --why "quoting x"'}},
+        for e in [{'type': 'tool_use', 'id': 'b1', 'name': 'Bash', 'input': {'command': 'python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/wording_check.py allow-next --why "quoting x"'}},
                   {'type': 'tool_result', 'tool_use_id': 'b1', 'content': 'ok'}]:
             f.write(json.dumps({'message': {'content': [e]}}) + '\n')
     assert run(ev) is None; n += 1

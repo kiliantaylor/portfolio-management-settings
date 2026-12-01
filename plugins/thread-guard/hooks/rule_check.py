@@ -4,7 +4,7 @@ missed again: "don't let this happen again what do i need to do to force you to 
 
 Refuses, with no override:
   1. an Edit/Write of valuation/RULES.md that adds or changes a numbered rule whose text names no check in [brackets]
-     (a .py file or module.name that exists: valuation/, routines/, portfolio/, live/, or this repo's .claude/hooks/), unless
+     (a .py file or module.name that exists: valuation/, routines/, portfolio/, live/, or this repo's plugins/thread-guard/hooks/), unless
      Kilian's card already exempted that rule (valuation/data/rule_coverage.json no_check, with his card answer);
   2. an Edit/Write of project memory that adds a "## Kilian standing rules" bullet to MEMORY.md, or writes a `type: feedback`
      memory file, that neither cites a RULES.md rule that has a check ("RULES 49") nor names a [check: x.py];
@@ -13,7 +13,7 @@ Refuses, with no override:
 So a new rule lands together with its check: build the check first (or card Kilian when code cannot check it), then write
 the rule citing it. The parsing is routines/rule_coverage.py in the project folder (same rules the nightly reports on);
 when it cannot be loaded, edits of RULES.md and standing memory are refused (fail closed).
-Tests: python3 .claude/hooks/test_rule_check.py
+Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_rule_check.py
 """
 import importlib.util, json, os, re, sys
 

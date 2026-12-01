@@ -7,7 +7,7 @@ shutil.rmtree / Path.unlink in inline Python) a path under valuation/runs/ or va
 forecast_log.csv, preprint_log.json, preprint_calendar.json, rule_overrides.jsonl, trades.json, book.json, or a round's
 driver_model_*.xlsx. The retention scripts routines/prune.py and routines/runs_archive.py keep their own KEEP rules (only
 files git already holds byte for byte leave the disk, nothing is deleted from git) and are not checked here.
-Tests: python3 .claude/hooks/test_data_delete_check.py
+Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_data_delete_check.py
 """
 import json, re, sys
 

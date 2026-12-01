@@ -16,7 +16,7 @@ it in chat").
    of the action's words (listed in the refusal) and the ticker when the action is for one name; a data write must name the
    file. One line covers the actions it names until the next line. Sessions with no thread (no wake in the transcript,
    e.g. a scheduled nightly) are not checked by part 2.
-Tests: python3 .claude/hooks/test_model_work_check.py
+Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_model_work_check.py
 """
 import json, os, re, sys
 
