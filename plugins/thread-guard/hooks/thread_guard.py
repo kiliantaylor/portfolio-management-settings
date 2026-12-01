@@ -42,14 +42,21 @@ def text_of(c):
     return '\n'.join(out)
 
 
+CITED = re.compile(r'<cited\b[^>]*\bauthor="user"[^>]*>', re.S)
+
+
 def human_ids(text):
-    """ids of new messages Kilian wrote (trigger, from human, principal) in a wake."""
+    """ids of new messages Kilian wrote in a wake: his own (trigger, from human, principal), and his messages the
+    coordinator or another thread forwards (<cited author="user">), since he is waiting on those too."""
     out = []
     for m in HUMAN_MSG.finditer(text):
         tag = m.group(0)
         if 'from="human"' in tag and 'trust="principal"' in tag and 'trigger="true"' in tag:
             i = re.search(r'\bid="([^"]+)"', tag)
             out.append(i.group(1) if i else tag)
+    for m in CITED.finditer(text):
+        i = re.search(r'\bid="([^"]+)"', m.group(0))
+        out.append(i.group(1) if i else m.group(0))
     return out
 
 
