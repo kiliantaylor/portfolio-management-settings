@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """PreToolUse hook on Bash: sizing dry runs use valuation/sizing_dry.py, never a copy of the project folder (Kilian 2026-12-01,
 after a thread copied the folder to scratch for a slow dry run of the sizing instead of the 5-second sizing_dry.py:
-"don't let this happen ever again"; RULES 38).
+"don't let this happen ever again"; RULES 37).
 
 Refused, no override:
   1. a recursive copy (cp -r/-R/-a/--recursive, rsync, tar c, ditto, git clone, git worktree add, shutil.copytree /
@@ -23,7 +23,7 @@ COPY_CMD = re.compile(r'^(?:sudo\s+)?(?:cp|rsync|tar|ditto|git)\b')
 BIG = re.compile(r'^(?:[^/]+|valuation/(?:runs|data|inpage)|valuation/runs/[^/]+)$')
 PY_COPY = re.compile(r'(?:copytree|copy_tree)\s*\(\s*(?:[rbf]?["\'])([^"\']+)["\']')
 
-MSG = ('SIZING DRY RUN = sizing_dry.py, NEVER A FOLDER COPY (Kilian 2026-12-01: "don\'t let this happen ever again"; RULES 38). '
+MSG = ('SIZING DRY RUN = sizing_dry.py, NEVER A FOLDER COPY (Kilian 2026-12-01: "don\'t let this happen ever again"; RULES 37). '
        '{what} Use: python3 /mnt/project-files/valuation/sizing_dry.py D [--set KEY=VALUE ...] [--x X] [--allocate] [--live] '
        '[--diff]. It runs allocate.py/review.py on the live files in place, sends every write to an overlay folder and checks '
        'nothing under the project folder changed (~5 s for review.py). If it cannot do what you need, extend sizing_dry.py. No override.')

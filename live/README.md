@@ -60,7 +60,7 @@ Fills, live quotes and the page's numbers update here, in GitHub Actions, with n
   left (`valuation/ai_cap.py`, `runs/D/ai_cap.json`), `valuation/swap_test.py` drops a swap winner that would lift AI
   over the cap, and `rules_check.py` ('ai-cap') refuses a build with a due AI buy that leaves AI above it. Gross: no hedge
   is netted. Both files ride in the slice with the rest of `valuation/`, so `live/remark.py` needs no change.
-- **Book (RULES 33, 2026-11-30).** A session folds `fills/` into `valuation/data/trades.json` the first time anything reads
+- **Book (RULES 32, 2026-11-30).** A session folds `fills/` into `valuation/data/trades.json` the first time anything reads
   the book (`valuation/book_sync.py`, called by `book.load()` and every trades.json reader, and by the `book_check.py` hook
   before every command and thread message), so no session works on a book missing a page fill; it refuses with BOOK-STALE
   when it cannot read `fills/`. Rows it folds carry `folded_by: book_sync`; a fill removed on the page after that is taken out.

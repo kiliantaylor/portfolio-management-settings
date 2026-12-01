@@ -30,7 +30,7 @@ def check(tool, inp):
     for p in parts:
         if DEL.search(p) and DATA.search(p):
             return ('NO DATA DELETES (Kilian 2026-11-30: "don\'t delete data ever unless it\'s in scope ... that data is critical"; '
-                    'RULES 35). This command deletes forecast, run, scoring or book data. Nothing under runs/ or scoring/, no '
+                    'RULES 34). This command deletes forecast, run, scoring or book data. Nothing under runs/ or scoring/, no '
                     'forecast or pre-print log, no trades.json/book.json and no round Sheet file is deleted by hand; old run '
                     'files leave the disk only through routines/runs_archive.py (git keeps them). No override; if a file truly '
                     'must go, tell Kilian which and why on a decision card.')
