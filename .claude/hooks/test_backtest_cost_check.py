@@ -8,6 +8,11 @@ assert W('/mnt/project-files/wrds/code/rev_strategy.py', 'pr = v * (1 - half_spr
 assert W('/mnt/project-files/adhoc/a.py', '"""Backtest of momentum."""\ncost_bps = 5\n')
 assert h.check('Edit', {'file_path': '/m/sizing_backtest/bt.py', 'old_string': 'a', 'new_string': 'r -= commission'})
 assert h.check('Bash', {'command': "cat > /mnt/project-files/adhoc/backtest_x.py <<'E'\nslippage = 0.001\nE"})
+T = "cfg = json.load(open('valuation/data/review_settings.json'))['tax']; st = cfg['flat_short_term_rate']\n"
+r = W('/mnt/project-files/risk/vol_cap_backtest.py', 'for d in days:\n    sell = w0 - w1\n    cash += sell * px\n'); assert r and 'BACKTEST TAX' in r, r
+assert W('/mnt/project-files/risk/vol_cap_backtest.py', T + 'for d in days:\n    sell = w0 - w1\n    tax = max(gain, 0) * st\n    cash += sell * px - tax\n') is None
+assert W('/mnt/project-files/risk/vol_cap_backtest.py', 'tax = 0.3\nsell = 1\n')            # a typed rate is not the book's input
+assert W('/mnt/project-files/x_backtest/score.py', 'err = (f - a) ** 2\n') is None              # no trades: no tax needed
 assert W('/mnt/project-files/x_backtest/run.py', '"""No fees or slippage: Kilian 11-24."""\n# no fee\nr = ret.mean()\n') is None
 assert W('/mnt/project-files/valuation/review.py', 'fee_ = 0\n') is None          # not a backtest
 assert W('/mnt/project-files/x_backtest/notes.md', 'fee 6') is None
