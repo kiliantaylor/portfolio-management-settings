@@ -32,6 +32,10 @@ space"). Each rule below was a standing memory rule; the hook refuses the call a
   trade-quote      "buy|sell|trim|add N SYM" in a message or card where N is not on the page's next-share table (live-out
                    sizing_breakdown.json add/trim rungs, patch.json, the page's swap test) or a logged fill in trades.json:
                    trades are quoted from the page only (RULES 24). Fails closed when the table cannot be read.
+  ai-name          an idea, pick or research suggestion of an AI name (ai_cap.py's definition, the same why_ai call as
+                   ideas/pregate.py out_of_bounds) that is neither held nor on coverage, or a pitch of an unnamed new AI /
+                   data-center name (RULES 1). Held/covered names, peer and read-through mentions and statements of the ban
+                   pass. Tests inject names through WORDING_AI_FIXTURE.
 
 Not checked: URLs, Markdown link targets and `inline code` / ``` blocks (file and key names keep fair_value, bull/bear
 aliases, forecast_lint.py). Quoting Kilian's own words or an outside title verbatim is the only reason for an override:
@@ -136,6 +140,122 @@ def unsourced_values(raw):
     for sent in re.split(r'(?<=[.!?;])\s+(?=[A-Z(*-])|\n', t):
         m = VALUE.search(re.sub(r'`[^`\n]*`', lambda x: x.group(0), sent))
         if m and not SOURCE.search(sent): out.append(m.group(0).strip()[:80])
+    return out
+
+
+AI_STOP = {'AI', 'ET', 'EPS', 'PR', 'PRS', 'OK', 'UTC', 'GMT', 'GAAP', 'FCF', 'EV', 'EBIT', 'ETF', 'ETFS', 'SPY', 'IPO', 'CEO', 'CFO',
+           'USD', 'YOY', 'QOQ', 'TTM', 'NTM', 'LLM', 'LLMS', 'GPU', 'GPUS', 'US', 'USA', 'SEC', 'XBRL', 'RULES', 'RULE', 'FY', 'QTD',
+           'YTD', 'ATM', 'IV', 'PE', 'DCF', 'NAV', 'ROE', 'ROIC', 'SBC', 'MW', 'GW', 'TB', 'HBM', 'DRAM', 'NAND', 'ASIC', 'ASICS',
+           'CPU', 'CPUS', 'TPU', 'OEM', 'OEMS', 'ID', 'NO', 'NOT', 'AND', 'OR', 'THE', 'IT', 'IS', 'TO', 'IN', 'ON', 'AT', 'OF', 'BY',
+           'WE', 'I', 'A', 'AN', 'IF', 'SO', 'BE', 'DO', 'MY', 'OUR', 'ANY', 'NEW', 'BUY', 'SELL', 'ADD', 'TRIM', 'HOLD', 'REFUSED',
+           'FAIL', 'PASS', 'TBD', 'NA', 'FAQ', 'API', 'URL', 'PDF', 'CSV', 'JSON', 'MD', 'RT', 'PT', 'TP', 'SL', 'Q', 'K', 'M', 'B'}
+AI_TICKER = re.compile(r'(?<![\w$/.-])\$?([A-Z]{1,5})(?![\w/-])')
+AI_SUGGEST = re.compile(
+    r"\b(?:ideas?|pitch(?:es|ed|ing)?|picks?|candidates?|consider(?:s|ed|ing)?|suggest(?:s|ed|ing|ion)?|recommend(?:s|ed|ing)?|"
+    r"propos(?:e|es|ed|ing)|worth (?:a )?(?:look|watching|researching|adding|owning|buying|a position)|look(?:s|ing)? (?:at|into)|"
+    r"dig(?:ging)? into|research(?:ing)? (?:it|them|this|that|next)|screen(?:ed|ing)? (?:in|for)|watch ?list|"
+    r"add(?:s|ed|ing)? [^.\n]{0,30}?\bto (?:the |our )?(?:watch ?list|coverage|universe|bench|book|portfolio)|"
+    r"swap(?:ping|ped)?[- ]?ins?(?:to)?\b|swap(?:ping)? [^.\n]{0,20}?\b(?:for|into)|initiat(?:e|ing) (?:coverage|a position)|"
+    r"start(?:ing)? (?:coverage|a position)|new (?:names?|positions?|ideas?|picks?)|buy(?:s|ing)?|own(?:ing)?|"
+    r"(?:open|take|build)(?:ing)? a position|exposure to|plays?|beneficiar(?:y|ies)|bets? on|go(?:ing)? long|"
+    r"(?:we|you) (?:could|might|should) (?:add|buy|own|look)|attractive (?:entry|setup)|on (?:my|our) radar)\b", I)
+AI_STRONG = re.compile(r"\b(?:ideas?|pitch\w*|picks?|candidates?|watch ?list|swap\w*|new (?:names?|positions?|ideas?)|buy\w*|"
+                       r"coverage|suggest\w*|recommend\w*|consider\w*|worth)\b", I)
+AI_PEER = re.compile(r"\b(?:peers?|peer set|comps?|comparables?|read[- ]?throughs?|suppliers?|customers?|competitors?|rivals?|"
+                     r"versus|vs\.?)\b", I)
+AI_NEG = re.compile(r"\bREFUSED\b|\bout of bounds\b|\bRULES?\s*1\b(?![\d.])|\bai-name\b|"
+                    r"\b(?:no|never|not|nor|without|zero)\s+(?:new\s+|more\s+|any\s+|further\s+)*AI\b", I)
+AI_THEME = re.compile(r"\b(?:new|another|more|other|additional|next|fresh|an?)\s+(?:AI|A\.I\.|artificial[- ]intelligence|"
+                      r"gen(?:erative)?[- ]AI|data[- ]cent(?:er|re)|GPU|hyperscaler|accelerator|LLM|inference|AI[- ]infra\w*)"
+                      r"(?:[- ]\w+){0,2}?[- ](?:names?|plays?|picks?|ideas?|stocks?|beneficiar(?:y|ies)|winners?|exposure|semis?|"
+                      r"compan(?:y|ies)|candidates?|bets?|trades?|tickers?)\b"
+                      r"|\b(?:AI|data[- ]cent(?:er|re)|GPU|hyperscaler)[- ](?:plays?|beneficiar(?:y|ies)|winners?|bets?)\b", I)
+AI_PITCH = re.compile(r"\b(?:ideas?|pitch\w*|candidates?|consider\w*|suggest\w*|recommend\w*|propos\w*|worth|look(?:s|ing)? (?:at|into)|"
+                      r"screen\w* (?:in|for)|watch ?list|add\w* [^.\n]{0,30}?\bto (?:the |our )?(?:watch ?list|coverage|universe|bench)|"
+                      r"initiat\w*|start\w* coverage|(?:we|you) (?:could|might|should)|research\w* (?:a|an|one|another|more))\b", I)
+AI_FIXTURE = os.environ.get('WORDING_AI_FIXTURE', '')  # tests: {"ai": {SYM: reason}, "covered": [SYM, ...]}
+
+
+def _cache_json(name, ttl, build):
+    p = os.path.join(os.environ.get('TMPDIR', '/tmp'), name); now = __import__('time').time()
+    try:
+        c = json.load(open(p))
+        if c.get('t', 0) > now - ttl: return c['v']
+    except (OSError, ValueError): pass
+    v = build()
+    try: json.dump(dict(t=now, v=v), open(p, 'w'))
+    except OSError: pass
+    return v
+
+
+def ai_covered():
+    """Held names (book.load(), RULES 32) plus the coverage list (name folders in the newest runs/<date>): talking about
+    these is not a new-name suggestion."""
+    if AI_FIXTURE: return set(json.load(open(AI_FIXTURE)).get('covered') or [])
+    def build():
+        out = set()
+        try:
+            runs = sorted(d for d in os.listdir(os.path.join(VAL, 'runs')) if d[:2] == '20')
+            out |= {s for s in os.listdir(os.path.join(VAL, 'runs', runs[-1])) if re.fullmatch(r'[A-Z]{1,5}', s)}
+        except OSError: pass
+        try:
+            sys.path.insert(0, VAL); import book
+            out |= {str(p['symbol']).upper() for p in book.load()['positions'] if p.get('shares')}
+        except BaseException: pass
+        return sorted(out)
+    return set(_cache_json('wording_ai_covered.json', 600, build))
+
+
+def ai_reasons(syms):
+    """{SYM: reason} for the AI names among syms, by ai_cap.py's definition (named list, watchlist semis, AI/data-center
+    revenue, riskcal semis_ai loading, AI-basket correlation) -- the same call ideas/pregate.py out_of_bounds makes."""
+    if not syms: return {}
+    if AI_FIXTURE: return {s: r for s, r in (json.load(open(AI_FIXTURE)).get('ai') or {}).items() if s in syms}
+    cp = os.path.join(os.environ.get('TMPDIR', '/tmp'), 'wording_ai_names.json'); now = __import__('time').time()
+    try: cache = {k: v for k, v in json.load(open(cp)).items() if v.get('t', 0) > now - 86400}
+    except (OSError, ValueError): cache = {}
+    need = [s for s in syms if s not in cache]
+    if need:
+        sys.path.insert(0, VAL); import ai_cap
+        c = ai_cap.load()
+        try:
+            import riskcal
+            D = sorted(d for d in os.listdir(os.path.join(VAL, 'runs')) if d[:2] == '20')[-1]
+            RM = riskcal.load(D, need + list(c.get('corr_basket') or []))
+        except Exception: RM = None
+        for s in need:
+            try: r = ai_cap.why_ai(s, RM, c)
+            except Exception: r = ai_cap.why_ai(s, None, c)
+            cache[s] = dict(t=now, r=r)
+        try: json.dump(cache, open(cp, 'w'))
+        except OSError: pass
+    return {s: cache[s]['r'] for s in syms if cache.get(s, {}).get('r')}
+
+
+def ai_suggestions(raw):
+    """RULES 1: no new AI names (ai_cap.py's definition) -- no AI idea, pick or research suggestion. A sentence is refused when
+    it pairs suggestion wording (idea, pick, candidate, consider, worth a look, watchlist, swap-in, buy ...) with an AI-by-
+    definition ticker that is neither held nor on coverage, or pitches an unnamed new AI / data-center name. Not refused:
+    held and covered names, peer / read-through / supplier / customer mentions without pitch wording, and sentences that
+    state the ban itself (REFUSED, out of bounds, RULES 1, "no new AI names")."""
+    t = re.sub(r'```.*?```', ' ', _norm(raw), flags=re.S)
+    t = re.sub(r'\]\([^)\s]*\)', ']', t); t = re.sub(r'https?://\S+|/mnt/\S+', ' ', t).replace('`', ' ')
+    sents = [s for s in re.split(r'(?<=[.!?;])\s+|\n', t) if s.strip()]
+    out, todo = [], []
+    for sent in sents:
+        if AI_NEG.search(sent): continue
+        if AI_THEME.search(sent) and AI_PITCH.search(sent): out.append(sent.strip()[:120]); continue
+        if not AI_SUGGEST.search(sent): continue
+        if AI_PEER.search(sent) and not AI_STRONG.search(AI_PEER.sub(' ', sent)): continue
+        toks = [m.group(1) for m in AI_TICKER.finditer(sent) if m.group(1) not in AI_STOP]
+        if toks: todo.append((sent, toks))
+    if todo:
+        cov = ai_covered()
+        cand = sorted({s for _, ts in todo for s in ts if s not in cov})[:20]
+        why = ai_reasons(cand)
+        for sent, ts in todo:
+            hit = [f'{s} ({why[s]})' for s in dict.fromkeys(ts) if s in why]
+            if hit: out.append(', '.join(hit) + ' in "' + sent.strip()[:100] + '"')
     return out
 
 
@@ -247,6 +367,9 @@ def problems(text, tool='', table=None):
     if up: P.append(f'upside-label: found {", ".join(repr(h) for h in up[:5])}; label upside vs the last price explicitly '
                     '("+12% vs the last price"); a % beside a target change is only that change (Kilian 2026-11-30)')
     if MSG_TOOLS.match(tool or ''): P += trade_problems(t, table)
+    ai = ai_suggestions(text)
+    if ai: P.append(f'ai-name: found {"; ".join(ai[:3])}; no new AI names by ai_cap.py\'s definition: no AI idea, pick or '
+                    'research suggestion (RULES 1). Held and covered names and peer mentions are fine; drop the suggestion')
     return P
 
 
