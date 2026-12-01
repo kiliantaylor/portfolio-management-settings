@@ -12,7 +12,7 @@ space"). Each rule below was a standing memory rule; the hook refuses the call a
   agent-views      offering ~0x research weight, market-only sizing or dropping the agent forecasts      (11-09)
   obvious-question a yes/no permission question ("Should I fix it?", "Want me to ...?") in a message: do it and say so
                    (Kilian 2026-11-30 "if you ask me a question you should always consider what the most likely answer is
-                   first stop wasting my time with this stuff" / "I need you to enforce this strictly"; RULES 31).
+                   first stop wasting my time with this stuff" / "I need you to enforce this strictly"; RULES 30).
                    Decision cards (request_decision) are not checked for it: a card is for a real choice.
   no-promise       "from now on I'll ...", "going forward I will ...", "won't happen again", "I'll make sure": a promise
                    about future behavior is allowed only when code enforces it (Kilian 2026-11-30 "stop saying stuff like
@@ -31,7 +31,7 @@ space"). Each rule below was a standing memory rule; the hook refuses the call a
                    (Kilian 2026-11-30, REPORTING %; RULES 10).
   trade-quote      "buy|sell|trim|add N SYM" in a message or card where N is not on the page's next-share table (live-out
                    sizing_breakdown.json add/trim rungs, patch.json, the page's swap test) or a logged fill in trades.json:
-                   trades are quoted from the page only (RULES 25). Fails closed when the table cannot be read.
+                   trades are quoted from the page only (RULES 24). Fails closed when the table cannot be read.
 
 Not checked: URLs, Markdown link targets and `inline code` / ``` blocks (file and key names keep fair_value, bull/bear
 aliases, forecast_lint.py). Quoting Kilian's own words or an outside title verbatim is the only reason for an override:
@@ -74,7 +74,7 @@ RULES = [
                                     r'|(?:^|[.!:\n]\s*)(?:want|ok|okay)\s+(?:me\s+to|to|if\s+I)\b[^?\n]{0,240}\?'
                                     r'|\b(?:go\s+ahead|proceed)\s*(?:with\s+[^?\n]{0,120})?\?'
                                     r'|\bshould\s+(?:this|that|it)\s+be\s+(?:fixed|done|added|changed)\b[^?\n]{0,120}\?', I | re.M),
-     'do not ask Kilian a yes/no question whose likely answer is yes (RULES 31): do it, say in one line that you did, and '
+     'do not ask Kilian a yes/no question whose likely answer is yes (RULES 30): do it, say in one line that you did, and '
      'let him stop you. A genuine either/or choice goes on a decision card with a recommendation'),
 ]
 RULES.append(('obvious-question', re.compile(  # offers of follow-up work (Kilian 2026-11-30 22:22 ET: "this falls under an obvious yes/no question")
@@ -83,7 +83,7 @@ RULES.append(('obvious-question', re.compile(  # offers of follow-up work (Kilia
     r"|\b(?:let me know|tell me|just say|say the word)\b[^.\n]{0,40}\b(?:if|whether|and) (?:you(?:'d)? (?:want|like)|I should)\b"
     r"|\b(?:happy|glad) to\b[^.\n]{0,120}\b(?:if|when) you\b|\bshall I\b|\bshould I\b|\bwant me to\b|\bwould you like me to\b", I),
     'do not offer follow-up work ("if you want, I\'ll...", "let me know if...", "want me to"): when the likely answer is yes, do it '
-    'now and say so in one line; a genuine either/or goes on a decision card (RULES 31, Kilian 2026-11-30)'))
+    'now and say so in one line; a genuine either/or goes on a decision card (RULES 30, Kilian 2026-11-30)'))
 RULES.append(('close-enough', re.compile(r"\b(?:close|good) enough\b|\bimmaterial\b|\bnegligible\b|\brounding error\b|\bwithin (?:rounding|tolerance)\b", I),
               'never call a model gap close enough / immaterial: name it with its size and fix it (Kilian 2026-11-30 "THERE IS '
               'NO \'CLOSE ENOUGH\', THAT IS NOT ACCEPTABLE")'))
@@ -186,7 +186,7 @@ def table_shares():
         for side in ('buy', 'sell'):
             if st.get(side): add(st[side], st.get(side + '_shares') or st.get('shares_' + side) or st.get('shares'))
     except Exception: pass
-    try:  # logged fills, read through book_sync (RULES 33: no reader of trades.json goes around it)
+    try:  # logged fills, read through book_sync (RULES 32: no reader of trades.json goes around it)
         sys.path.insert(0, VAL); import book_sync
         for t in book_sync.trades(): add(t.get('symbol'), t.get('shares'))
     except BaseException: pass
@@ -201,11 +201,11 @@ def trade_problems(t, table=None):
     q = table_shares() if table is None else table
     if q is None:
         return ['trade-quote: cannot read the page\'s next-share table (live-out sizing_breakdown.json / patch.json); quote no '
-                'trade until it loads (RULES 25)']
+                'trade until it loads (RULES 24)']
     bad = [f'{n} {s}' for n, s in hits if n not in q.get(s, set())]
     return [f"trade-quote: {', '.join(bad)} is not on the page's next-share table or due list (it shows "
             + '; '.join(f"{s}: {sorted(q.get(s, set())) or 'nothing'}" for s in sorted({s for _, s in hits})) +
-            '); quote the page only (RULES 25)'] if bad else []
+            '); quote the page only (RULES 24)'] if bad else []
 
 
 def clean(t):

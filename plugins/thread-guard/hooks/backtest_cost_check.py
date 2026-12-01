@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """PreToolUse hook: backtests count no cost per trade (Kilian 2026-11-24: "Backtests: no trading costs"; 2026-11-30 "i know you
-can put this in code"). RULES 37.
+can put this in code"). RULES 36.
 
 Refused, no override: an Edit/Write of a backtest script, or a Bash command that writes one (heredoc, redirect, tee), whose new
 code carries a per-trade cost: a fee, commission, slippage, half-spread or transaction-cost term (fee, fees, fees_paid,
@@ -71,7 +71,7 @@ def _after_edit(inp):
     return old
 
 
-TAX_MSG = ('BACKTEST TAX (RULES 37, Kilian 2026-12-01 "you\'re not sizing taxes in this are you? cmon this is obvious stuff"): this '
+TAX_MSG = ('BACKTEST TAX (RULES 36, Kilian 2026-12-01 "you\'re not sizing taxes in this are you? cmon this is obvious stuff"): this '
            'backtest sells or rebalances a taxable book but does not model tax on realized gains. Read the rates from '
            'valuation/data/review_settings.json tax (flat_short_term_rate, flat_long_term_rate; the trim band\'s inputs) and charge '
            'tax on each realized gain. Taxes are not trading costs: still no fee, commission, slippage or spread. No override.')
@@ -95,7 +95,7 @@ def check(tool, inp):
         if not h and tax_missing(cmd, m.group(1)): return TAX_MSG
     else: return None
     if not h: return None
-    return (f'BACKTEST COST (RULES 37, Kilian 2026-11-24 "no trading costs"; 11-30 "i know you can put this in code"): this backtest '
+    return (f'BACKTEST COST (RULES 36, Kilian 2026-11-24 "no trading costs"; 11-30 "i know you can put this in code"): this backtest '
             f'code carries a per-trade cost ({", ".join(h[:6])}). Backtests count no fee, commission, slippage or spread: remove the '
             f'term entirely. No override.')
 
