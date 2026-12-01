@@ -41,5 +41,11 @@ p = tr([{'type': 'user', 'timestamp': '2026-12-01T05:00:00Z', 'message': {'conte
 expect('no thread (scheduled run): never blocked', g.check('Bash', LONG, p, T('05:45:00')), False)
 expect('Agent foreground refused while quiet budget is short',
        g.check('Agent', {'run_in_background': False}, tr(base), T('05:49:00')), True)
+relay = {'type': 'user', 'timestamp': '2026-12-01T05:57:54Z', 'message': {'role': 'user', 'content':
+         '<wake reason="spawn"></wake><relay from="coordinator"><cited id="cmsg_K" author="user" name="Kilian" at="2026-12-01T05:57:45Z">too long</cited><note>fix it</note></relay>'}}
+p = tr([relay])
+expect('Kilian message forwarded by the coordinator, 90 s unanswered: refused', g.check('Read', {}, p, T('05:59:24')), True)
+p = tr([relay, call('05:58:10', P), dict(relay, timestamp='2026-12-01T06:05:00Z')])
+expect('same cited id forwarded again does not reset the reply clock', g.check('Read', {}, p, T('06:01:00')), False)
 print('FAILED', fails) if fails else print('all passed')
 sys.exit(1 if fails else 0)
