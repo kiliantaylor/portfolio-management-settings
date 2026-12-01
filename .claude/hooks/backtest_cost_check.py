@@ -5,7 +5,8 @@ can put this in code"). RULES 55.
 Refused, no override: an Edit/Write of a backtest script, or a Bash command that writes one (heredoc, redirect, tee), whose new
 code carries a per-trade cost: a fee, commission, slippage, half-spread or transaction-cost term (fee, fees, fees_paid,
 commission, slippage, half_spread, tcost, cost_bps, transaction_cost, trade_cost, spread_cost, round_trip_cost). A backtest
-script is a .py whose path or text says backtest, back-test, strategy, replay or study. Comments and the words in prose are not
+script is a .py whose path or text says backtest, strategy, replay or study, that sits under audit/, adhoc/, risk/, wrds/
+or a *backtest*/ folder, or whose code steps holdings, positions, shares or weights through dates, days or months. Comments and the words in prose are not
 checked; set no such variable at all (a cost of zero is still a cost model someone can turn on).
 Taxes are not trading costs (Kilian 2026-12-01 "you're not sizing taxes in this are you? cmon this is obvious stuff"): a backtest
 whose code sells, trims, rebalances or realizes gains must model tax on realized gains from the book's own tax inputs, i.e. read
@@ -18,6 +19,15 @@ import json, re, sys
 COST = re.compile(r'\b(?:fees?|fees_paid|fee_\w*|\w+_fees?|commissions?\w*|slippage\w*|half_?spread\w*|t_?costs?\w*|cost_bps|'
                   r'trans(?:action)?_costs?\w*|trade_costs?\w*|spread_costs?\w*|round_?trip_costs?\w*|cost_per_trade)\b', re.I)
 BT = re.compile(r'back-?test|strategy|replay|_study|study_', re.I)
+BT_DIR = re.compile(r'(?:^|/)(?:audit|adhoc|risk|wrds|[\w-]*_backtest|[\w-]*backtest[\w-]*)/')  # book studies live here (2026-12-01)
+SIM = re.compile(r'\b(?:holdings?|positions?|shares|weights?|book|cash)\b[\s\S]{0,4000}\bfor\s+\w+(?:\s*,\s*\w+)*\s+in\s+[^\n:]*\b(?:dates|days|months|weeks|periods|rebal\w*|steps|sessions)\b'
+                 r'|\bfor\s+\w+(?:\s*,\s*\w+)*\s+in\s+[^\n:]*\b(?:dates|days|months|weeks|periods|sessions)\b[\s\S]{0,4000}\b(?:holdings?|positions?|shares|weights?)\b')
+
+
+def is_backtest(path, src):
+    """A backtest: its path or text says so, it sits in a study folder (audit/, adhoc/, risk/, wrds/, *backtest*/), or its code
+    steps a book (holdings / positions / shares / weights) through dates, days or months."""
+    return bool(BT.search(path) or BT.search(src or '') or BT_DIR.search(path) or SIM.search(code_only(src or '')))
 
 
 def code_only(src):
@@ -36,10 +46,19 @@ TAX_SRC = re.compile(r'flat_short_term_rate|flat_long_term_rate|review_settings'
 TAX_USE = re.compile(r'\b\w*tax\w*\b', re.I)
 
 
-def tax_missing(src):
-    """True when backtest code trades but does not take tax on realized gains from review_settings.json tax."""
+BOOK_SIM = re.compile(r'\bcumsum\b|\bcumprod\b|\bfor\s+\w+\s+in\s+range\(|\bfor\s+\w+(?:\s*,\s*\w+)*\s+in\s+[^\n:]*\b(?:dates|days|months|weeks|periods|sessions)\b')
+EXPO = re.compile(r'\b\w*(?:tgt|target|weight|expos|scale|stop|trim|cap|alloc|holding|position|book|vt_)\w*\b', re.I)
+NOT_SIM = re.compile(r'(?:^|/)(?:analy[sz]\w*|view\w*|fetch\w*|diag\w*|plot\w*|report\w*|universe|prep\w*|load\w*)\.py$')
+
+
+def tax_missing(src, path=''):
+    """True when backtest code trades but does not take tax on realized gains from review_settings.json tax. It trades when its
+    code sells, trims, rebalances or realizes, or (in a study folder, any script but a read-only analyze/view/fetch/diag/plot/
+    report/prep/load one) when it steps returns through time with an exposure, weight, target, stop or cap path (vectorised
+    vol-target and stop studies change the book without the word "sell")."""
     c = code_only(src or '')
-    return bool(TRADES.search(c)) and not (TAX_SRC.search(src or '') and TAX_USE.search(c))
+    trades = TRADES.search(c) or (BT_DIR.search(path) and not NOT_SIM.search(path) and BOOK_SIM.search(c) and EXPO.search(c))
+    return bool(trades) and not (TAX_SRC.search(src or '') and TAX_USE.search(c))
 
 
 def _after_edit(inp):
@@ -64,15 +83,16 @@ def check(tool, inp):
         if not path.endswith('.py'): return None
         new = inp.get('content') if tool == 'Write' else inp.get('new_string')
         if tool == 'MultiEdit': new = '\n'.join(e.get('new_string') or '' for e in inp.get('edits') or [])
-        if not (BT.search(path) or BT.search(new or '')): return None
+        full = new if tool == 'Write' else _after_edit(inp)
+        if not is_backtest(path, full): return None
         h = hits(new)
-        if not h and tax_missing(new if tool == 'Write' else _after_edit(inp)): return TAX_MSG
+        if not h and tax_missing(full, path): return TAX_MSG
     elif tool == 'Bash':
         cmd = str(inp.get('command') or '')
         m = re.search(r'(?:>|\btee\b)\s*["\']?(\S+\.py)\b', cmd)
-        if not m or not (BT.search(m.group(1)) or BT.search(cmd)): return None
+        if not m or not is_backtest(m.group(1), cmd): return None
         h = hits(cmd)
-        if not h and tax_missing(cmd): return TAX_MSG
+        if not h and tax_missing(cmd, m.group(1)): return TAX_MSG
     else: return None
     if not h: return None
     return (f'BACKTEST COST (RULES 55, Kilian 2026-11-24 "no trading costs"; 11-30 "i know you can put this in code"): this backtest '
