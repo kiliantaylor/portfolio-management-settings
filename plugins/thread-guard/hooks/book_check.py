@@ -10,15 +10,22 @@ the Price Targets page (fills/ on main) into data/trades.json (reused for 60 sec
 2. BOOK STALE. When book_sync cannot confirm the book is current (GitHub unreachable, a fill fill_intake rejects), a
    message naming a held name, the book, shares, or a buy / sell / trim / add is refused with the BOOK-STALE reason.
    Bash still runs (the scripts that read the book refuse on their own, and a fix needs the shell).
+3. NO GITHUB HERE. A session that cannot reach GitHub at all (the project-chat coordinator has no GitHub access) falls back
+   to data/book_sync.json, the stamp book_sync.py writes only after it read the page fills on GitHub and folded them. The
+   book counts as current only when that stamp is younger than STAMP_MAX_AGE, its trades_sha256 equals trades.json now,
+   and every page fill it lists is in trades.json; otherwise rule 2 applies with the stamp's age in the reason. Only the
+   GitHub-unreachable failure falls back: a fill that fill_intake rejects or a fill still missing after the fold refuses.
 Sessions without the project folder are not checked.
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_book_check.py
 """
-import json, os, re, subprocess, sys, tempfile
+import hashlib, json, os, re, subprocess, sys, tempfile, time
 
 VAL = os.environ.get('BOOK_CHECK_VAL_DIR', '/mnt/project-files/valuation')
 STATE_DIR = os.environ.get('BOOK_CHECK_STATE_DIR', tempfile.gettempdir())
 MESSAGES = ('mcp__hearthbot__post_message', 'mcp__hearthbot__edit_message', 'mcp__hearthbot__request_decision',
             'mcp__hearthbot__post_widget')
+STAMP_MAX_AGE = 600  # seconds; threads with GitHub rewrite the stamp at most every 60 s (book_sync.TTL) while they run
+UNREACHABLE = ('cannot read the page fills on GitHub', 'timed out reading the page fills')
 BOOK_WORDS = re.compile(r'\b(book|held|holding|holdings|shares?|buy|buys|sell|sells|trim|trims|add|adds|position|positions|fills?)\b', re.I)
 
 
@@ -42,6 +49,26 @@ def sync():
     return None if r.returncode == 0 else (r.stderr.strip().splitlines() or ['BOOK-STALE: book_sync.py failed'])[-1]
 
 
+def stamp_fallback(stale, now=None):
+    """None when GitHub was unreachable here but a fresh book_sync stamp proves the book current; else the reason."""
+    if not any(u in stale for u in UNREACHABLE): return stale
+    try:
+        st = json.load(open(os.path.join(VAL, 'data', 'book_sync.json')))
+        sha = hashlib.sha256(open(os.path.join(VAL, 'data', 'trades.json'), 'rb').read()).hexdigest()
+        age = (time.time() if now is None else now) - float(st['checked_ts'])
+        have = {t.get('fill_id') for t in json.load(open(os.path.join(VAL, 'data', 'trades.json')))['trades']}
+        missing = sorted(set(st.get('page_fills') or []) - have)
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        return f'{stale}; no usable book_sync stamp to fall back on ({e!r})'
+    if age < -60 or age > STAMP_MAX_AGE:
+        return f'{stale}; the last GitHub-checked book_sync stamp is {int(age // 60)} min old (limit {STAMP_MAX_AGE // 60} min)'
+    if st.get('trades_sha256') != sha:
+        return f'{stale}; trades.json changed after the last GitHub-checked book_sync stamp ({st.get("checked_at")})'
+    if missing:
+        return f'{stale}; page fills in the last book_sync stamp are missing from trades.json: {missing}'
+    return None
+
+
 def text_of(inp):
     return json.dumps(inp, ensure_ascii=False)
 
@@ -50,6 +77,7 @@ def check(tool, inp, session, sync_fn=sync):
     if tool != 'Bash' and tool not in MESSAGES: return None
     if not os.path.exists(os.path.join(VAL, 'book_sync.py')): return None
     stale = sync_fn()
+    if stale: stale = stamp_fallback(stale)
     T = trades()
     if T is None: return None
     ids = sorted(str(t.get('fill_id') or f"{t['date']} {t['symbol']} {t['side']} {t['shares']}") for t in T)

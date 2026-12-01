@@ -24,6 +24,31 @@ assert m.check('Bash', B, 's1', STALE) is None
 r = m.check(POST, {'text': 'NFLX is at 23 shares'}, 's1', STALE); assert r and 'BOOK-STALE' in r and 'NFLX' in r
 r = m.check('mcp__hearthbot__request_decision', {'question': 'Trim the vol cap?'}, 's1', STALE); assert r and 'BOOK-STALE' in r
 assert m.check(POST, {'text': 'The PR is merged.'}, 's1', STALE) is None
+# NO GITHUB HERE (coordinator): fall back to the GitHub-checked book_sync stamp, refuse a stale one
+import hashlib, time
+def stamp(age, sha=None, fills=()):
+    t = open(os.path.join(V, 'data', 'trades.json'), 'rb').read()
+    json.dump({'checked_at': 'x', 'checked_ts': time.time() - age, 'trades_sha256': sha or hashlib.sha256(t).hexdigest(),
+               'page_fills': list(fills)}, open(os.path.join(V, 'data', 'book_sync.json'), 'w'))
+MSG = {'text': 'Upcoming: NFLX reports Jan 20; T holds 76 shares.'}
+r = m.check(POST, MSG, 's1', STALE); assert r and 'no usable book_sync stamp' in r, r   # no stamp at all: refused
+stamp(30)
+assert m.check(POST, MSG, 's1', STALE) is None                          # fresh stamp, same book: allowed
+stamp(30, fills=['c']); assert m.check(POST, MSG, 's1', STALE) is None  # its page fills are all folded
+r = m.check(POST, MSG, 's1', lambda: 'BOOK-STALE: book_sync.py timed out reading the page fills'); assert r is None
+stamp(m.STAMP_MAX_AGE + 5)                                              # truly stale: refused, age named
+r = m.check(POST, MSG, 's1', STALE); assert r and 'BOOK-STALE' in r and 'min old' in r and 'NFLX' in r, r
+stamp(30, sha='0' * 64)                                                 # trades.json edited after the stamp
+r = m.check(POST, MSG, 's1', STALE); assert r and 'changed after' in r, r
+stamp(30, fills=['c', 'zz'])                                            # a page fill the book lacks
+r = m.check(POST, MSG, 's1', STALE); assert r and "missing from trades.json: ['zz']" in r, r
+stamp(-3600)                                                            # a stamp from the future is not trusted
+r = m.check(POST, MSG, 's1', STALE); assert r and 'BOOK-STALE' in r, r
+open(os.path.join(V, 'data', 'book_sync.json'), 'w').write('{')         # unreadable stamp
+r = m.check(POST, MSG, 's1', STALE); assert r and 'no usable book_sync stamp' in r, r
+stamp(30)                                                               # fresh stamp never excuses other failures
+r = m.check(POST, MSG, 's1', lambda: 'BOOK-STALE: fills on the page that fill_intake rejects: q1 bad price'); assert r and 'fill_intake' in r, r
+r = m.check(POST, MSG, 's1', lambda: "BOOK-STALE: page fills still missing from trades.json after the fold: ['q2']"); assert r and 'q2' in r, r
 # other tools and sessions without the project folder are not checked
 assert m.check('Read', {'file_path': '/x'}, 's1', STALE) is None
 os.remove(os.path.join(V, 'book_sync.py')); assert m.check(POST, {'text': 'Sell T'}, 's9', STALE) is None
