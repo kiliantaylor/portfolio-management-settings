@@ -35,6 +35,11 @@ BAD = {
                 'Worth researching VRT next.', 'KEYS is worth a look.', '`ANET` is a strong candidate.', 'Buy $MU here.',
                 'We could add another AI play to the watchlist.', 'I suggest a new data-center name for the bench.',
                 'Consider AMD, an INTC peer, as a swap-in.', 'Swap NFLX into VRT.'],
+    'own-view': ["11 prints with near-zero correlation, so it doesn't tell us much.", 'The whisper is unconfirmed, so we ignore it.',
+                 'Too few prints to act on, so we stay put.', 'Our view is not substantiated yet; we give it no weight.',
+                 'The beat pattern is probably just noise.', 'I would set aside our own forecast here.',
+                 'With only 6 quarters we should not lean on it and wait for confirmation.',
+                 'The read is unproven, so we default to consensus.', 'It does not really tell us much yet.'],
 }
 GOOD = ['Research target (12m) 120, upside 140, downside 80.', 'Target 120 (+4% change); +12% upside vs the last price.',
         'Upside of 15% from the last close.', 'The gap is 1.1B (5%); fixing it now.', 'Filed at 8:28am ET.', 'These risks bear on the multiple.',
@@ -50,7 +55,12 @@ GOOD = ['Research target (12m) 120, upside 140, downside 80.', 'Target 120 (+4% 
         'TSM is a peer for INTC.', 'AMD and MU are in the INTC peer set; their read-through lifts the target.', 'AMD fell 4% today.',
         'Pregate REFUSED ANET: AI name.', 'No new AI names (RULES 1).', 'PLTR is a good idea to research next.', 'HRMY swap for NFLX is pending.',
         'The GPU supplier TSM reported; that reads through to NVDA.', 'AI 39% of stocks (cap 50%).', 'VRT is a customer of NVDA.',
-        'MU raised its HBM guide; that reads through to AMAT.', 'There will be no more AI ideas.']
+        'MU raised its HBM guide; that reads through to AMAT.', 'There will be no more AI ideas.',
+        # own-view: acting on a view in proportion to its evidence, the rule itself, plain sample-size facts
+        'Our view is unconfirmed after 11 prints, so it gets a smaller tilt in proportion to its evidence.',
+        'Unconfirmed is not wrong: we still size it at half the full tilt.', 'We never dismiss our own view because it is unproven.',
+        'The study has 11 prints and a 0.04 correlation across them.',
+        'The whisper is above the guide, so we lean on it.', 'Consensus moved 2% after the print.']
 
 
 def run(ev):

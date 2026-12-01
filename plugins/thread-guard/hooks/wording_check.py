@@ -37,6 +37,11 @@ space"). Each rule below was a standing memory rule; the hook refuses the call a
                    data-center name (RULES 1). Held/covered names, peer and read-through mentions and statements of the ban
                    pass. Tests inject names through WORDING_AI_FIXTURE.
 
+  own-view         dismissing or discounting our own view because it is not substantiated yet: "11 prints with near-zero
+                   correlation, so it doesn't tell us much", "unconfirmed, so we ignore it", "too few prints to act on". Unconfirmed is
+                   not wrong: act on a view in proportion to its evidence and say how much (Kilian 2026-12-01 "just because our view
+                   is not substantiated yet should not mean we ignore it"; RULES 2).
+
 Not checked: URLs, Markdown link targets and `inline code` / ``` blocks (file and key names keep fair_value, bull/bear
 aliases, forecast_lint.py). Quoting Kilian's own words or an outside title verbatim is the only reason for an override:
     python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/wording_check.py allow-next --why "<what is quoted and why it must stay verbatim>"
@@ -140,6 +145,47 @@ def unsourced_values(raw):
     for sent in re.split(r'(?<=[.!?;])\s+(?=[A-Z(*-])|\n', t):
         m = VALUE.search(re.sub(r'`[^`\n]*`', lambda x: x.group(0), sent))
         if m and not SOURCE.search(sent): out.append(m.group(0).strip()[:80])
+    return out
+
+
+VIEW_DIRECT = re.compile(
+    r"\b(?:does(?:n't| not)|do(?:n't| not)|won't|will not|can't|cannot|wouldn't)\s+(?:really\s+)?(?:tell|show|give)\s+us\s+"
+    r"(?:much|anything|a lot|a great deal|enough)\b|\btells?\s+us\s+(?:very\s+)?(?:little|nothing)\b"
+    r"|\b(?:just|only|mostly|probably|likely)\s+noise\b|\bcan(?:'t| ?not)\s+(?:read|draw|take)\s+(?:much|anything)\s+(?:into|from)\b"
+    r"|\b(?:ignore|discount|dismiss|disregard|set aside|put aside|shelve|park)\s+(?:our|the|this|that|my)\s+(?:own\s+)?"
+    r"(?:view|call|forecast|estimate|read|whisper|signal|thesis|edge|projection)s?\b", I)
+VIEW_WEAK = re.compile(
+    r"\b(?:un(?:substantiated|proven|confirmed|validated|tested)|anecdotal|speculative)\b"
+    r"|\bnot\s+(?:yet\s+|been\s+)?(?:substantiated|proven|confirmed|validated|established|backed|(?:statistically\s+)?significant)\b"
+    r"|\b(?:too|very)\s+(?:few|small|thin|noisy|early|weak)\b|\bsmall\s+sample\b|\bonly\s+\d+\s+(?:prints|quarters|observations|"
+    r"data points|events|samples|years)\b|\b\d+\s+prints\b|\bnear[- ]zero\b|\b(?:low|weak|no)\s+(?:correlation|evidence|signal|"
+    r"track record)\b|\bnot enough\s+(?:evidence|data|history|prints|proof)\b|\binsufficient\s+(?:evidence|data|history)\b", I)
+VIEW_DISMISS = re.compile(
+    r"\b(?:ignor\w*|discount\w*|dismiss\w*|disregard\w*|set (?:it |this |that )?aside|put (?:it |this |that )?aside|shelv\w*)\b"
+    r"|\b(?:no|zero|little|less|low)\s+weight\b|\b(?:not|don't|do not|won't|will not|can't|cannot|shouldn't|should not|wouldn't)\s+"
+    r"(?:yet\s+)?(?:act|lean|rely|trust|use|weigh|weight|size|bet|count)\b|\bhold(?:ing)? off\b|\bleave (?:it|that|this) out\b"
+    r"|\bdrop(?:ping)? (?:it|that|this|the view|the call)\b|\b(?:fall(?:ing)? back|default(?:ing)?|stick(?:ing)?)\s+(?:to|with)\s+"
+    r"(?:the\s+)?(?:street|consensus|market|guide|guidance)\b|\bnot (?:much|meaningful|useful|actionable|informative|worth)\b"
+    r"|\bwait(?:ing)? for (?:more|confirmation|proof|validation)\b|\bnot (?:something|enough) to (?:act|go|lean) on\b"
+    r"|\bto act on\b", I)
+VIEW_AFFIRM = re.compile(
+    r"\bin proportion\b|\bnot (?:the same as )?wrong\b|\b(?:never|don't|do not|not|won't|shouldn't)\s+(?:mean\s+(?:we\s+)?)?"
+    r"(?:ignore|discount|dismiss|disregard|set aside)\b|\bstill\s+(?:act|count|use|weigh|lean|size|carr)\w*\b|\brather than\s+"
+    r"(?:ignor|discount|dismiss|disregard)\w*\b|\bact(?:ing)? on it\b", I)
+
+
+def dismissed_views(raw):
+    """Sentences that dismiss or discount our own view because it is not substantiated yet (Kilian 2026-12-01 "just because
+    our view is not substantiated yet should not mean we ignore it"). Refused: a direct dismissal ("doesn't tell us much",
+    "just noise", "ignore our view"), or weak-evidence wording (unconfirmed, too few prints, near-zero correlation) in the
+    same sentence as a dismissal (ignore, no weight, won't act, wait for confirmation, stick with the Street). Passes when the
+    sentence acts on the view in proportion to its evidence or states the rule (in proportion, still counts, not wrong)."""
+    out = []
+    t = re.sub(r'```.*?```', ' ', _norm(raw), flags=re.S)
+    t = re.sub(r'`[^`\n]*`', ' ', t)
+    for sent in re.split(r'(?<=[.!?])\s+|\n', t):
+        if VIEW_AFFIRM.search(sent): continue
+        if VIEW_DIRECT.search(sent) or (VIEW_WEAK.search(sent) and VIEW_DISMISS.search(sent)): out.append(sent.strip()[:120])
     return out
 
 
@@ -367,6 +413,10 @@ def problems(text, tool='', table=None):
     if up: P.append(f'upside-label: found {", ".join(repr(h) for h in up[:5])}; label upside vs the last price explicitly '
                     '("+12% vs the last price"); a % beside a target change is only that change (Kilian 2026-11-30)')
     if MSG_TOOLS.match(tool or ''): P += trade_problems(t, table)
+    dv = dismissed_views(text)
+    if dv: P.append(f'own-view: found {", ".join(repr(h) for h in dv[:3])}; never dismiss or discount our own view because it is '
+                    'not substantiated yet: unconfirmed is not wrong. Act on it in proportion to its evidence and say how much '
+                    '(RULES 2, Kilian 2026-12-01)')
     ai = ai_suggestions(text)
     if ai: P.append(f'ai-name: found {"; ".join(ai[:3])}; no new AI names by ai_cap.py\'s definition: no AI idea, pick or '
                     'research suggestion (RULES 1). Held and covered names and peer mentions are fine; drop the suggestion')
