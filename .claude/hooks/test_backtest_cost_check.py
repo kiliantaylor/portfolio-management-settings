@@ -17,4 +17,9 @@ assert W('/mnt/project-files/x_backtest/run.py', '"""No fees or slippage: Kilian
 assert W('/mnt/project-files/valuation/review.py', 'fee_ = 0\n') is None          # not a backtest
 assert W('/mnt/project-files/x_backtest/notes.md', 'fee 6') is None
 assert h.check('Bash', {'command': 'python3 /mnt/project-files/x_backtest/run.py'}) is None
+VT = 'def vt_path(r, T):\n    x = np.minimum(1, T / vol)\n    for t in range(1, 252):\n        x[:, t] = tgt[:, t]\n    return (x * r).sum()\n'
+r = W('/mnt/project-files/audit/vol_cap_strength_1130/riskcut.py', VT); assert r and 'BACKTEST TAX' in r, r          # no "sell" word
+assert W('/mnt/project-files/audit/vol_cap_strength_1130/riskcut.py', T + VT.replace('return', 'tax = gain * st\n    return')) is None
+assert W('/mnt/project-files/audit/vol_cap_strength_1130/analyze_riskcut.py', VT) is None                            # read-only analysis
+assert W('/mnt/project-files/valuation/market_dist.py', VT) is None                                                  # not a study
 print('backtest_cost_check tests passed')
