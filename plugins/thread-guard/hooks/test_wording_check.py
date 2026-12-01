@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 """Tests for wording_check.py (run: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_wording_check.py)."""
 import json, os, subprocess, sys, tempfile
+FIX = os.path.join(tempfile.mkdtemp(), 'ai_fixture.json')  # ai-name: ai_cap.py verdicts and coverage, injected (real data: see main)
+json.dump({'ai': {'ANET': 'semis_ai loading 0.38 >= 0.30', 'AMD': 'watchlist semi', 'MU': 'watchlist semi', 'VRT': 'corr 0.47 to AI basket >= 0.30',
+                  'KEYS': 'corr 0.50 to AI basket >= 0.30', 'NVDA': 'named list', 'AVGO': 'named list', 'AMAT': 'named list',
+                  'CRDO': 'watchlist semi', 'INTC': 'watchlist semi', 'TSM': 'watchlist semi'},
+           'covered': ['ABT', 'AMAT', 'AVGO', 'CRDO', 'INTC', 'NFLX', 'NVDA', 'T', 'DY', 'TT', 'BE']}, open(FIX, 'w'))
+os.environ['WORDING_AI_FIXTURE'] = FIX
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wording_check as W
 HOOK = W.__file__
@@ -25,6 +31,10 @@ BAD = {
                    'From now on I\u2019ll say which number actually sets a value and where it comes from.',
                    'Going forward, every value names its source.', 'Next time I\u2019ll check.', 'I\u2019ll make sure to cite it.'],
     'value-source': ['The lot band floor is 1%.', 'Research weight stays at 0.75 for now.'],
+    'ai-name': ['New idea: ANET for the watchlist.', 'Consider AMD as a swap-in for NFLX.', 'MU looks like a good pick.',
+                'Worth researching VRT next.', 'KEYS is worth a look.', '`ANET` is a strong candidate.', 'Buy $MU here.',
+                'We could add another AI play to the watchlist.', 'I suggest a new data-center name for the bench.',
+                'Consider AMD, an INTC peer, as a swap-in.', 'Swap NFLX into VRT.'],
 }
 GOOD = ['Research target (12m) 120, upside 140, downside 80.', 'Target 120 (+4% change); +12% upside vs the last price.',
         'Upside of 15% from the last close.', 'The gap is 1.1B (5%); fixing it now.', 'Filed at 8:28am ET.', 'These risks bear on the multiple.',
@@ -34,7 +44,13 @@ GOOD = ['Research target (12m) 120, upside 140, downside 80.', 'Target 120 (+4% 
         'Next I\'ll commit and push the hook.', 'I will always rebuild the Sheet (wording_check.py, PR #53).',
         'The lot band floor is 1% (data/review_settings.json).', 'Vol target stays 20% (Kilian card 11-30).',
         'NFLX is at 61.45 and the trim is at 68.52.', 'Width floor 0.8 measured on WRDS 2005-24.',
-        'He asked "should we ship this" earlier.'.replace('should we', 'did we')]
+        'He asked "should we ship this" earlier.'.replace('should we', 'did we'),
+        # ai-name: held/covered AI names, peers, read-throughs, news, the ban itself, non-AI ideas
+        'NVDA add is on the page.', 'AVGO is a good buy here.', 'AMAT and CRDO are held AI names; the AI cap holds back buys of new AI names.',
+        'TSM is a peer for INTC.', 'AMD and MU are in the INTC peer set; their read-through lifts the target.', 'AMD fell 4% today.',
+        'Pregate REFUSED ANET: AI name.', 'No new AI names (RULES 1).', 'PLTR is a good idea to research next.', 'HRMY swap for NFLX is pending.',
+        'The GPU supplier TSM reported; that reads through to NVDA.', 'AI 39% of stocks (cap 50%).', 'VRT is a customer of NVDA.',
+        'MU raised its HBM guide; that reads through to AMAT.', 'There will be no more AI ideas.']
 
 
 def run(ev):
@@ -78,6 +94,12 @@ def main():
     r = W.problems('Sell 3 T.', 'mcp__hearthbot__post_message'); assert r and 'cannot read' in r[0]
     assert W.problems('The buy list is on the page.', 'mcp__hearthbot__post_message') == []
     n += 8
+    # ai-name through the hook itself (stdin event -> deny)
+    out = run({'tool_name': 'mcp__hearthbot__request_decision', 'transcript_path': tp,
+               'tool_input': {'question': 'Add ANET to the watchlist as a new idea?', 'options': [{'label': 'Yes', 'consequence': 'x'}]}})
+    assert out and 'ai-name' in out['hookSpecificOutput']['permissionDecisionReason'], out; n += 1
+    assert run({'tool_name': 'mcp__hearthbot__post_message', 'transcript_path': tp,
+                'tool_input': {'text': 'AMD and MU are INTC peers; NVDA add is on the page.'}}) is None; n += 1
     print(f'OK {n} checks')
 
 
