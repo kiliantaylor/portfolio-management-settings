@@ -11,7 +11,7 @@ the Price Targets page (fills/ on main) into data/trades.json (reused for 60 sec
    message naming a held name, the book, shares, or a buy / sell / trim / add is refused with the BOOK-STALE reason.
    Bash still runs (the scripts that read the book refuse on their own, and a fix needs the shell).
 Sessions without the project folder are not checked.
-Tests: python3 .claude/hooks/test_book_check.py
+Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_book_check.py
 """
 import json, os, re, subprocess, sys, tempfile
 

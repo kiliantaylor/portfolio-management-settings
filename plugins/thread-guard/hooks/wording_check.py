@@ -35,9 +35,9 @@ space"). Each rule below was a standing memory rule; the hook refuses the call a
 
 Not checked: URLs, Markdown link targets and `inline code` / ``` blocks (file and key names keep fair_value, bull/bear
 aliases, forecast_lint.py). Quoting Kilian's own words or an outside title verbatim is the only reason for an override:
-    python3 .claude/hooks/wording_check.py allow-next --why "<what is quoted and why it must stay verbatim>"
+    python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/wording_check.py allow-next --why "<what is quoted and why it must stay verbatim>"
 logs to valuation/data/rule_overrides.jsonl (rule wording) and lets exactly the next checked call through.
-Check a draft: python3 .claude/hooks/wording_check.py draft FILE      Tests: python3 .claude/hooks/test_wording_check.py
+Check a draft: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/wording_check.py draft FILE      Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_wording_check.py
 """
 import datetime as dt, json, os, re, sys
 
@@ -282,7 +282,7 @@ def hook():
                                              'permissionDecisionReason':
         'REFUSED (Kilian\'s wording rules, moved from project memory into code 11-16):\n- ' + '\n- '.join(P) +
         '\nReword and send again. Only to quote Kilian or an outside title verbatim (or, for obvious-question, when both '
-        'answers are genuinely likely: name them in --why): python3 .claude/hooks/wording_check.py allow-next --why "<reason>"'}}))
+        'answers are genuinely likely: name them in --why): python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/wording_check.py allow-next --why "<reason>"'}}))
 
 
 def main(a):

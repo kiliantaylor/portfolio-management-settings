@@ -1,4 +1,4 @@
-"""Tests for rule_check.py: python3 .claude/hooks/test_rule_check.py (needs routines/rule_coverage.py from the project folder,
+"""Tests for rule_check.py: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_rule_check.py (needs routines/rule_coverage.py from the project folder,
 or RULE_CHECK_ROUTINES_DIR pointing at a copy)."""
 import json, os, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -30,7 +30,7 @@ r = h.check('Edit', E('1. Old rule with no check.\n', '1. Old. [combine.NOT_THER
 r = h.check('Edit', E('1. Old rule with no check.', '1. Old rule, reworded.'), m); assert r and 'rule 1' in r
 assert h.check('Edit', E('0. No defense.', '0. No defense names.'), m) is None
 # hooks in this repo count as checks
-assert h.check('Edit', E('1. Old rule with no check.\n', '1. Old. [settings repo .claude/hooks/rule_check.py]\n'), m) is None
+assert h.check('Edit', E('1. Old rule with no check.\n', '1. Old. [thread-guard plugin hooks/rule_check.py]\n'), m) is None
 # Kilian's card exempts a rule; an entry without his answer does not
 json.dump({'no_check': {'1': {'card': 'cmsg_x', 'option': 'No code check', 'decided_utc': '2026-11-30T20:00:00Z'}}}, open(m.EXC, 'w'))
 assert h.check('Edit', E('1. Old rule with no check.', '1. Old rule, reworded.'), m) is None

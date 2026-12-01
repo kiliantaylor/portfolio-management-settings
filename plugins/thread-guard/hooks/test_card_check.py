@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for card_check.py (run: python3 .claude/hooks/test_card_check.py). Builds fake transcripts and runs the hook."""
+"""Tests for card_check.py (run: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_card_check.py). Builds fake transcripts and runs the hook."""
 import json, os, shutil, subprocess, sys, tempfile, time
 
 HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'card_check.py')
@@ -85,7 +85,7 @@ def main():
     r = run([msg(wf), res('m1')], card(['Own thread', 'Fold in'], q='Run the study in its own thread?'))
     R.append(check('workflow card with "No source:" passes', r, False, reason=r))
     allow = {'type': 'tool_use', 'id': 'b1', 'name': 'Bash',
-             'input': {'command': 'python3 .claude/hooks/card_check.py allow-next --why "Kilian 11-13 3:10am ET: just give me a bare yes/no card"'}}
+             'input': {'command': 'python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py allow-next --why "Kilian 11-13 3:10am ET: just give me a bare yes/no card"'}}
     r = run([allow, res('b1')], card()); R.append(check('allow-next lets one card through', r, False, reason=r))
     r = run([allow, res('b1'), card(uid='c0'), res('c0')], card()); R.append(check('allow-next is used up by one card', r, True, 'No context', r))
     r = run([msg(GOOD)], card()); R.append(check('message without result yet (same batch) still counts', r, False, reason=r))
@@ -131,13 +131,13 @@ def gate_tests():
     r = run(touch + [bash('ls runs/2026-11-15/AMAT/', 'b2'), res('b2'), msg(wf), res('m1')],
             card(['Own thread', 'Fold in'], q='Run the study in its own thread?'))
     R.append(check('gate: workflow card naming no symbol is not gate-checked', r, False, reason=r))
-    ung = bash('python3 .claude/hooks/card_check.py allow-ungated --why "AMAT driver-set approval before the build; no gate yet"', 'b3')
+    ung = bash('python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py allow-ungated --why "AMAT driver-set approval before the build; no gate yet"', 'b3')
     base = touch + [bash('ls runs/2026-11-15/AMAT/', 'b2'), res('b2')]
     r = run(base + [ung, res('b3')] + good, card()); R.append(check('gate: allow-ungated lets one card past the gate', r, False, reason=r))
     r = run(base + [ung, res('b3'), card(uid='c0'), res('c0')] + [msg(GOOD, 'm2'), res('m2')], card())
     R.append(check('gate: allow-ungated is used up by one card', r, True, 'runs/2026-11-15/AMAT', r))
     r = run(base + [ung, res('b3')], card()); R.append(check('gate: allow-ungated does not skip the reasoning check', r, True, 'No context message', r))
-    allow = bash('python3 .claude/hooks/card_check.py allow-next --why "Kilian 11-13 3:10am ET: just give me a bare yes/no card"', 'b4')
+    allow = bash('python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py allow-next --why "Kilian 11-13 3:10am ET: just give me a bare yes/no card"', 'b4')
     r = run(base + [allow, res('b4')], card()); R.append(check('gate: allow-next does not skip the gate', r, True, 'runs/2026-11-15/AMAT', r))
     # driver sets
     put('driver_models/MOD/set.json', {}, age=20)

@@ -1,4 +1,4 @@
-"""Tests for sizing_copy_check.py: python3 .claude/hooks/test_sizing_copy_check.py"""
+"""Tests for sizing_copy_check.py: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_sizing_copy_check.py"""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sizing_copy_check as h

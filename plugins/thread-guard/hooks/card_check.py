@@ -37,18 +37,18 @@ Exception (RULES.md 24, Kilian 2026-11-18): after gate round 2, when every row s
 (gate/must_card.json: unsupported / trend_only / back_solved), the round counts as clean for cards: those rows are carded now.
 Open (no gate yet or still running) or failed -> refused. A card that is not gated (e.g. a driver-set approval before
 the build) needs a logged override:
-    python3 .claude/hooks/card_check.py allow-ungated --why "<what the card is and why no gate applies>"
+    python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py allow-ungated --why "<what the card is and why no gate applies>"
 which lets exactly the next card past the gate check (the reasoning check still applies).
-Status of a round: python3 .claude/hooks/card_check.py gate-status DATE SYM | drv SYM [quarterly]
+Status of a round: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py gate-status DATE SYM | drv SYM [quarterly]
 
 Override (only when Kilian asked in words for a bare card): run
-    python3 .claude/hooks/card_check.py allow-next --why "<Kilian's words and when>"
+    python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py allow-next --why "<Kilian's words and when>"
 in this session; it logs to valuation/data/rule_overrides.jsonl and lets exactly the next card through.
 
 Test a draft before posting:
-    python3 .claude/hooks/card_check.py draft MSG.md "Label 1" "Label 2" [--valuation]
+    python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py draft MSG.md "Label 1" "Label 2" [--valuation]
 Model cards from supervisor.json: `python3 valuation/judgment_check.py cards D SYM` prints a message in this form.
-Tests: python3 .claude/hooks/test_card_check.py
+Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_card_check.py
 """
 import datetime as dt, json, os, re, sys
 
@@ -342,7 +342,7 @@ def hook():
                 'Not clean:\n- ' + '\n- '.join(G) + '\nFix: wait for the gate, run the fix agent until citation_audit.json '
                 '(or driver_models gate.json) is clean, re-check the card\'s numbers and options against the fixed set, '
                 'then post the context message and the card. Only for a card no gate covers (e.g. a driver-set approval '
-                'before the build): python3 .claude/hooks/card_check.py allow-ungated --why "<what the card is, why no gate>"\n')
+                'before the build): python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py allow-ungated --why "<what the card is, why no gate>"\n')
     if allow is not None and len(allow.strip()) >= 20:
         if gate_txt: deny(gate_txt)
         return  # logged when allow-next ran
@@ -350,7 +350,7 @@ def hook():
     how = ('\nFix: post a message FIRST (its own step, not in the same batch as the card) with the context, then one '
            'section per option starting on its own line with the option label, each with its reasoning, linked '
            'sources and, for a valuation card, its sized research target (12m) / % effect. Then post the card again. '
-           'Check a draft with: python3 .claude/hooks/card_check.py draft MSG.md "' + '" "'.join(labels) + '"')
+           'Check a draft with: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py draft MSG.md "' + '" "'.join(labels) + '"')
     if msg is None:
         deny(gate_txt + head + 'No context message was posted since the last card.' + how)
         return

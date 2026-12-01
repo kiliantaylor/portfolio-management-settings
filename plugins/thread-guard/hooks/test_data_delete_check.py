@@ -1,4 +1,4 @@
-"""Tests for data_delete_check.py: python3 .claude/hooks/test_data_delete_check.py"""
+"""Tests for data_delete_check.py: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_data_delete_check.py"""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import data_delete_check as h
