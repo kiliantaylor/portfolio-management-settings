@@ -154,7 +154,7 @@ def gate_tests():
 
 
 def street_tests():
-    """RULES.md 42 (Kilian 2026-11-24, APP FY2027 revenue ~10% above the Street with no Street figure on any card)."""
+    """RULES.md 26 (Kilian 2026-11-24, APP FY2027 revenue ~10% above the Street with no Street figure on any card)."""
     R = []
     rev = GOOD.replace('semis-systems revenue', 'semis-systems revenue for FY2027-28')
     r = run([msg(rev), res('m1')], card()); R.append(check('street: revenue card naming FY2027-28 without a Street line refused', r, True, 'no Street figure for FY2027, FY2028', r))

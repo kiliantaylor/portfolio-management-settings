@@ -7,7 +7,7 @@ Refuses, with no override:
      (a .py file or module.name that exists: valuation/, routines/, portfolio/, live/, or this repo's plugins/thread-guard/hooks/), unless
      Kilian's card already exempted that rule (valuation/data/rule_coverage.json no_check, with his card answer);
   2. an Edit/Write of project memory that adds a "## Kilian standing rules" bullet to MEMORY.md, or writes a `type: feedback`
-     memory file, that neither cites a RULES.md rule that has a check ("RULES 49") nor names a [check: x.py];
+     memory file, that neither cites a RULES.md rule that has a check ("RULES 31") nor names a [check: x.py];
   3. a Bash command that writes RULES.md or a memory file by other means (sed -i, redirect, tee, cp/mv, Python open(...,'w')),
      so 1 and 2 cannot be stepped around. Use Edit or Write.
 So a new rule lands together with its check: build the check first (or card Kilian when code cannot check it), then write
@@ -70,12 +70,12 @@ def check(tool, inp, m=None):
             bad = [f'"{b[:90]}": {why[0]}' for b in m.new_standing(old, new) for ok, why in [m.memory_status(b, cov)] if not ok]
             if bad: return deny_text('STANDING RULE WITHOUT A CHECK: this edit adds a "Kilian standing rules" bullet that cites no '
                                      'checked RULES.md rule and names no [check: x.py]:', bad,
-                                     'Put the rule in valuation/RULES.md with its check, then cite it here ("RULES 52"). ' + TAIL)
+                                     'Put the rule in valuation/RULES.md with its check, then cite it here ("RULES 34"). ' + TAIL)
             return None
         if re.search(r'(?m)^\s*type:\s*feedback\b', new[:600]) and new != old:
             ok, why = m.memory_status(new, cov)
             if not ok: return deny_text('FEEDBACK MEMORY WITHOUT A CHECK: a feedback memory is a standing rule; this one:', [why[0]],
-                                        'Cite the checked RULES.md rule it falls under ("RULES 49"), or add the rule to '
+                                        'Cite the checked RULES.md rule it falls under ("RULES 31"), or add the rule to '
                                         'valuation/RULES.md with its check first. ' + TAIL)
         return None
     if tool == 'Bash':

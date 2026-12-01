@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PreToolUse hook: no work and no message on an outdated book (RULES 51; Kilian 2026-11-30, after a sizing thread
+"""PreToolUse hook: no work and no message on an outdated book (RULES 33; Kilian 2026-11-30, after a sizing thread
 worked on a book missing five page fills: "you have the outdated book after I explicitly said to never let that happen",
 "don't let this happen again what do i need to do to force you to actually do stuff when i say it").
 
@@ -61,14 +61,14 @@ def check(tool, inp, session, sync_fn=sync):
         new = [t for t in T if str(t.get('fill_id') or f"{t['date']} {t['symbol']} {t['side']} {t['shares']}") not in set(seen)]
         gone = sorted(set(seen) - set(ids))
         rows = '; '.join(f"{t['date']} {t['side']} {t['shares']} {t['symbol']} @ {t['price']}" for t in new) or 'none'
-        return (f'BOOK CHANGED (RULES 51): trades.json changed since this session last read it. New trades: {rows}'
+        return (f'BOOK CHANGED (RULES 33): trades.json changed since this session last read it. New trades: {rows}'
                 + (f'; removed fill ids: {gone}' if gone else '') + '. Re-read the book (book.load() / trades.json) and redo '
                 'anything sized, counted or written on the old book before you run or say it.')
     if stale and tool in MESSAGES:
         txt = text_of(inp)
         names = [s for s in held(T) if re.search(r'(?<![A-Za-z0-9])' + re.escape(s) + r'(?![A-Za-z0-9])', txt)]
         if names or BOOK_WORDS.search(txt):
-            return (f'{stale} (RULES 51). This message names {", ".join(names) or "the book"}, which cannot be confirmed '
+            return (f'{stale} (RULES 33). This message names {", ".join(names) or "the book"}, which cannot be confirmed '
                     'current. Fix the fill source first (python3 /mnt/project-files/valuation/book_sync.py) or say only that the '
                     'book cannot be checked right now.')
     return None
