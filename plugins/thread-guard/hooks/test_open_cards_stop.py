@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for open_cards_stop.py and card_check.py's re-post refusal (rule 2a) (run: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_open_cards_stop.py)."""
+"""Tests for open_cards_stop.py and card_check.py's re-post refusal (rule 5) (run: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_open_cards_stop.py)."""
 import json, os, subprocess, sys, tempfile
 
 D = os.path.dirname(os.path.abspath(__file__))
@@ -131,10 +131,10 @@ check('subagent ignored', out == '')
 # 10b. failed card call does not count
 check('errored card ignored', run_guard(base + [use(H + 'request_decision', CARD_IN, 'c1'), res('c1', 'boom', True)]) is None)
 
-# 11. card_check: identical re-post of a withdrawn card is refused (rule 2a, Kilian 11-19)
+# 11. card_check: identical re-post of a withdrawn card is refused (rule 5, Kilian 11-19)
 ents = base + card('c1', C1) + call('post_message', 'm2') + call('close_decision', 'x1', {'message_id': C1})
 r = run_card(ents, CARD_IN)
-check('re-post of withdrawn card refused', r and 'rule 2a' in r['hookSpecificOutput']['permissionDecisionReason'])
+check('re-post of withdrawn card refused', r and 'rule 5' in r['hookSpecificOutput']['permissionDecisionReason'])
 
 # 12. card_check: same card NOT withdrawn first -> still checked (refused: no context message since the card)
 ents = base + card('c1', C1) + call('update_progress_checklist', 'k1')

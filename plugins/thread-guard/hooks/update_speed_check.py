@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PreToolUse hook: RULES.md 28 (Kilian 2026-11-20, after the VST non-op update: "implement all three for all work going
+"""PreToolUse hook: RULES.md 17-19 (Kilian 2026-11-20, after the VST non-op update: "implement all three for all work going
 forward and make sure no future claudes can bypass this without telling me what they are doing").
 
 1. XBRL FIRST. A fetch of an SEC filing document (www.sec.gov/Archives/..., the ix viewer, cgi-bin/viewer) by WebFetch,
@@ -60,7 +60,7 @@ def sec_check(tool, inp):
     bad = [u for u in urls if filing_key(u) not in reg]
     if not bad: return None
     u = bad[0]
-    return ('FILING FETCH REFUSED (RULES.md 28c, Kilian 2026-11-20: XBRL first, no bypass without telling him). '
+    return ('FILING FETCH REFUSED (RULES.md 19, Kilian 2026-11-20: XBRL first, no bypass without telling him). '
             f'{u[:160]} is a filing document. Take figures from the fact pack or '
             f'`python3 {VAL}/secfacts.py lookup SYM <words> [--period YYYY-MM-DD]`. If you need text the tags do not carry, '
             f'register it first: `python3 {VAL}/secfacts.py untagged SYM "{u[:200]}" --item "<what you need>" [--update U]`; '
@@ -75,7 +75,7 @@ SHEETY = re.compile(r'spreadsheet|\.xlsx?\b|\.xlsm\b|ms-excel|driver model', re.
 def sheet_check(tool, inp):
     gs_write = tool.startswith('mcp__Google_Sheets__') and tool not in GS_READ
     if gs_write or (tool in DRIVE_WRITE and SHEETY.search(json.dumps(inp))):
-        return ('SHEET WRITE REFUSED (RULES.md 28b, Kilian 2026-11-24: no writing to Google Sheets or Excel at all; Sheets live '
+        return ('SHEET WRITE REFUSED (RULES.md 18, Kilian 2026-11-24: no writing to Google Sheets or Excel at all; Sheets live '
                 f'only in Claude Sheets). {tool} would write a spreadsheet outside Claude Sheets. For a driver model run '
                 f'`python3 {VAL}/name_update.py sheet D SYM` and follow runs/D/SYM/gsheet_upload_brief.md (Claude Sheets import), '
                 f'then `name_update.py link D SYM <claude.ai/artifact URL>`. Reading a Google Sheet (get_values) still works.')

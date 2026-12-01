@@ -2,7 +2,7 @@
 """Open decision cards: post the set once, then wait for Kilian to answer ALL of them. Never withdraw and re-post.
 
 Kilian 2026-11-19 (SPCX): "why are you closing and reopening every card" ... "if there are multiple cards just wait
-until i respond to all of them" (RULES.md 2a). The 11-18 version of this file was a Stop hook that refused any turn
+until i respond to all of them" (RULES.md 5). The 11-18 version of this file was a Stop hook that refused any turn
 whose last visible call came after open cards and asked the thread to withdraw and re-post every unanswered card. A
 one-line "got it" after each tap counted as that last call, so every open card was closed and reopened after every tap.
 
@@ -130,11 +130,11 @@ def reason(why, st, tool):
     if why == 'posted':
         do = (f'{short} refused: cards went out earlier in this turn, and a visible call after them makes the thread read '
               'as ready for review instead of waiting on Kilian (Kilian 11-18). Post the checklist and the context '
-              'message BEFORE the cards next time. Do NOT withdraw and re-post the cards (Kilian 11-19, rule 2a): end '
+              'message BEFORE the cards next time. Do NOT withdraw and re-post the cards (Kilian 11-19, rule 5): end '
               'the turn now with no further visible call.')
     else:
         do = (f'{short} refused: Kilian answered {", ".join(st["tap_ids"])} but other cards of the set are still open. '
-              'Kilian 11-19 (rule 2a): "if there are multiple cards just wait until i respond to all of them". Note the '
+              'Kilian 11-19 (rule 5): "if there are multiple cards just wait until i respond to all of them". Note the '
               'pick, post nothing, do not withdraw or re-post any card, do not act on this answer alone; end the turn '
               'with no_reply_needed. When the last card is answered, apply all the answers in one go and reply once.')
     return (MARK + ' 2a). ' + do + '\nStill open:\n' + lines +

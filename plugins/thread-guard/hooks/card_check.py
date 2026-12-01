@@ -17,7 +17,7 @@ What this hook refuses (the card is never posted; the session gets the list of p
   5. a section with no source link (http/https URL, or a Markdown link to a project file). Only when no outside source
      can exist (e.g. a pure workflow choice) may the section say "No source: <why>" with a reason of NOSRC_MIN+ chars,
   6. on a valuation card (VALUATION words in the card or message), a section with no sized number (a % or a price).
-  7. STREET FIGURE (RULES.md 42, Kilian 2026-11-24, after APP's FY2027 revenue ran ~10% above the Street and no card showed
+  7. STREET FIGURE (RULES.md 26, Kilian 2026-11-24, after APP's FY2027 revenue ran ~10% above the Street and no card showed
      it): a valuation message that talks about revenue / sales / EPS and names fiscal years (FY2027, FY27, FY2027-29) needs a
      line with "Street" or "consensus" naming each of those years with its figure, or saying none is published (years
      before the current calendar year are actuals and are skipped).
@@ -33,7 +33,7 @@ or its context message (if the card names none and is a valuation card: the roun
   round runs/DATE/SYM (has supervisor.json): clean = citation_audit.json with clean true and no open_failures, written
      after gate/merged.json and gate/checklist.json (a later merge or re-prep means the gate is running again);
   driver set driver_models/SYM[/quarterly]: clean = gate.json with clean true, written after set.json.
-Exception (RULES.md 24, Kilian 2026-11-18): after gate round 2, when every row still open is a must-card row
+Exception (RULES.md 15, Kilian 2026-11-18): after gate round 2, when every row still open is a must-card row
 (gate/must_card.json: unsupported / trend_only / back_solved), the round counts as clean for cards: those rows are carded now.
 Open (no gate yet or still running) or failed -> refused. A card that is not gated (e.g. a driver-set approval before
 the build) needs a logged override:
@@ -95,7 +95,7 @@ def fiscal_years(text):
 
 
 def street_missing(text):
-    """Fiscal years a revenue / EPS message names with no Street line (RULES.md 42) -> sorted list ([] = fine)."""
+    """Fiscal years a revenue / EPS message names with no Street line (RULES.md 26) -> sorted list ([] = fine)."""
     text = text or ''
     if not REVEPS.search(text): return []
     named = {y for y in fiscal_years(text) if y >= dt.date.today().year}  # past fiscal years are actuals: no Street line needed
@@ -142,7 +142,7 @@ def problems(text, labels, valuation=None):
     if valuation:
         miss = street_missing(text)
         if miss:
-            P.append('no Street figure for ' + ', '.join(f'FY{y}' for y in miss) + ' (RULES.md 42, Kilian 2026-11-24): a revenue / EPS card '
+            P.append('no Street figure for ' + ', '.join(f'FY{y}' for y in miss) + ' (RULES.md 26, Kilian 2026-11-24): a revenue / EPS card '
                      'shows the consensus for each year it names, e.g. "Street FY2027 revenue ($M): 10,470 (Zacks, 2026-11-24); booked 11,494 '
                      '(+9.8% vs Street)", or "no consensus published"; `python3 /mnt/project-files/valuation/judgment_check.py cards D SYM` prints them')
     return P
@@ -237,14 +237,14 @@ def gate_status(key):
         merged, tm, tc = _load(f'{gd}/merged.json'), _mt(f'{gd}/merged.json'), _mt(f'{gd}/checklist.json')
         if a and a.get('clean') is True and not a.get('open_failures') and all(t is None or ta >= t for t in (tm, tc)):
             return 'clean', f'{name}: citation_audit.json clean ({a.get("checked")} checked)'
-        # RULES.md 24 (Kilian 2026-11-18): after gate round 2, unsupported / trend_only / back_solved rows are must-card items
+        # RULES.md 15 (Kilian 2026-11-18): after gate round 2, unsupported / trend_only / back_solved rows are must-card items
         # (gate/must_card.json). They are the blockers, so a card for them goes out now instead of waiting for a clean gate.
         mc = _load(f'{gd}/must_card.json'); MUST = ('unsupported', 'trend_only', 'back_solved')
         if mc and mc.get('items') and merged is not None and (tc is None or tm >= tc):
             if a and ta and (tm is None or ta >= tm): left = [f for f in (a.get('open_failures') or []) if f.get('status') != 'accepted_by_kilian']
             else: left = merged.get('failures') or []
             if left and all(f.get('result') in MUST for f in left):
-                return 'clean', f'{name}: only must-card rows open ({len(left)}, gate round {mc.get("round")}; RULES.md 24): card them now'
+                return 'clean', f'{name}: only must-card rows open ({len(left)}, gate round {mc.get("round")}; RULES.md 15): card them now'
         if a and ta and (a.get('clean') is False or a.get('open_failures')) and (tm is None or ta >= tm):
             return 'failed', f'{name}: citation_audit.json not clean ({len(a.get("open_failures") or a.get("failures") or [])} open failures)'
         if merged is not None and (ta is None or tm > ta):
@@ -296,7 +296,7 @@ def _card_key(inp):
 
 def is_repost(path, inp):
     """True when this card repeats (same question and labels) a card that already went out and whose old copy was
-    withdrawn with close_decision (no `chose`). Kilian 11-19 (rule 2a): never close and reopen cards, so such a re-post
+    withdrawn with close_decision (no `chose`). Kilian 11-19 (rule 5): never close and reopen cards, so such a re-post
     is refused (it was allowed 11-18 for the old open_cards_stop.py re-post instruction)."""
     uses, results = [], {}
     for e in _entries(path):
@@ -327,7 +327,7 @@ def hook():
     inp = ev.get('tool_input') or {}
     labels = [str(o.get('label', '')) for o in inp.get('options') or [] if isinstance(o, dict)]
     if is_repost(ev.get('transcript_path') or '', inp):
-        deny('CARD REFUSED (project rule 2a, Kilian 11-19: "why are you closing and reopening every card" ... "if '
+        deny('CARD REFUSED (project rule 5, Kilian 11-19: "why are you closing and reopening every card" ... "if '
              'there are multiple cards just wait until i respond to all of them"). This card repeats one you withdrew. '
              'Do not re-post cards: leave the set as first posted and wait until Kilian has answered all of them.')
         return
