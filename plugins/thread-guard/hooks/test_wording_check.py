@@ -40,6 +40,11 @@ BAD = {
                  'The beat pattern is probably just noise.', 'I would set aside our own forecast here.',
                  'With only 6 quarters we should not lean on it and wait for confirmation.',
                  'The read is unproven, so we default to consensus.', 'It does not really tell us much yet.'],
+    # no-defer: the 2026-12-02 CRDO thread lines and other ways of putting approved work off (RULES 33)
+    'no-defer': ["The update round has to be dated on today's close, so it starts at 4:25pm ET.",
+                 '\u25cb Start the update round on today\u2019s close (4:25pm ET)', "I'll start the round after the close.",
+                 'It goes live at the nightly.', "I'll rebuild the Sheet tomorrow.", "We'll wait for the close to run it.",
+                 'The new target goes live tonight.', 'The fix lands with the next nightly.', 'I will publish it this evening.'],
 }
 GOOD = ['Research target (12m) 120, upside 140, downside 80.', 'Target 120 (+4% change); +12% upside vs the last price.',
         'Upside of 15% from the last close.', 'The gap is 1.1B (5%); fixing it now.', 'Filed at 8:28am ET.', 'These risks bear on the multiple.',
@@ -60,7 +65,11 @@ GOOD = ['Research target (12m) 120, upside 140, downside 80.', 'Target 120 (+4% 
         'Our view is unconfirmed after 11 prints, so it gets a smaller tilt in proportion to its evidence.',
         'Unconfirmed is not wrong: we still size it at half the full tilt.', 'We never dismiss our own view because it is unproven.',
         'The study has 11 prints and a 0.04 correlation across them.',
-        'The whisper is above the guide, so we lean on it.', 'Consensus moved 2% after the print.']
+        'The whisper is above the guide, so we lean on it.', 'Consensus moved 2% after the print.',
+        # no-defer: work started now, past tense, outside events, automated job schedules
+        'Starting the CRDO round now.', 'I started it at 10:38am ET.', 'Credo reports tomorrow after the close.',
+        "I'll run the post-print update once Credo reports after the close.", 'The nightly re-marks the close.',
+        'The live job runs next at 1pm ET.', 'Run the gate']
 
 
 def run(ev):
@@ -110,6 +119,23 @@ def main():
     assert out and 'ai-name' in out['hookSpecificOutput']['permissionDecisionReason'], out; n += 1
     assert run({'tool_name': 'mcp__hearthbot__post_message', 'transcript_path': tp,
                 'tool_input': {'text': 'AMD and MU are INTC peers; NVDA add is on the page.'}}) is None; n += 1
+    # no-defer through the hook: refused, unless Kilian himself named the later time in this thread
+    dt_ = os.path.join(d, 'defer.jsonl'); open(dt_, 'w').close()
+    dev = {'tool_name': 'mcp__hearthbot__post_message', 'transcript_path': dt_,
+           'tool_input': {'text': "The update round has to be dated on today's close, so it starts at 4:25pm ET."}}
+    out = run(dev); assert out and 'no-defer' in out['hookSpecificOutput']['permissionDecisionReason'], out; n += 1
+    out = run(dict(dev, tool_name='mcp__hearthbot__update_progress_checklist',
+                   tool_input={'text': 'CRDO\n\n\u2713 Source\n\u25cb Start the update round on today\u2019s close (4:25pm ET)'}))
+    assert out and 'no-defer' in out['hookSpecificOutput']['permissionDecisionReason'], out; n += 1
+    with open(dt_, 'w') as f:  # Kilian's own complaint names no time: still refused
+        f.write(json.dumps({'type': 'user', 'message': {'content': '<message trigger="true" from="human" trust="principal" id="c1">NO NO NO work goes ahead immediately, I never asked for these delays</message>'}}) + '\n')
+    assert run(dev); n += 1
+    with open(dt_, 'w') as f:  # "don't wait until tonight" is not a request for tonight
+        f.write(json.dumps({'type': 'user', 'message': {'content': '<message trigger="true" from="human" trust="principal" id="c2">don\'t wait until tonight</message>'}}) + '\n')
+    assert run(dev); n += 1
+    with open(dt_, 'w') as f:  # Kilian asked for the close: his timing passes
+        f.write(json.dumps({'type': 'user', 'message': {'content': '<relay from="coordinator"><cited author="user" id="c3">run the CRDO round after the close today</cited></relay>'}}) + '\n')
+    assert run(dev) is None; n += 1
     print(f'OK {n} checks')
 
 
