@@ -31,4 +31,18 @@ assert S('grep -rn foo /mnt/project-files/') and S('find /mnt/attach/project-fil
 assert not S('cd /mnt/project-files/valuation && grep -rn foo .')
 assert not S('grep -rn foo /mnt/project-files/valuation') and not S('ls /mnt/project-files/') and not S('du -sh /mnt/project-files/risk')
 assert a.mount_search('Grep', {'path': '/mnt/project-files/'}) and not a.mount_search('Grep', {'path': '/mnt/project-files/valuation'})
+
+# SUBAGENTS (2026-12-02): a checker subagent can't post, so ANSWER WITHIN 5 MINUTES must not refuse its calls; the
+# whole-mount search refusal still applies to it.
+import subprocess
+def hook(inp, entries):
+    f = tempfile.NamedTemporaryFile('w', suffix='.jsonl', delete=False); f.write('\n'.join(json.dumps(e) for e in entries)); f.close()
+    out = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'answer_first.py')],
+                         input=json.dumps(dict(inp, transcript_path=f.name)), capture_output=True, text=True).stdout
+    os.unlink(f.name); return out.strip()
+old = dict(type='user', timestamp=(dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=20)).isoformat().replace('+00:00', 'Z'),
+           message=dict(role='user', content='<wake><message from="human" trust="principal" author="K">why</message></wake>'))
+assert 'REPLY FIRST' in hook(dict(tool_name='Read', tool_input={}), [old])                     # parent still bound
+assert hook(dict(tool_name='Read', tool_input={}, agent_id='a1'), [old]) == ''                # subagent not
+assert 'WHOLE-MOUNT' in hook(dict(tool_name='Grep', tool_input={'path': '/mnt/project-files/'}, agent_id='a1'), [old])
 print('test_answer_first ok')

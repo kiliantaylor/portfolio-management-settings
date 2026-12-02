@@ -9,6 +9,8 @@ I know I've already asked you to fix this and it hasn't worked").
 2. NO WHOLE-MOUNT SEARCHES. A recursive search (grep -r, rg, find, du, ls -R, Grep/Glob) rooted at the project files
    folder itself (/mnt/project-files or /mnt/attach/project-files) is refused: the network mount times out. Search the
    folder that holds the code (valuation/, routines/, live/, ...).
+Part 1 skips a subagent's own tool calls (hook input carries agent_id): a subagent cannot post in the thread, so it could
+never clear the refusal (2026-12-02, CRDO citation-gate checkers). Part 2 applies to subagents too.
 Prints nothing for any other call.
 """
 import json, os, re, sys, datetime as dt
@@ -87,7 +89,8 @@ def main():
     except ValueError: return
     tool, inp = d.get('tool_name') or '', d.get('tool_input') or {}
     if tool.startswith('mcp__hearthbot__'): return
-    age = reply_owed(d.get('transcript_path') or '')
+    sub = bool(d.get('agent_id')) or '/subagents/' in str(d.get('transcript_path') or '')
+    age = None if sub else reply_owed(d.get('transcript_path') or '')
     if age is not None:
         return deny(f'REPLY FIRST (Kilian 2026-11-30: answer as soon as the main finding is known). His latest message is '
                     f'{int(age // 60)} min old and no reply has gone out since. Post what you already know now with '

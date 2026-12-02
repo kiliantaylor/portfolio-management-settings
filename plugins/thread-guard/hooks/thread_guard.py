@@ -18,6 +18,10 @@ forwards (<cited author="user"> inside <relay from="coordinator">), since he is 
 message inside a relay from another thread does not count: that thread already answered him (2026-12-01: a relayed
 thread message restarted the reply clock and kept KEEP TALKING on for 30 min). For "around", a forwarded message is aged
 from when he wrote it (its at="..."), not from when it arrived.
+SUBAGENTS: none of the three parts applies to a subagent's own tool calls (hook input carries agent_id). A subagent cannot
+post in the thread, so only the parent's lines count, and the parent may have ended its turn while background agents run;
+2026-12-02 the CRDO citation-gate checkers were refused every read, fetch and their shard write after 3 min. The parent
+thread stays bound: its own calls are still checked against its own lines.
 OPEN CARDS: while open_cards_stop.py would refuse a chat line (cards went out earlier in this turn, or this turn is a tap
 on one card while others of the set are still open; RULES 5), none of the three parts applies, so the two hooks never
 demand and refuse the same line.
@@ -128,8 +132,13 @@ def longest_run(tool, inp):
     return 0
 
 
-def check(tool, inp, path, now=None):
-    if not tool or tool.startswith('mcp__hearthbot__'): return None
+def is_subagent(d):
+    """True when the hook fires for a subagent's tool call: Claude Code puts agent_id in the hook input then."""
+    return bool(d.get('agent_id')) or '/subagents/' in str(d.get('transcript_path') or '')
+
+
+def check(tool, inp, path, now=None, sub=False):
+    if not tool or tool.startswith('mcp__hearthbot__') or sub: return None
     wake, last_h, replied, last_line, wrote = state(path)
     if not wake or last_h is None: return None
     if cards_hold_lines(path): return None
@@ -159,7 +168,7 @@ def check(tool, inp, path, now=None):
 def main():
     try:
         d = json.load(sys.stdin)
-        r = check(d.get('tool_name') or '', d.get('tool_input') or {}, d.get('transcript_path') or '')
+        r = check(d.get('tool_name') or '', d.get('tool_input') or {}, d.get('transcript_path') or '', sub=is_subagent(d))
     except Exception as e:  # fail open
         sys.stderr.write(f'thread_guard error: {e}\n'); return
     if r:
