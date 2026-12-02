@@ -75,7 +75,9 @@ def main():
     r = run([msg(GOOD.replace('Research target 426.37 (0.0%). ', '')), res('m1')], card())
     R.append(check('valuation option without sized number refused', r, True, 'no sized number', r))
     short = GOOD.split('**WFE')[0] + '**WFE >30%**: SEMI says so. https://www.semi.org +7.2%\n'
-    r = run([msg(short), res('m1')], card()); R.append(check('thin reasoning refused', r, True, 'option 2 "WFE >30%": reasoning', r))
+    r = run([msg(short), res('m1')], card()); R.append(check('short reasoning allowed (no length floor, Kilian 2026-12-02)', r, False, None, r))
+    empty = GOOD.split('**WFE')[0] + '**WFE >30%**: https://www.semi.org +7.2%\n'
+    r = run([msg(empty), res('m1')], card()); R.append(check('no reasoning refused', r, True, 'option 2 "WFE >30%": no reasoning', r))
     wf = ('Kilian asked whether the AVGO share-gain read-through should be its own study or folded into the Nov 18 MOD update; '
           'the two touch the same hyperscaler orders so the choice is about thread size, not the model.\n\n'
           '1. Own thread - keeps this thread short per the project rule and lets the study run on its own schedule without '
@@ -175,8 +177,11 @@ def process_tests():
     pq = 'Remove the --why override from the nightly market-hours stop?'
     r = run([msg(PROC), res('m1')], card(PLAB, q=pq)); R.append(check('process: code card with reasoning, no sources or sizes, passes', r, False, reason=r))
     r = run([msg(PROC.split('\n\n', 1)[1]), res('m1')], card(PLAB, q=pq)); R.append(check('process: still needs context', r, True, 'context before', r))
-    thin = PROC.split('**Keep')[0] + '**Keep the override**: as is.\n'
-    r = run([msg(thin), res('m1')], card(PLAB, q=pq)); R.append(check('process: still needs reasoning per option', r, True, 'option 3 "Keep the override": reasoning', r))
+    thin = PROC.split('**Keep')[0] + '**Keep the override**:\n'
+    r = run([msg(thin), res('m1')], card(PLAB, q=pq)); R.append(check('process: still needs reasoning per option', r, True, 'option 3 "Keep the override": no reasoning', r))
+    # 2026-12-02: a 78-char context was refused by a 120-char floor Kilian never asked for ("i never asked for that fix it")
+    brief = 'The merge of PR #71 was stopped by the safety check, so it needs your tap:\n\n' + PROC.split('\n\n', 1)[1]
+    r = run([msg(brief), res('m1')], card(PLAB, q=pq)); R.append(check('process: short context passes (no length floor)', r, False, reason=r))
     r = run([msg(PROC.replace('**Remove it entirely**', 'Or drop all of it')), res('m1')], card(PLAB, q=pq))
     R.append(check('process: still needs a section per option', r, True, 'option 2 "Remove it entirely" has no section', r))
     r = run([], card(PLAB, q=pq)); R.append(check('process: still needs a context message', r, True, 'No context message', r))
