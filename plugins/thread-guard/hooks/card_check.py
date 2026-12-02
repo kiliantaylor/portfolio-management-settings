@@ -32,8 +32,11 @@ session (and the gate text agent for model cards).
 GATE RULE (Kilian 2026-11-15, SPCX: five cards went out while the citation gate ran, then the gate failed an invented
 claim, wrong numbers and missing options in them): no card while the round it is about has a citation gate that is not
 clean. The rounds a session works on are found in its transcript (runs/DATE/SYM paths or "script.py ... DATE SYM", and
-driver_models/SYM[/quarterly] paths or "drv.py/qdrv.py ... SYM"). Checked: the newest round per symbol named in the card
-or its context message (if the card names none and is a valuation card: the round touched last).
+driver_models/SYM[/quarterly] paths or "drv.py/qdrv.py ... SYM"). Checked: a round the card or its context message names
+outright (runs/DATE/SYM, "DATE SYM", "SYM round DATE", driver_models/SYM) is added to the session's; per symbol the
+newest research round is checked, plus a driver set only when named outright or built after that round (2026-12-02: an old
+driver folder listed earlier in the session is not the round being carded); if the card names no symbol and is a
+valuation card: the symbol touched last.
   round runs/DATE/SYM (has supervisor.json): clean = citation_audit.json with clean true and no open_failures, written
      after gate/merged.json and gate/checklist.json (a later merge or re-prep means the gate is running again);
   driver set driver_models/SYM[/quarterly]: clean = gate.json with clean true, written after set.json.
@@ -303,20 +306,62 @@ def gate_status(key):
     return 'clean', f'{name}: gate.json clean'
 
 
+SYM_DATE = re.compile(r'\b(' + SYM + r')[ \t]+(?:update[ \t]+)?(?:round[ \t]+)?(?:(?:dated|of|from|on)[ \t]+)?(20\d\d-\d\d-\d\d)\b')
+
+
+def named_rounds(text):
+    """Rounds the card or its context message names outright (runs/DATE/SYM, "DATE SYM", "SYM round DATE",
+    driver_models/SYM[/quarterly]) that exist on disk -> [key]."""
+    out = []
+    def add(k):
+        if k not in out: out.append(k)
+    for m in ROUND_REF.finditer(text):
+        if os.path.exists(f'{VAL}/runs/{m.group(1)}/{m.group(2)}/supervisor.json'): add(('run', m.group(1), m.group(2)))
+    for m in SYM_DATE.finditer(text):
+        if os.path.exists(f'{VAL}/runs/{m.group(2)}/{m.group(1)}/supervisor.json'): add(('run', m.group(2), m.group(1)))
+    for m in DRV_REF.finditer(text):
+        k = ('drv', m.group(1), bool(m.group(2))) if m.group(1) else ('drv', m.group(4), m.group(3) == 'q')
+        if os.path.isdir(f'{VAL}/driver_models/{k[1]}'): add(k)
+    return out
+
+
+def _sym(k):
+    return k[2] if k[0] == 'run' else k[1]
+
+
+def _built(k):
+    """When a round was last built: update.json / supervisor.json of a run, set.json of a driver set (None if absent)."""
+    if k[0] == 'run':
+        ts = [_mt(f'{VAL}/runs/{k[1]}/{k[2]}/{f}') for f in ('update.json', 'supervisor.json')]
+    else:
+        ts = [_mt(f'{VAL}/driver_models/{k[1]}' + ('/quarterly' if k[2] else '') + '/set.json')]
+    ts = [t for t in ts if t is not None]
+    return max(ts) if ts else None
+
+
 def gate_problems(rounds, text, valuation):
-    """Rounds the card is about whose gate is not clean -> list of details ([] = fine)."""
-    syms = {k[2] if k[0] == 'run' else k[1] for k in rounds}
+    """Rounds the card is about whose gate is not clean -> list of details ([] = fine).
+    2026-12-02 (CRDO xAI cards refused because the session had listed the old October driver_models/CRDO folder, which
+    has no gate.json): the card checks only the round it is about. Per symbol the card or its context message names:
+    the newest research round among those the session touched and those the text names outright; a driver set only when
+    the text names it or it was built after that research round (an older driver set is not the work being carded).
+    A genuinely ungated round the card is about is still refused."""
+    explicit = named_rounds(text)
+    syms = {_sym(k) for k in rounds}
     named = {s for s in syms if re.search(r'(?<![A-Za-z0-9])' + re.escape(s) + r'(?![A-Za-z0-9])', text)}
-    pick = [k for k in rounds if (k[2] if k[0] == 'run' else k[1]) in named]
-    if not pick and valuation and rounds:
-        last = rounds[-1]; ls = last[2] if last[0] == 'run' else last[1]
-        pick = [k for k in rounds if (k[2] if k[0] == 'run' else k[1]) == ls]
+    pick = [k for k in rounds if _sym(k) in named]
+    if not pick and not explicit and valuation and rounds:
+        ls = _sym(rounds[-1])
+        pick = [k for k in rounds if _sym(k) == ls]
     newest = {}
-    for k in pick:  # newest round per symbol; driver sets checked as well
-        if k[0] == 'run':
-            if k[1] >= newest.get(k[2], ('run', '', ''))[1]: newest[k[2]] = k
-    check = list(newest.values()) + [k for k in pick if k[0] == 'drv']
-    return [d for st, d in map(gate_status, check) if st != 'clean']
+    for k in pick + explicit:  # one research round per symbol: the newest
+        if k[0] == 'run' and k[1] >= newest.get(k[2], ('run', '', ''))[1]: newest[k[2]] = k
+    drv = [k for k in explicit if k[0] == 'drv']
+    for k in pick:
+        if k[0] != 'drv' or k in drv: continue
+        r = newest.get(k[1]); tr, td = (_built(r) if r else None), _built(k)
+        if r is None or tr is None or (td is not None and td > tr): drv.append(k)
+    return [d for st, d in map(gate_status, list(newest.values()) + drv) if st != 'clean']
 
 
 CLOSE_TOOL = 'mcp__hearthbot__close_decision'

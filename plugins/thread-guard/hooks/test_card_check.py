@@ -94,6 +94,7 @@ def main():
     R += process_tests()
     R += gate_tests()
     R += street_tests()
+    R += named_round_tests()
     shutil.rmtree(VAL, ignore_errors=True)
     print(f'{sum(R)}/{len(R)} passed')
     sys.exit(0 if all(R) else 1)
@@ -212,6 +213,45 @@ def street_tests():
     r = run([msg(past), res('m1')], card()); R.append(check('street: a past fiscal year needs no Street line', r, False, reason=r))
     pe = GOOD.replace('semis-systems revenue', 'the FY2027 P/E multiple')
     r = run([msg(pe), res('m1')], card()); R.append(check('street: a card without revenue/EPS words is not checked', r, False, reason=r))
+    return R
+
+
+def named_round_tests():
+    """2026-12-02, CRDO xAI line: every card for the clean, gated runs/2026-12-02/CRDO round was refused because the
+    session had earlier listed the old October driver_models/CRDO folder (set.json, no gate.json). The hook checks only
+    the round the card is about; a genuinely ungated round is still refused."""
+    R = []
+    put('driver_models/CRDO/set.json', {}, age=3000)  # old October driver set, never gated
+    rd = 'runs/2026-12-02/CRDO'
+    put(f'{rd}/supervisor.json', {}, age=300); put(f'{rd}/update.json', {}, age=300)
+    put(f'{rd}/gate/checklist.json', {}, age=200); put(f'{rd}/gate/merged.json', {'failures': []}, age=150)
+    put(f'{rd}/citation_audit.json', {'clean': True, 'checked': 411, 'open_failures': []}, age=100)
+    ctx = GOOD.replace('AMAT', 'CRDO')
+    q = 'Pick the 2027 WFE growth for CRDO'
+    listed = [bash('ls /mnt/project-files/valuation/driver_models/CRDO/', 'l0'), res('l0')]
+    work = [bash('python3 name_update.py gate 2026-12-02 CRDO', 'g0'), res('g0')]
+    r = run(listed + work + [msg(ctx), res('m1')], card(q=q))
+    R.append(check('named: CRDO case: old ungated driver folder listed earlier, clean 12-02 round carded -> passes', r, False, reason=r))
+    r = run(work + listed + [msg(ctx.replace('CRDO 2027', 'CRDO (runs/2026-12-02/CRDO) 2027', 1)), res('m1')], card(q=q))
+    R.append(check('named: old driver folder listed after the round, message names the round -> passes', r, False, reason=r))
+    r = run(listed + [msg(ctx.replace('CRDO 2027', 'CRDO round 2026-12-02: 2027', 1)), res('m1')], card(q=q))
+    R.append(check('named: "SYM round DATE" in the message picks that round over the listed driver folder', r, False, reason=r))
+    # refusals kept
+    r = run(listed + work + [msg(ctx.replace('CRDO 2027', 'CRDO (driver_models/CRDO) 2027', 1)), res('m1')], card(q=q))
+    R.append(check('named: message naming the ungated driver set outright is refused', r, True, 'driver_models/CRDO: set.json has no gate.json', r))
+    put('driver_models/CRDO/set.json', {}, age=50)  # a driver set built after the round, not gated
+    r = run(work + listed + [msg(ctx), res('m1')], card(q=q))
+    R.append(check('named: driver set built after the round and not gated is refused', r, True, 'driver_models/CRDO: set.json has no gate.json', r))
+    put('driver_models/CRDO/set.json', {}, age=3000)
+    put(f'{rd}/citation_audit.json', {'clean': False, 'checked': 411, 'open_failures': [{'item': 'x'}]}, age=100)
+    r = run(listed + work + [msg(ctx), res('m1')], card(q=q))
+    R.append(check('named: the carded round itself without a clean audit is refused', r, True, 'runs/2026-12-02/CRDO', r))
+    put('runs/2026-12-03/CRDO/supervisor.json', {}, age=10)
+    put(f'{rd}/citation_audit.json', {'clean': True, 'checked': 411, 'open_failures': []}, age=5)
+    r = run([msg(ctx.replace('CRDO 2027', 'CRDO (runs/2026-12-03/CRDO) 2027', 1)), res('m1')], card(q=q))
+    R.append(check('named: an ungated round the message names is refused even if the session never touched it', r, True, 'runs/2026-12-03/CRDO: no citation gate', r))
+    r = run(work + [bash('ls runs/2026-12-03/CRDO', 'l1'), res('l1'), msg(ctx.replace('CRDO 2027', 'CRDO (runs/2026-12-02/CRDO) 2027', 1)), res('m1')], card(q=q))
+    R.append(check('named: naming an older round does not hide a newer ungated round of the same name', r, True, 'runs/2026-12-03/CRDO', r))
     return R
 
 
