@@ -42,6 +42,13 @@ space"). Each rule below was a standing memory rule; the hook refuses the call a
                    not wrong: act on a view in proportion to its evidence and say how much (Kilian 2026-12-01 "just because our view
                    is not substantiated yet should not mean we ignore it"; RULES 2).
 
+  no-defer         scheduling or deferring our own approved work to a later time: "the round starts at 4:25pm ET", "after
+                   the close", "at the nightly", "tonight", "tomorrow", "has to be dated on today's close", "wait for the close".
+                   Work goes ahead immediately (Kilian 2026-12-02 "work goes ahead immediately, I never said or asked for these
+                   delays" / "Don't let this happen again"; RULES 33). Passes: past tense, waiting on outside data (after the
+                   print, once the 10-Q files), schedules of automated jobs, and any timing Kilian himself asked for in this
+                   thread (his message names the time).
+
 Not checked: URLs, Markdown link targets and `inline code` / ``` blocks (file and key names keep fair_value, bull/bear
 aliases, forecast_lint.py). Quoting Kilian's own words or an outside title verbatim is the only reason for an override:
     python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/wording_check.py allow-next --why "<what is quoted and why it must stay verbatim>"
@@ -186,6 +193,69 @@ def dismissed_views(raw):
     for sent in re.split(r'(?<=[.!?])\s+|\n', t):
         if VIEW_AFFIRM.search(sent): continue
         if VIEW_DIRECT.search(sent) or (VIEW_WEAK.search(sent) and VIEW_DISMISS.search(sent)): out.append(sent.strip()[:120])
+    return out
+
+
+# no-defer (Kilian 2026-12-02 "NO NO NO how many times do i have to say that work goes ahead immediately, I never said or
+# asked for these delays" / "Don't let this happen again"; RULES 33): our own work is never put off to a later time.
+DEFER = re.compile(
+    r"\b(?:after|on|at|by|until|till|before|for|once|when)\s+(?:the\s+|today's\s+|tonight's\s+|this\s+evening's\s+)?(?:market\s+)?close\b"
+    r"|\b(?:once|when|after)\s+(?:the\s+)?markets?\s+(?:close|closes|shut|shuts|are\s+closed|is\s+closed)\b"
+    r"|\bafter[- ]hours\b|\bafter\s+(?:market|trading)\s+hours\b|\bclose\s+bar\b"
+    r"|\b(?:at|with|in|after|until|till|for|by)\s+(?:the\s+|tonight's\s+|the\s+next\s+|next\s+|today's\s+)?nightly\b"
+    r"|\btonight\b|\btomorrow\b|\blater\s+(?:today|tonight|this\s+(?:afternoon|evening|week))\b|\bthis\s+(?:evening|afternoon)\b"
+    r"|\bovernight\b|\bnext\s+(?:session|trading\s+day|morning|week|business\s+day)\b|\bin\s+the\s+morning\b"
+    r"|\bwait(?:s|ing)?\s+(?:for|until|till)\s+(?:the\s+|today's\s+|tonight's\s+)?(?:close|evening|nightly|tomorrow|morning|weekend)\b"
+    r"|\b(?:at|after|from|around|by|until|till|before|starting)\s+~?\d{1,2}(?::\d{2})?\s?(?:am|pm)\b", I)
+_V = (r"(?:start|starts|starting|begin|begins|beginning|run|runs|running|re-?run|re-?runs|build|builds|building|re-?build|"
+      r"re-?builds|do|does|doing|update|updates|publish|publishes|push|pushes|finish|finishes|launch|launches|resume|resumes|"
+      r"pick\s+(?:it|this|that)?\s*up|queue|queues|schedule|schedules|defer|defers|hold\s+off|wait|waits|take\s+(?:it|this|that)?\s*live|"
+      r"go\s+live|goes\s+live|ship|ships|apply|applies|kick\s+off|kicks\s+off|re-?mark|re-?size|size|post|redo|land|lands|happen|happens)")
+SELF_WORK = re.compile(
+    r"\b(?:I|we)(?:'ll|'d|'m|'re| will| would| am| are| can| shall| plan to| intend to| need to| have to| must| should)?\s+"
+    r"(?:\w+\s+){0,3}?" + _V + r"\b"
+    r"|\b(?:round|update|build|rebuild|re-?run|publish|fix|change|work|target|sheet|step|it|this|that|model|line"
+    r")\s+(?:\w+\s+){0,3}?(?:will\s+|can\s+|would\s+|is\s+going\s+to\s+|has\s+to\s+|must\s+|needs?\s+to\s+|should\s+)?"
+    r"(?:starts?|begins?|kicks?\s+off|go(?:es)?\s+live|lands?|happens?|runs?|waits?|be\s+dated|(?:is|are|be|being|get|gets)\s+"
+    r"(?:scheduled|queued|deferred|dated|started|run|built|done|pushed|published|held))\b"
+    r"|(?:^|\n)\s*(?:[○✱✓•*>-]\s*)?(?:start|run|re-?run|build|rebuild|publish|push|update|take|do|finish|apply|"
+    r"resume|schedule|queue|launch|kick\s+off)\b", I)
+EVENT_WAIT = re.compile(
+    r"\b(?:after|once|when|until|till)\s+(?:\w+(?:'s)?\s+){0,4}?(?:reports?|reporting|prints?|releases?|results|earnings|files|"
+    r"filing|10-[QK]|8-K|call|transcript|guides?|announces?)\b", I)
+PAST = re.compile(r"\b(?:started|ran|built|rebuilt|published|pushed|finished|launched|resumed|applied|shipped|landed|happened|"
+                  r"was\s+(?:started|run|built|done|pushed|published)|has\s+(?:started|run|been)|already)\b", I)
+KILIAN_MSG = re.compile(r'<message\b[^>]*\bfrom="human"[^>]*\btrust="principal"[^>]*>(.*?)</message>'
+                        r'|<cited\b[^>]*\bauthor="user"[^>]*>(.*?)</cited>', re.S)
+NEGATED = re.compile(r"\b(?:no|not|never|don't|do not|stop|without|instead of|rather than|isn't|aren't|won't)\b", I)
+
+
+def kilian_timing(path):
+    """True when Kilian himself named a later time for the work in this thread (one of his messages or one the coordinator
+    cites has a deferral marker in a sentence with no negation), so the timing is his, not ours."""
+    try: raw = open(path, encoding='utf-8').read()
+    except (OSError, TypeError): return False
+    raw = raw.replace('\\"', '"').replace('&lt;', '<').replace('&gt;', '>').replace('&quot;', '"')
+    for m in KILIAN_MSG.finditer(raw):
+        body = _norm(m.group(1) or m.group(2) or '').replace('\\n', '\n')
+        for sent in re.split(r'(?<=[.!?;])\s+|\n', body):
+            if DEFER.search(sent) and not NEGATED.search(sent): return True
+    return False
+
+
+def deferrals(raw):
+    """Sentences that put our own approved work off to a later time (after the close, at the nightly, tonight, tomorrow, a
+    clock time). Waiting on outside data (after the print, once the 10-Q files), past tense and sentences with no work of
+    ours pass."""
+    out = []
+    t = re.sub(r'```.*?```', ' ', _norm(raw), flags=re.S)
+    t = re.sub(r'`[^`\n]*`', ' ', t); t = re.sub(r'\]\([^)\s]*\)', ']', t); t = re.sub(r'https?://\S+', ' ', t)
+    for sent in re.split(r'(?<=[.!?;])\s+|\n', t):
+        if not sent.strip() or not DEFER.search(sent) or EVENT_WAIT.search(sent): continue
+        w = SELF_WORK.search(sent)
+        if not w: continue
+        if PAST.search(sent) and not re.search(r"\b(?:will|'ll|has to|have to|must|needs? to|going to)\b", sent, I): continue
+        out.append(sent.strip()[:140])
     return out
 
 
@@ -393,7 +463,7 @@ def strings(x, key=None):
         for v in x: yield from strings(v, key)
 
 
-def problems(text, tool='', table=None):
+def problems(text, tool='', table=None, path=None):
     t = clean(text or '')
     P, seen = [], set()
     for rule, rx, fix in RULES:
@@ -417,6 +487,10 @@ def problems(text, tool='', table=None):
     if dv: P.append(f'own-view: found {", ".join(repr(h) for h in dv[:3])}; never dismiss or discount our own view because it is '
                     'not substantiated yet: unconfirmed is not wrong. Act on it in proportion to its evidence and say how much '
                     '(RULES 2, Kilian 2026-12-01)')
+    df = deferrals(text) if not (path and kilian_timing(path)) else []
+    if df: P.append(f'no-defer: found {", ".join(repr(h) for h in df[:3])}; approved work goes ahead now, never scheduled for later '
+                    '(after the close, at the nightly, tonight, tomorrow, a clock time) unless Kilian named that time himself. '
+                    'Start it in this turn and say so (RULES 33, Kilian 2026-12-02 "work goes ahead immediately")')
     ai = ai_suggestions(text)
     if ai: P.append(f'ai-name: found {"; ".join(ai[:3])}; no new AI names by ai_cap.py\'s definition: no AI idea, pick or '
                     'research suggestion (RULES 1). Held and covered names and peer mentions are fine; drop the suggestion')
@@ -449,7 +523,7 @@ def hook():
     try: ev = json.load(sys.stdin)
     except ValueError: return
     if not TOOLS.match(ev.get('tool_name') or ''): return
-    P = problems('\n'.join(strings(ev.get('tool_input') or {})), ev.get('tool_name') or '')
+    P = problems('\n'.join(strings(ev.get('tool_input') or {})), ev.get('tool_name') or '', path=ev.get('transcript_path') or '')
     if not P or allowed(ev.get('transcript_path') or ''): return
     print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
                                              'permissionDecisionReason':
