@@ -80,5 +80,30 @@ p = tr(carded + card_post('16:16:40', 'u2', 'cmsg_CARDbbbbbbbbbbbb') + [
 expect('tap on one card while another is open: no REPLY FIRST (RULES 5: no reply)', g.check('Read', {}, p, T('16:31:30')), False)
 p = tr([wake('16:10:00', 'k7'), call('16:11:00', P)] + card_post('16:12:00', 'u3', 'cmsg_CARDcccccccccccc') + [wake('16:13:00', 'k8')])
 expect('card from an earlier turn, Kilian writes: REPLY FIRST still applies', g.check('Read', {}, p, T('16:14:30')), True)
+
+# SUBAGENTS (2026-12-02, CRDO citation gate): the parent posted, started background checker agents and ended its turn;
+# 3+ min later every checker Read/WebFetch/Write was refused by KEEP TALKING, and a subagent can never post to clear it.
+import subprocess
+def run_hook(inp, path):
+    out = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'thread_guard.py')],
+                         input=json.dumps(dict(inp, transcript_path=path)), capture_output=True, text=True).stdout
+    return json.loads(out)['hookSpecificOutput']['permissionDecisionReason'] if out.strip() else None
+now = dt.datetime.now(dt.timezone.utc)
+iso = lambda d: d.isoformat().replace('+00:00', 'Z')
+gate = [{'type': 'user', 'timestamp': iso(now - dt.timedelta(minutes=10)), 'message': {'role': 'user', 'content':
+         '<wake reason="mention"><message trigger="true" from="human" trust="principal" id="g1">update CRDO</message></wake>'}},
+        {'type': 'assistant', 'timestamp': iso(now - dt.timedelta(minutes=9)), 'message': {'content': [
+         {'type': 'tool_use', 'name': P, 'input': {'text': 'Starting the citation gate'}}]}}]
+p = tr(gate)
+for tool, inp in [('Read', {'file_path': '/mnt/project-files/valuation/runs/2026-12-01/CRDO/gate/brief_shard_2.md'}),
+                  ('WebFetch', {'url': 'https://www.sec.gov/x'}),
+                  ('Write', {'file_path': '/mnt/project-files/valuation/runs/2026-12-01/CRDO/gate/shard_2.json'}),
+                  ('Bash', {'command': 'python3 x.py', 'timeout': 600000})]:
+    expect(f'subagent {tool} 9 min after the parent line: allowed',
+           run_hook({'tool_name': tool, 'tool_input': inp, 'agent_id': 'a1b2', 'agent_type': 'general-purpose'}, p), False)
+expect('subagent found by its transcript path: allowed',
+       g.check('Read', {}, p, sub=g.is_subagent({'transcript_path': '/x/s/subagents/agent-a1.jsonl'})), False)
+expect('parent itself 9 min quiet: still KEEP TALKING', run_hook({'tool_name': 'Read', 'tool_input': {}}, p), True)
+
 print('FAILED', fails) if fails else print('all passed')
 sys.exit(1 if fails else 0)

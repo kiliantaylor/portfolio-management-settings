@@ -10,12 +10,13 @@ message is where the reasoning lives.
 What this hook refuses (the card is never posted; the session gets the list of problems):
   1. no post_message since the last card that went out (the context message must come FIRST, in an earlier step, not
      in the same parallel batch as the card),
-  2. a context part (text before the first option) shorter than CTX_MIN characters,
+  2. no context part (no words before the first option). No length floor: Kilian never set one (2026-12-02: a 120-char
+     floor refused a full context message; "i never asked for that fix it"),
   3. an option of the card with no section of its own in the message. A section starts on its own line with the
      option's label, e.g. "**Keep 0.33**: ...", "1. Keep 0.33 - ...", "### Option A: Keep 0.33", "- Keep 0.33: ...",
-  4. a section whose reasoning (prose without links) is shorter than REASON_MIN characters,
+  4. a section with no reasoning (no words besides links and the label); no length floor,
   5. a section with no source link (http/https URL, or a Markdown link to a project file). Only when no outside source
-     can exist (e.g. a pure workflow choice) may the section say "No source: <why>" with a reason of NOSRC_MIN+ chars,
+     can exist (e.g. a pure workflow choice) may the section say "No source: <why>" with a reason,
   6. on a valuation card (is_valuation(): a STRONG valuation word, or a weaker one like target/weight/exit with no
      PROCESS word, or with a covered ticker or $ price named), a section with no sized number (a % or a price).
      A code/process card (about a hook, check, override, nightly, PR, thread, workflow... and not a valuation card) still
@@ -57,9 +58,7 @@ import datetime as dt, glob, json, os, re, sys
 
 CARD_TOOL = 'mcp__hearthbot__request_decision'
 MSG_TOOLS = ('mcp__hearthbot__post_message', 'mcp__hearthbot__edit_message')
-CTX_MIN = 120      # same floor as judgment_check.py CTX_MIN
-REASON_MIN = 80    # prose per option, links stripped
-NOSRC_MIN = 30     # reason after "No source:"
+WORDS = re.compile(r'[A-Za-z]{2,}')  # presence only: no character floors (Kilian 2026-12-02)
 VALUATION = re.compile(r'research target|price target|\btarget\b|valuation|driver|multiple|forecast|\beps\b|margin|'
                        r'revenue|capex|guid(?:e|ance)|exit|weight|sizing|position|\bRT\b', re.I)
 # Words that mean a valuation call whatever else the card is about. The rest of VALUATION (target, exit, weight, sizing,
@@ -155,8 +154,8 @@ def problems(text, labels, valuation=None, process=False):
     starts.sort()
     first = starts[0][0] if starts else len(text)
     ctx = URL.sub('', text[:first]).strip()
-    if len(ctx) < CTX_MIN:
-        P.append(f'context before the first option is {len(ctx)} chars (need {CTX_MIN}+): say what the item is, how it '
+    if not WORDS.search(ctx):
+        P.append(f'no context before the first option: say what the item is, how it '
                  f'enters the model or the work, what is booked now and on what evidence, and why it is a call')
     if valuation is None:
         valuation = is_valuation(text)
@@ -167,10 +166,10 @@ def problems(text, labels, valuation=None, process=False):
         prose = MDLINK.sub(lambda m: m.group(0).split('](')[0], sec)
         prose = re.sub(r'\s+', ' ', URL.sub('', prose)).strip()
         nos = NOSRC.search(sec)
-        if len(prose) < REASON_MIN:
-            P.append(f'option {i + 1} "{lab}": reasoning is {len(prose)} chars (need {REASON_MIN}+): why for and against it')
+        if not WORDS.search(prose[len(lab):] if prose.lower().startswith(lab.lower()) else prose):
+            P.append(f'option {i + 1} "{lab}": no reasoning: why for and against it')
         if not process and not (URL.search(sec) or MDLINK.search(sec)):  # a code/process card has no outside source
-            if not nos or len(nos.group(1).strip()) < NOSRC_MIN:
+            if not nos or not WORDS.search(nos.group(1)):
                 P.append(f'option {i + 1} "{lab}": no linked source (a URL, or "No source: <why none can exist>")')
         if valuation and not SIZED.search(sec):
             P.append(f'option {i + 1} "{lab}": valuation card but no sized number (its research target (12m) or % effect)')

@@ -16,6 +16,10 @@ it in chat").
    of the action's words (listed in the refusal) and the ticker when the action is for one name; a data write must name the
    file. One line covers the actions it names until the next line. Sessions with no thread (no wake in the transcript,
    e.g. a scheduled nightly) are not checked by part 2.
+   Subagents cannot post, so in a subagent the parent thread's latest line is the one checked (transcript_path is the
+   parent's), and a citation-gate checker's own output (runs/D/SYM/gate/shard_*.json, named by its brief from
+   run_digest.py) needs no line: the parent's line already named the gate (2026-12-02, CRDO checkers were refused their
+   shard write). Part 1 (freeze) applies to subagents with no exception.
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_model_work_check.py
 """
 import json, os, re, sys
@@ -200,7 +204,10 @@ def deny(reason):
                                              'permissionDecisionReason': reason}}))
 
 
-def check(tool, inp, transcript, fz=None):
+GATE_OUT = re.compile(PF + r'valuation/runs/' + DATE + r'/[A-Z][A-Z.\-]{0,9}/gate/shard_[A-Za-z0-9_\-]+\.json$')
+
+
+def check(tool, inp, transcript, fz=None, sub=False):
     if tool.startswith('mcp__hearthbot__'): return None
     fz = frozen() if fz is None else fz
     hit = freeze_hit(tool, inp, fz)
@@ -210,6 +217,7 @@ def check(tool, inp, transcript, fz=None):
                 f'frozen in valuation/data/driver_model_wait.json, so this {what} is refused. No override. Do not touch {s}\'s '
                 f'model, Sheet or target; tell Kilian in chat what you wanted to do and why, and wait for him to say it gets a driver model.')
     acts = actions(tool, inp)
+    if sub: acts = [a for a in acts if not (a[3] and GATE_OUT.search(a[3]))]
     if not acts: return None
     wake, last = thread_state(transcript)
     if not wake: return None
@@ -227,7 +235,8 @@ def check(tool, inp, transcript, fz=None):
 def main():
     try: d = json.load(sys.stdin)
     except ValueError: return
-    r = check(d.get('tool_name') or '', d.get('tool_input') or {}, d.get('transcript_path') or '')
+    sub = bool(d.get('agent_id')) or '/subagents/' in str(d.get('transcript_path') or '')
+    r = check(d.get('tool_name') or '', d.get('tool_input') or {}, d.get('transcript_path') or '', sub=sub)
     if r: deny(r)
 
 

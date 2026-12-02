@@ -66,4 +66,20 @@ for c in ['python3 nightly.py 2026-11-30', 'cd /mnt/project-files/valuation && p
 # freeze still catches the runs through the new matcher
 assert ref(B('cd v && timeout 900 python3 -u nightly.py 2026-11-27 --after-targets TT'), announced_tt).startswith('MODEL FREEZE')
 assert ref(B('/usr/bin/python3 /mnt/project-files/valuation/model_engine.py run 2026-11-27 TT'), announced_tt).startswith('MODEL FREEZE')
+
+# SUBAGENTS (2026-12-02): a citation-gate checker writes its own gate/shard_N.json without a chat line naming it; anything
+# else a subagent changes still needs the parent's line; the freeze binds subagents too.
+import subprocess
+def hook(inp, path):
+    out = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'model_work_check.py')],
+                         input=json.dumps(dict(inp, transcript_path=path)), capture_output=True, text=True).stdout
+    return json.loads(out)['hookSpecificOutput']['permissionDecisionReason'] if out.strip() else None
+gate_line = tr(WAKE, post('Starting the CRDO citation gate: 4 checker agents in parallel'))
+SH = '/mnt/project-files/valuation/runs/2026-12-01/CRDO/gate/shard_2.json'
+assert hook(dict(tool_name='Write', tool_input={'file_path': SH}, agent_id='a1'), gate_line) is None
+assert hook(dict(tool_name='Write', tool_input={'file_path': SH.replace('shard_2', 'shard_text_1')}, agent_id='a1'), gate_line) is None
+assert hook(dict(tool_name='Write', tool_input={'file_path': SH}), gate_line).startswith('SAY IT FIRST')   # parent: still names it
+assert hook(dict(tool_name='Write', tool_input={'file_path': SH.replace('gate/shard_2', 'supervisor')}, agent_id='a1'), gate_line).startswith('SAY IT FIRST')
+assert hook(dict(tool_name='Bash', tool_input={'command': 'git ' + 'push'}, agent_id='a1'), gate_line).startswith('SAY IT FIRST')
+assert hook(dict(tool_name='Write', tool_input={'file_path': SH.replace('CRDO', 'TT')}, agent_id='a1'), gate_line).startswith('MODEL FREEZE')
 print('test_model_work_check ok')
