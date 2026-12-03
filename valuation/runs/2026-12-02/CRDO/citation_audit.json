@@ -1,0 +1,3302 @@
+{
+ "date": "2026-12-02",
+ "symbol": "CRDO",
+ "clean": true,
+ "checked": 411,
+ "ok": 392,
+ "fixed": 19,
+ "failures": [
+  {
+   "item": "revenue growth (annual) FY2027 consensus as of 2026-12-02",
+   "value": "0.8725",
+   "cited": "https://www.zacks.com/stock/quote/CRDO/detailed-earning-estimates",
+   "origin": "supervisor guidance",
+   "result": "wrong",
+   "fix": "Zacks' own growth figure 86.93% booked: guidance_check FY2027 consensus 0.8725 -> 0.8693 (consensus_note added)."
+  },
+  {
+   "item": "claim (src 12, 11, 116)",
+   "value": "What the term is (gate fix 2026-12-02): a reference constant, not a forecast of the top customer's share. 0.33 is the filed end-customer share (FY26 10-K D 33% [src 12], Q1 FY27 10-Q D 33% [src 11]) \u2026",
+   "cited": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026043303/crdo-20260502.htm",
+   "origin": "supervisor driver top_customer_pct derivation",
+   "result": "not_found",
+   "fix": "Claim re-cited to the Q1 FY27 10-Q MD&A end-customer table (Customer D 33%, quarter and year-ago quarter), read by WebFetch at offset 100000; the 10-K is cited only for its concentration note (direct A 49%, B 32%). top_customer_pct source/derivation and judgment_alternatives top_customer_pct why_none rewritten."
+  },
+  {
+   "item": "claim (src 42, 40, 41)",
+   "value": "MaxLinear loss_q = AEC share of copper 0.90 x 1.6T share of AEC revenue 56% [src 42] x MaxLinear's share of 1.6T AECs ramping linearly from Q1 FY28 to the 25% midpoint of its 20-30% target by Q2 FY29\u2026",
+   "cited": "https://www.trendforce.com/presscenter/news/20261102-13291.html",
+   "origin": "supervisor driver copper_share derivation",
+   "result": "wrong",
+   "fix": "56% relabelled: estimate, TrendForce's 1.6T share of 2027 pluggable optical transceiver revenue used as the proxy for AECs (not an AEC figure), confidence low."
+  },
+  {
+   "item": "method: horizon multiples P/E 24.26x, EV/sales 11.35x, FCF yield 2.5379%, growth term x1.0322 (exit_growth.py CRDO 2026-12-01)",
+   "value": "24.26x / 11.35x / 2.5379% / x1.0322",
+   "cited": "supervisor.json model.reconciled_inputs",
+   "origin": "supervisor fair_value",
+   "result": "wrong",
+   "fix": "fair_value.method rewritten on the booked multiples: P/E 23.9689x, EV/sales 11.2195x, FCF yield 2.5684% (2.6196% / 1.0200), growth x1.0200 (exit_growth.py CRDO 2026-12-02); legs and target from the engine (163.19)."
+  },
+  {
+   "item": "FY29 Q3-Q4 (Q1-Q2 CY2029) xAI GPUs wind down 288 -> 216 -> 144 (to zero by Q4 CY2029); fair_value.reason 'winding down in H1 2029 as Musk expects orbital compute to take over'",
+   "value": "216 / 144 k GPUs",
+   "cited": "https://www.tikr.com/blog/musk-ground-data-centers-will-be-peanuts-compared-to-orbital-compute-by-2029",
+   "origin": "supervisor inputs_detail driver:xai_gpus",
+   "result": "unsupported",
+   "fix": "Straight-line wind-down dropped. H1 CY2029 = 153k a quarter, stated estimate: midpoint of holding at 306k (Maguire 'not over the next two years' [src 146]) and zero (Musk: orbital 'far exceeds' terrestrial in 2029 [src 146], orbit to ~100 GW a year [src 152]); both ends and a straight-line variant sized (+0.4% / -0.4% / +0.3%)."
+  },
+  {
+   "item": "CY2028 (Q3 FY28-Q2 FY29) 288k a quarter = Maguire's +8 GW x 'the same 2/3 realisation' as GF Securities' 2027 rack view",
+   "value": "288 k GPUs/qtr",
+   "cited": "https://www.tikr.com/blog/musk-adds-almost-a-gigawatt-to-colossus-2-spacex-needs-10-more-gigawatts-to-hit-its-2027-target-per-nomura",
+   "origin": "supervisor inputs_detail driver:xai_gpus",
+   "result": "unsupported",
+   "fix": "Carried 2/3 ratio dropped for CY2028. CY2028 = 306k a quarter, stated estimate: midpoint of Maguire's +8 GW (432k [src 146, 143]) and GF Securities' 2028 orbital pace (10,000 NVL72 racks = 180k a quarter [src 151, new]) that terrestrial must stay above until Musk's end-2028 crossover [src 146]; bounds sized +8.4% / -8.5%. Value change +0.35% (162.62 -> 163.19)."
+  },
+  {
+   "item": "1.6T share of AEC revenue 56% 'held at 56% for FY28-29' (FY29 = CY2028), feeding the FY29 MaxLinear loss (10.5%/12.6%) and the FY29 contested volume in gm_copper 67.48%",
+   "value": "56% FY29",
+   "cited": "https://www.trendforce.com/presscenter/news/20261102-13291.html",
+   "origin": "supervisor inputs_detail driver:copper_share / gm_copper",
+   "result": "unsupported",
+   "fix": "CY2028 (FY29) 1.6T share of AEC revenue rebuilt: 63% = midpoint of TrendForce's 2027 56% (floor: MaxLinear CFO 'much bigger growth year in 2028' [src 134]) and a 70% upper reading (HSBC 3.2T ~30% of 2028 units [src 66]); MaxLinear loss FY29 11.81% / 14.18%, gm_copper FY29 67.38%; 56% and 70% sized (+0.46% / -0.46%)."
+  },
+  {
+   "item": "gap to midpoint",
+   "value": "ours 0.7932 below, gap -0.0307",
+   "cited": "",
+   "origin": "supervisor guidance_check revenue growth (annual) FY2027",
+   "result": "arithmetic",
+   "fix": "gap_to_mid_pct = 0.7932 / 0.85 - 1 = -0.0668 (growth-rate basis, as the median and record-adjusted guide); the revenue-level -3.07% stated in the consensus_note."
+  },
+  {
+   "item": "horizon_multiples[FCF yield].value",
+   "value": "0.025684",
+   "cited": "",
+   "origin": "supervisor model",
+   "result": "arithmetic",
+   "fix": "FCF-yield alternatives re-derived on x1.0200: trailing 1.73% -> 1.6961%, P/E-consistent 3.8458% -> 3.7704%, re-marked 2.370% -> 2.3235%; booked text 2.5684% / 1.0200; horizon_multiples and inputs_detail prose updated."
+  },
+  {
+   "item": "xai_content a6",
+   "value": "No MaxLinear loss on the xAI line",
+   "cited": "https://stocktwits.com/news-articles/markets/equity/crdo-stock-hits-6-month-low-after-max-linear-targets-credo-dominated-cable-market/cZxyk1CRBxY | https://quartr.com/events/credo-technology-group-holding-ltd-crdo-m-a-announcement_Fktv9vX5",
+   "origin": "supervisor judgment_alternatives",
+   "result": "not_found",
+   "fix": "xai_content a6 re-cited to src 134 (Benzinga MaxLinear transcript, CEO Kishore Seendripu) and src 54."
+  },
+  {
+   "item": "gm_copper (missing-alternative read)",
+   "value": "Blended non-GAAP margin at 65%, the HIGH end of the CFO's 'long-term gross margin model of 63%-65%', optics at booked gm_optical, copper solved: 70.05% / 70.85% / 72.65% / 73.56% (FY28), 73.87% / 73.84% / 74.67% / 75.55% (FY29); patch drivers[id=gm_copper].quarters[8:16] = [0.700525, 0.708531, 0.726485, 0.735619, 0.738714, 0.738399, 0.746725, 0.755489]",
+   "cited": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "origin": "supervisor judgment_alternatives",
+   "result": "missing_alternative",
+   "fix": "gm_copper a8 added: blended 65% (top of CFO's 63-65%), copper solved per quarter with the engine's revenue (70.05%..75.62%); sized +5.10%; carded (card 20). a6/a7 re-solved on the new revenue."
+  },
+  {
+   "item": "optical_tam",
+   "value": "missing build: LightCounting 'bumpy-ride' scenario, CY2028 market -10% to -20% from the CY2027 peak (54.45 -> $43.56-49.01B; e.g. -15% = $46.28B)",
+   "cited": "https://www.lightcounting.com/newsletter/en/november-2026-is-the-optical-transceiver-market-losing-momentum-461 | https://www.simpletechtrend.com/en/post/ocp-2026-lightcounting-cpo-npo-forecast-scenarios-en",
+   "origin": "supervisor judgment_alternatives",
+   "result": "missing_alternative",
+   "fix": "optical_tam a12/a13 added: LightCounting bumpy ride, CY2028 -15% ($46.28B) and -20% ($43.56B), optical line at booked share; sized -11.75% / -12.87%; carded (card 21)."
+  },
+  {
+   "item": "optical_share a8 (Credo 'three digit' ZF ASPs)",
+   "value": "transcript speaker",
+   "cited": "https://www.fool.com/earnings/call-transcripts/2026/06/01/credo-crdo-q4-2026-earnings-transcript/",
+   "origin": "supervisor judgment_alternatives",
+   "result": "mislabelled",
+   "fix": "speakers entry added to src 61 for CEO Bill Brennan's 'we are gonna see 3 digit ASPs'; alt a8 quotes it."
+  },
+  {
+   "item": "[8] opex alt a0 (company plan intensity 17.54% held)",
+   "value": "270.9 x 1.55 = 419.9; 419.9 / 2,394.1 = 17.54%",
+   "cited": "https://www.fool.com/earnings/call-transcripts/2026/09/08/credo-crdo-q1-2027-earnings-call-transcript/ | https://www.sec.gov/Archives/edgar/data/0001807794/000162828026059795/credoq12027ex-991.htm",
+   "origin": "supervisor judgment_alternatives",
+   "result": "not_found",
+   "fix": "opex a1 cites src 13 for FY26 opex 270.9."
+  },
+  {
+   "item": "[8] opex alt a1 (TTM 19.16% held)",
+   "value": "357.1 / 1,863.2 = 19.16%",
+   "cited": "https://www.sec.gov/Archives/edgar/data/0001807794/000162828026059795/credoq12027ex-991.htm | https://www.sec.gov/Archives/edgar/data/1807794/000162828026039474/credoq42026ex-991.htm",
+   "origin": "supervisor judgment_alternatives",
+   "result": "not_found",
+   "fix": "opex a2 cites src 116 for Q2 FY27 102.8 / 540.2 (and src 13, 10)."
+  },
+  {
+   "item": "xai_gpus",
+   "value": "SemiAnalysis ~10 GW by end-2027 = 0.7 of the plan",
+   "cited": "https://newsletter.semianalysis.com/p/spacex-10gw-in-2027-why-its-real",
+   "origin": "supervisor judgment_calls_for_kilian[18] option 'GF's ~2/3 of the plan'",
+   "result": "wrong",
+   "fix": "Card 18 option and context: SemiAnalysis +8 GW on its own 2 GW base = 0.8 of the plan (0.7 was mixed bases); alternative a4 rebuilt at x1.2 (+0.7%)."
+  },
+  {
+   "item": "src 67 TelecomTV 2026-08-18 on Dell'Oro Group's Data Center IT Capex 5-Year July 2026 Forecast: worldwide data center capex to ",
+   "value": "published 2026-07-01 (gate checker (page)), industry_forecast",
+   "cited": "https://www.telecomtv.com/content/digital-platforms-services/ai-buildout-maintains-momentum-as-datacentre-capex-to-surpass-3tn-by-2030-delloro-group-56102/",
+   "origin": "timeliness.py (supervisor sources)",
+   "result": "stale_forecast",
+   "fix": "src 67: timeliness.none_newer (searched 2026-12-02, Dell'Oro newsroom; Aug 18, 2026 is the latest 5-year forecast) + reconciled vs Dell'Oro 2Q-2026 actuals (+92% y/y [src 153, new]) against the shared CY2026 +83%."
+  },
+  {
+   "item": "src 98 LightCounting market report page, December 2025 AOCs, DACs, linear-drive pluggable and co-packaged optics: forecast 2026",
+   "value": "published 2025-12-01 (gate checker (page)), industry_forecast",
+   "cited": "https://www.lightcounting.com/report/december-2025-aocs-dacs-linear-drive-pluggable-and-co-packaged-optics-320",
+   "origin": "timeliness.py (supervisor sources)",
+   "result": "stale_forecast",
+   "fix": "src 98: timeliness.newer_forecast [140] (LightCounting CPO/NPO September 2026, adjacent series) kept with its none_newer search; no value rests on it."
+  },
+  {
+   "item": "src 136 LightCounting newsletter 'We Must Be at the Peak of This Super-cycle' (Ethernet Optics, September 2026): 'We now expect ",
+   "value": "published 2026-09-01 (gate checker (page)), industry_forecast",
+   "cited": "https://www.lightcounting.com/newsletter/en/september-2026-ethernet-optics-372",
+   "origin": "timeliness.py (supervisor sources)",
+   "result": "stale_forecast",
+   "fix": "src 136: timeliness.newer_forecast [135] (LightCounting November 16, 2026 note); src 136 kept only for the upside scenario alternative."
+  }
+ ],
+ "open_failures": [],
+ "verified": [
+  {
+   "item": "revenue (quarterly) Q3 FY2027 consensus as of 2026-12-02",
+   "value": "643.6",
+   "basis": "consensus",
+   "source_url": "https://www.zacks.com/stock/quote/CRDO/detailed-earning-estimates",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "consensus revenue FY2027 as of 2026-12-02 (consensus)",
+   "value": "2500.0",
+   "basis": "consensus",
+   "source_url": "https://www.zacks.com/stock/quote/CRDO/detailed-earning-estimates",
+   "checked": "2026-12-02",
+   "origin": "supervisor consensus"
+  },
+  {
+   "item": "consensus revenue FY2028 as of 2026-12-02 (consensus)",
+   "value": "3790.0",
+   "basis": "consensus",
+   "source_url": "https://www.zacks.com/stock/quote/CRDO/detailed-earning-estimates",
+   "checked": "2026-12-02",
+   "origin": "supervisor consensus"
+  },
+  {
+   "item": "consensus EPS (Zacks) FY2027 as of 2026-12-02 (consensus)",
+   "value": "5.02",
+   "basis": "consensus",
+   "source_url": "https://api.nasdaq.com/api/analyst/CRDO/earnings-forecast",
+   "checked": "2026-12-02",
+   "origin": "supervisor consensus"
+  },
+  {
+   "item": "consensus EPS (Zacks) FY2028 as of 2026-12-02 (consensus)",
+   "value": "8.3",
+   "basis": "consensus",
+   "source_url": "https://api.nasdaq.com/api/analyst/CRDO/earnings-forecast",
+   "checked": "2026-12-02",
+   "origin": "supervisor consensus"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://www.zacks.com/stock/quote/MTSI/detailed-earning-estimates",
+   "checked": "2026-12-02",
+   "origin": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://www.zacks.com/stock/quote/RMBS/detailed-earning-estimates",
+   "checked": "2026-12-02",
+   "origin": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "claim (src 116, 117, 148)",
+   "value": "Split of the Q2 FY27 anchor: copper 483.6 = reported revenue 540.2 [src 116] less the optical line build 56.6 (estimate: Credo files no product-line revenue; ...)",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001807794/000162828026076473/credoq22027ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver copper_share derivation"
+  },
+  {
+   "item": "revenue (quarterly) Q2 FY25: first guide / reported actual",
+   "value": "65-68 / 72.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828024039309/credoq12025ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "revenue (quarterly) Q3 FY25: first guide / reported actual",
+   "value": "115-125 / 135.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828024049564/credoq22025ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "revenue (quarterly) Q4 FY25: first guide / reported actual",
+   "value": "155-165 / 170.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828025009813/credoq32025ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "revenue (quarterly) Q1 FY26: first guide / reported actual",
+   "value": "185-195 / 223.1",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828025028827/credoq42025ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "revenue (quarterly) Q2 FY26: first guide / reported actual",
+   "value": "230-240 / 268.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000180779425000018/credoq12026ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "revenue (quarterly) Q4 FY26: first guide / reported actual",
+   "value": "425-435 / 437.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026013205/credoq32026ex-9911.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "claim (src 149)",
+   "value": "592.8 is 8.8% below the $645-655M midpoint, below the low end, below the $643.6M consensus [src 149] and the record-adjusted figure.",
+   "basis": "claim",
+   "source_url": "https://www.zacks.com/stock/quote/CRDO/detailed-earning-estimates",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check revenue (quarterly) Q3 FY2027 why"
+  },
+  {
+   "item": "claim (src 22, 117, 12, 17, 16, 14, 13, 11)",
+   "value": "Actual quarters: FY26 ... less optical 10 / 12 / 17 / 21 (estimate, confidence low: the FY26 optical base of ~$60M read from CEO Bill Brennan's 'more than $600 million of optical revenue in fiscal 27' [src 22] ...)",
+   "basis": "claim",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/09/08/credo-crdo-q1-2027-earnings-call-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver copper_share derivation"
+  },
+  {
+   "item": "why revenue FY2028 differs from consensus",
+   "value": "Two booked builds the Street does not carry ... GF Securities' Jeff Pu's ~20,000 of the 30,000 VR200 racks Nomura says SpaceX's +10 GW needs [src 143] ...",
+   "basis": "claim",
+   "source_url": "https://www.tikr.com/blog/musk-adds-almost-a-gigawatt-to-colossus-2-spacex-needs-10-more-gigawatts-to-hit-its-2027-target-per-nomura",
+   "checked": "2026-12-02",
+   "origin": "supervisor consensus"
+  },
+  {
+   "item": "claim (src 143)",
+   "value": "GF Securities' Jeff Pu's ~20,000 of the 30,000 VR200 racks Nomura says the +10 GW needs [src 143] = 2/3 of the plan, applied to the plan's GPU count each quarter.",
+   "basis": "claim",
+   "source_url": "https://www.tikr.com/blog/musk-adds-almost-a-gigawatt-to-colossus-2-spacex-needs-10-more-gigawatts-to-hit-its-2027-target-per-nomura",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver xai_gpus derivation"
+  },
+  {
+   "item": "why eps FY2027 differs from consensus (the source must support this explanation)",
+   "value": "Revenue path: Q3-Q4 FY27 non-xAI copper follows the shared Big-4 capex path (src 120) and the xAI line books GF Securities' ~2/3 of Musk's GPU plan for Q1-Q2 CY2027 (src 143), so FY27 revenue is $2,3\u2026",
+   "basis": "claim",
+   "source_url": "/mnt/project-files/valuation/runs/2026-11-27/NVDA/supervisor.json",
+   "checked": "2026-12-02",
+   "origin": "supervisor consensus"
+  },
+  {
+   "item": "claim (src 120, 67)",
+   "value": "Shared path quarters (NVDA 2026-11-27 round [src 120]): Q4 CY2026 221.88, CY2027 233.48 / 245.69 / 258.53 / 272.05, CY2028 292.24 / 313.91 / 337.20 / 362.22 ($B); Q1-Q2 CY2029 (beyond the path): sqrt\u2026",
+   "basis": "claim",
+   "source_url": "/mnt/project-files/valuation/runs/2026-11-27/NVDA/supervisor.json",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver copper_share derivation"
+  },
+  {
+   "item": "why eps FY2028 differs from consensus (the source must support this explanation)",
+   "value": "Booked items the Street does not appear to carry, at engine (company non-GAAP) basis: the xAI line (update 2026-12-02): xAI copper as GPUs x AEC dollars per GPU at GF Securities' ~2/3 of the plan's r\u2026",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026043303/crdo-20260502.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor consensus"
+  },
+  {
+   "item": "claim (src 141, 143)",
+   "value": "Where it falls short: the xAI line books 400k GPUs for Q1 CY2027, GF Securities' ~2/3 of the 600k a quarter Musk states (Elon Musk, CEO, SpaceX Q3 2026 call [src 141]; GF via TIKR [src 143]); at the \u2026",
+   "basis": "claim",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/20/spacex-spcx-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check revenue (quarterly) Q3 FY2027 why"
+  },
+  {
+   "item": "claim (src 141, 144, 146)",
+   "value": "Actual slot Q2 FY27 = 600 (Q4 CY2026 at Musk's 200k a month [src 141]; GW cross-check: 1.7 GW at 9/30 to 2.5-3 GW at 12/31 is +0.8-1.3 GW, 370k-600k GPUs at ~2.15 kW of IT per GPU [src 144]; Musk's ~\u2026",
+   "basis": "claim",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/20/spacex-spcx-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver xai_gpus derivation"
+  },
+  {
+   "item": "claim (src 141)",
+   "value": "The plan: 200k GPUs a month through 2027 (Musk [src 141]) = 600k a quarter, CY2027 2.4M = Nomura's 30,000 racks x 72 Rubin packages (2.16M) + ~240k GB300 finishing in Q1 CY2027 (Musk: 'next year bein\u2026",
+   "basis": "claim",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/20/spacex-spcx-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver xai_gpus derivation"
+  },
+  {
+   "item": "claim (src 117, 146, 70)",
+   "value": "Against the build: 9 of 9 first guides beaten (the last three by +1.6% to +1.9%), customers send '12-month forecasts' (CEO [src 117]), SpaceX's $40B of debt is 'primarily callable debt for GPU purcha\u2026",
+   "basis": "claim",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check revenue (quarterly) Q3 FY2027 why"
+  },
+  {
+   "item": "claim (src 117, 149)",
+   "value": "Built from the drivers, the guide is a cross-check: +79.3% is below the '>85%' floor the CFO restated on the Q2 call [src 117] and 4.2% below the Zacks $2.50B consensus (fetched 2026-12-02, not yet r\u2026",
+   "basis": "claim",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check revenue growth (annual) FY2027 why"
+  },
+  {
+   "item": "claim (src 117, 148)",
+   "value": "Copper's +54.4% (AEC ~+60% on the 0.90 AEC share of copper) sits at the top of the CEO's 'AEC ... somewhere in the 50 to 60% range' [src 117, 148]; the rest of the shortfall is optical ($425.5M vs 'm\u2026",
+   "basis": "claim",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check revenue growth (annual) FY2027 why"
+  },
+  {
+   "item": "claim (src 117)",
+   "value": "Below the ~50% point guide: 48.0% with interest income, because Q3-Q4 opex is built at 19.4-19.6% of revenue against a Q3 plan of ~16% and optics carry the booked Coherent-anchor margin (Kilian card \u2026",
+   "basis": "claim",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check non-GAAP net margin (FY2027 guide only; no past net-margin guide exists) FY2027 why"
+  },
+  {
+   "item": "claim (src 117)",
+   "value": "The Q2 FY27 call gives no optical dollars (CFO Dan Fleming: 'We aren't disclosing the amount of optical in our revenue mix right now' [src 117]).",
+   "basis": "claim",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check optical revenue (annual) FY2027 why"
+  },
+  {
+   "item": "claim (src 117, 148, 116)",
+   "value": "Cross-checks only (not inputs): FY27 copper +54.4% on the FY26 base 1,275.1, i.e. AECs ~+60% on the 0.90 AEC share, the top of CEO Bill Brennan's 'somewhere in the 50 to 60% range' for AEC growth thi\u2026",
+   "basis": "claim",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver copper_share derivation"
+  },
+  {
+   "item": "claim (src 117)",
+   "value": "The forward concentration itself is evidenced, not held: xAI was ~50% of Q2 FY27 revenue (CEO [src 117]) and the CFO expects 'three to five customers' above 10% [src 117]; it enters the value through\u2026",
+   "basis": "claim",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver top_customer_pct derivation"
+  },
+  {
+   "item": "claim (src 117)",
+   "value": "UPDATE 2026-12-02 (xAI line, Kilian's card 13:40Z): the top customer is xAI (~50% of Q2 FY27 revenue, CEO Bill Brennan [src 117]) and now has its own line, xai_gpus x xai_content (Q2 FY27 270.1).",
+   "basis": "claim",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver top_customer_pct derivation"
+  },
+  {
+   "item": "claim (src 70, 143)",
+   "value": "The gap is the H2: Q3 at 592.8 against a $645-655M guide and Q4 at 782.1 against the CFO's September '30% into Q4' (~845 on the guide midpoint) [src 70]; the xAI line books GF Securities' ~2/3 of Mus\u2026",
+   "basis": "claim",
+   "source_url": "https://www.investing.com/news/transcripts/credo-at-goldman-sachs-conference-optical-ramp-drives-bigger-vision-93CH-4896721",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check revenue growth (annual) FY2027 why"
+  },
+  {
+   "item": "claim (src 70)",
+   "value": "Alternatives (judgment_alternatives copper_share, rebuilt on the non-xAI line): no lead, the hold Kilian set on 10-27, H2 FY27 at the record-adjusted Q3 guide with the CFO's +30% Q4 step [src 70], Ma\u2026",
+   "basis": "claim",
+   "source_url": "https://www.investing.com/news/transcripts/credo-at-goldman-sachs-conference-optical-ramp-drives-bigger-vision-93CH-4896721",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver copper_share derivation"
+  },
+  {
+   "item": "claim (src 32)",
+   "value": "LightCounting's 2027 forecast is a published, dated figure for that year [src 32]; the ratio method fills a year with no published figure (2028), the role you gave it on 2026-10-27.",
+   "basis": "claim",
+   "source_url": "https://www.lightwaveonline.com/home/news/55410716/ethernet-optical-transceiver-set-to-grow-120-in-2026",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment call: Optical market CY2027: keep LightCounting's +76% ($63.9B) or tie CY2027 to Big-4 capex by\u2026 why"
+  },
+  {
+   "item": "claim (src 32, 33)",
+   "value": "Recommend keeping, for these reasons: (1) src 32 (2026-10-08) is LightCounting's newest dated forecast and the only one giving a 2027 rate; it says the first nine months of 2026 'derailed' the modera\u2026",
+   "basis": "claim",
+   "source_url": "https://www.lightwaveonline.com/home/news/55410716/ethernet-optical-transceiver-set-to-grow-120-in-2026",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment call: Optics market CY2027-28: keep LightCounting's +76% and the ratio step, or LightCounting's\u2026 why"
+  },
+  {
+   "item": "claim (src 32, 31)",
+   "value": "Against keeping: +76% belongs to LightCounting's broader Ethernet-transceiver series, not the AI-cluster series (src 32, src 31), and both reports expect growth to slow after 2026, with a correction \u2026",
+   "basis": "claim",
+   "source_url": "https://www.lightwaveonline.com/home/news/55410716/ethernet-optical-transceiver-set-to-grow-120-in-2026",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment call: Optics market CY2027-28: keep LightCounting's +76% and the ratio step, or LightCounting's\u2026 why"
+  },
+  {
+   "item": "claim (src 145, 43)",
+   "value": "P1.6T = 2 x P800 in the same quarter (TrendForce: 'more than twice the price of their 800G counterparts' in 2027 [src 145], read at its floor; AECs priced against same-speed optics [src 43]): $931 in\u2026",
+   "basis": "claim",
+   "source_url": "https://www.trendforce.com/presscenter/news/20261102-13291.html",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver xai_content derivation"
+  },
+  {
+   "item": "claim (src 147)",
+   "value": "Booked CY2027 = 2/3: Q1 400 (160 GB300 + 240 Rubin), Q2-Q4 400 Rubin each (1.44M Rubin = GF's 20,000 racks x 72); cross-check: SemiAnalysis's ~10 GW by end-2027 [src 147] is +7 GW, 0.7 of the plan's \u2026",
+   "basis": "claim",
+   "source_url": "https://newsletter.semianalysis.com/p/spacex-10gw-in-2027-why-its-real",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver xai_gpus derivation"
+  },
+  {
+   "item": "claim (src 146, 141)",
+   "value": "CY2028 (Credo Q3 FY28-Q2 FY29): Maguire's model has terrestrial capacity at 21 GW by end-2028 [src 146], +8 GW on the plan's 13 GW, i.e. 0.8 of 2027's +10 GW at the same GW per Rubin package (Nomura:\u2026",
+   "basis": "claim",
+   "source_url": "https://www.tikr.com/blog/musk-ground-data-centers-will-be-peanuts-compared-to-orbital-compute-by-2029",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver xai_gpus derivation"
+  },
+  {
+   "item": "claim (src 146)",
+   "value": "Q1-Q2 CY2029 (Credo Q3-Q4 FY29): Musk expects orbital compute added each month to pass terrestrial around the end of 2028 and 'far exceed' it in 2029 [src 146]; terrestrial adds read as winding down \u2026",
+   "basis": "claim",
+   "source_url": "https://www.tikr.com/blog/musk-ground-data-centers-will-be-peanuts-compared-to-orbital-compute-by-2029",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver xai_gpus derivation"
+  },
+  {
+   "item": "claim (src 43)",
+   "value": "xai_content_q = 0.9003 AECs per GPU x [GB300 share x P800_q + Rubin share x P1.6T_q x (1 - MaxLinear share_q)]. 0.9003 = 270.09 / (600k x $500), the Q2 FY27 calibration (one AEC per GPU at the first \u2026",
+   "basis": "claim",
+   "source_url": "https://semifundamental.substack.com/p/active-electrical-cable-aec-fundamentals",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver xai_content derivation"
+  },
+  {
+   "item": "claim (src 43, 75)",
+   "value": "P800 = $500 in Q4 CY2026 (2-meter 800G AEC 'around $500 even for ... xAI' [src 43]), eroding 25% a year (x0.9306 a quarter, the middle of independent analyst High Water's 20-30% per speed class estim\u2026",
+   "basis": "claim",
+   "source_url": "https://semifundamental.substack.com/p/active-electrical-cable-aec-fundamentals",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver xai_content derivation"
+  },
+  {
+   "item": "claim (src 43, 40, 42, 11)",
+   "value": "Marvell's retimers sell 15-20% below Credo's to third parties per Semi Fundamental's secondhand channel feedback ('we heard' [src 43]), MaxLinear sells silicon to cable makers for one or two large US\u2026",
+   "basis": "claim",
+   "source_url": "https://semifundamental.substack.com/p/active-electrical-cable-aec-fundamentals",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver gm_copper derivation"
+  },
+  {
+   "item": "claim (src 40, 41, 134)",
+   "value": "MaxLinear share of 1.6T AECs (the copper_share ramp: linear from Q1 FY28 to 25%, the middle of its 20-30% target, by Q2 FY29 [src 40, 41, 134]): FY28 4.17% / 8.33% / 12.5% / 16.67%, FY29 20.83% / 25%...",
+   "basis": "claim",
+   "source_url": "https://stocktwits.com/news-articles/markets/equity/crdo-stock-hits-6-month-low-after-max-linear-targets-credo-dominated-cable-market/cZxyk1CRBxY",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver xai_content derivation"
+  },
+  {
+   "item": "claim (src 148)",
+   "value": "Split of the Q2 FY27 anchor: xAI copper 270.1 = 50% of revenue 540.2, i.e. all of xAI's ~$270M booked as copper, because the CEO says xAI made 'a wholesale change from optics to AECs' [src 148]; the ...",
+   "basis": "claim",
+   "source_url": "https://equibles.com/stocks/crdo/calls/2027-q2",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver xai_content derivation"
+  },
+  {
+   "item": "claim (src 67, 23)",
+   "value": "Q1-Q2 CY2029 ACIE (beyond the NVDA set): worldwide data-center capex >$3T in 2030 with the Top 4 about half [src 67], ~$1,500B for everyone else, against ~$1,075B of non-Big-4 2028 capex in the proje...",
+   "basis": "claim",
+   "source_url": "https://www.telecomtv.com/content/digital-platforms-services/ai-buildout-maintains-momentum-as-datacentre-capex-to-surpass-3tn-by-2030-delloro-group-56102/",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver hs_self_funded derivation"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date (timeliness)",
+   "basis": "claim",
+   "source_url": "https://alcapitaladvisory.com/research/equities/crdo.html",
+   "checked": "2026-12-02",
+   "origin": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date (timeliness)",
+   "basis": "claim",
+   "source_url": "https://finance.biggo.com/news/64d9d1d0-6628-4735-a77a-05fb5c3ce9ee",
+   "checked": "2026-12-02",
+   "origin": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date (timeliness)",
+   "basis": "claim",
+   "source_url": "https://rss.globenewswire.com/news-release/2022/03/07/2398300/0/en/650-Group-Launches-AEC-Report-Focused-on-Active-Electrical-Cables-and-Semiconductors.html",
+   "checked": "2026-12-02",
+   "origin": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date (timeliness)",
+   "basis": "claim",
+   "source_url": "https://shareholdersunite.substack.com/p/credo-making-the-transition-from",
+   "checked": "2026-12-02",
+   "origin": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date (timeliness)",
+   "basis": "claim",
+   "source_url": "https://stockanalysis.com/stocks/alab/forecast/",
+   "checked": "2026-12-02",
+   "origin": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date (timeliness)",
+   "basis": "claim",
+   "source_url": "https://stockanalysis.com/stocks/avgo/forecast/",
+   "checked": "2026-12-02",
+   "origin": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date (timeliness)",
+   "basis": "claim",
+   "source_url": "https://stockanalysis.com/stocks/cien/forecast/",
+   "checked": "2026-12-02",
+   "origin": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://stockanalysis.com/stocks/mrvl/forecast/",
+   "checked": "2026-12-02",
+   "origin": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://tickflow.io/stock/LITE/forecast",
+   "checked": "2026-12-02",
+   "origin": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://www.fool.com/investing/2026/09/06/hyperscalers-driving-ai-capex-cash-flow/",
+   "checked": "2026-12-02",
+   "origin": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://www.lightcounting.com/newsletter/en/november-2026-is-the-optical-transceiver-market-losing-momentum-461",
+   "checked": "2026-12-02",
+   "origin": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://www.lightcounting.com/newsletter/en/september-2026-ethernet-optics-372",
+   "checked": "2026-12-02",
+   "origin": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://www.lightcounting.com/report/december-2025-aocs-dacs-linear-drive-pluggable-and-co-packaged-optics-320",
+   "checked": "2026-12-02",
+   "origin": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://www.pymnts.com/big-tech/2026/goldman-sachs-projects-big-tech-ai-infrastructure-spending-to-hit-1-2-trillion-in-2027/",
+   "checked": "2026-12-02",
+   "origin": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://www.simpletechtrend.com/en/post/ocp-2026-lightcounting-cpo-npo-forecast-scenarios-en",
+   "checked": "2026-12-02",
+   "origin": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://www.tokenpost.com/news/technology/23990",
+   "checked": "2026-12-02",
+   "origin": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "reason: Q2 FY27 revenue 540.2; non-GAAP GP basis for copper split",
+   "value": "540.2",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001807794/000162828026076473/credoq22027ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor fair_value"
+  },
+  {
+   "item": "reason/sizing: xAI ~50% of Q2 FY27 revenue",
+   "value": "~50%",
+   "basis": "reported (management statement)",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor fair_value"
+  },
+  {
+   "item": "reason: xAI 'wholesale change from optics to AECs'",
+   "value": "quote",
+   "basis": "reported (management statement)",
+   "source_url": "https://equibles.com/stocks/crdo/calls/2027-q2",
+   "checked": "2026-12-02",
+   "origin": "supervisor fair_value"
+  },
+  {
+   "item": "reason: ~1M cables shipped (Q2 calibration cross-check ~540k xAI cables)",
+   "value": "~1M",
+   "basis": "reported (management statement)",
+   "source_url": "https://equibles.com/stocks/crdo/calls/2027-q2",
+   "checked": "2026-12-02",
+   "origin": "supervisor fair_value"
+  },
+  {
+   "item": "reason/xai_gpus: Musk 200,000 GPUs a month, next year primarily Rubin",
+   "value": "200k/month",
+   "basis": "management statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/20/spacex-spcx-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor fair_value"
+  },
+  {
+   "item": "xai_gpus: CFO 1.7 GW at 9/30, ~2.2 GW end-October, 2.5-3 GW year-end; Q4 capex $35-40B",
+   "value": "1.7 / 2.2 / 2.5-3 GW",
+   "basis": "management statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/20/spacex-spcx-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor fair_value"
+  },
+  {
+   "item": "reason/xai_gpus/thesis_triggers: Nomura ~30,000 VR200 racks for +10 GW; GF Securities' Jeff Pu ~20,000 of 30,000",
+   "value": "30,000 / 20,000 racks",
+   "basis": "analyst estimate (labelled)",
+   "source_url": "https://www.tikr.com/blog/musk-adds-almost-a-gigawatt-to-colossus-2-spacex-needs-10-more-gigawatts-to-hit-its-2027-target-per-nomura",
+   "checked": "2026-12-02",
+   "origin": "supervisor fair_value"
+  },
+  {
+   "item": "reason/xai_gpus: Maguire model 21 GW terrestrial by end-2028; Musk orbital passes terrestrial ~end-2028; ~1.2M Blackwells at Colossus 2 by year-end; $40B debt for GPUs arriving Q1-Q2",
+   "value": "21 GW; 1.2M",
+   "basis": "outside model / CEO posts (labelled)",
+   "source_url": "https://www.tikr.com/blog/musk-ground-data-centers-will-be-peanuts-compared-to-orbital-compute-by-2029",
+   "checked": "2026-12-02",
+   "origin": "supervisor fair_value"
+  },
+  {
+   "item": "cross-check: SemiAnalysis ~10 GW by year-end 2027",
+   "value": "~10 GW",
+   "basis": "outside forecast",
+   "source_url": "https://newsletter.semianalysis.com/p/spacex-10gw-in-2027-why-its-real",
+   "checked": "2026-12-02",
+   "origin": "supervisor inputs_detail driver:xai_gpus"
+  },
+  {
+   "item": "cross-check: independent estimate 440,000 GPUs on 946 MW IT (~2.15 kW/GPU)",
+   "value": "440k / 946 MW",
+   "basis": "outside estimate",
+   "source_url": "https://www.tokenpost.com/news/technology/23990",
+   "checked": "2026-12-02",
+   "origin": "supervisor inputs_detail driver:xai_gpus"
+  },
+  {
+   "item": "2-meter 800G AEC ~$500 for AWS and xAI; GB300 800G scale-out per GPU; Vera Rubin 1.6T per GPU; value-based pricing vs optics",
+   "value": "$500",
+   "basis": "outside estimate",
+   "source_url": "https://semifundamental.substack.com/p/active-electrical-cable-aec-fundamentals",
+   "checked": "2026-12-02",
+   "origin": "supervisor inputs_detail driver:xai_content / key_drivers"
+  },
+  {
+   "item": "1.6T 'more than twice the price' of 800G in 2027; 1.6T ~56% of 2027 pluggable revenue",
+   "value": "2x; 56%",
+   "basis": "industry forecast",
+   "source_url": "https://www.trendforce.com/presscenter/news/20261102-13291.html",
+   "checked": "2026-12-02",
+   "origin": "supervisor inputs_detail driver:xai_content"
+  },
+  {
+   "item": "MaxLinear targets 20-30% of 1.6T AEC; one or two large U.S. data centers",
+   "value": "20-30%",
+   "basis": "management statement (relay)",
+   "source_url": "https://stocktwits.com/news-articles/markets/equity/crdo-stock-hits-6-month-low-after-max-linear-targets-credo-dominated-cable-market/cZxyk1CRBxY",
+   "checked": "2026-12-02",
+   "origin": "supervisor inputs_detail driver:copper_share / xai_content"
+  },
+  {
+   "item": "CY2029 Big-4 ~$1,500B: Dell'Oro >$3T by 2030, Top 4 about half",
+   "value": "$1,500B",
+   "basis": "industry forecast",
+   "source_url": "https://www.telecomtv.com/content/digital-platforms-services/ai-buildout-maintains-momentum-as-datacentre-capex-to-surpass-3tn-by-2030-delloro-group-56102/",
+   "checked": "2026-12-02",
+   "origin": "supervisor inputs_detail driver:copper_share"
+  },
+  {
+   "item": "CY2026 +120%, CY2027 +50% (LightCounting base case)",
+   "value": "36.3 / 54.45",
+   "basis": "industry forecast",
+   "source_url": "https://www.lightcounting.com/newsletter/en/november-2026-is-the-optical-transceiver-market-losing-momentum-461",
+   "checked": "2026-12-02",
+   "origin": "supervisor inputs_detail driver:optical_tam / key_drivers"
+  },
+  {
+   "item": "Zacks consensus revenue FY27 $2.50B, FY28 $3.79B",
+   "value": "2.50B / 3.79B",
+   "basis": "consensus",
+   "source_url": "https://www.zacks.com/stock/quote/CRDO/detailed-earning-estimates",
+   "checked": "2026-12-02",
+   "origin": "supervisor fair_value / inputs_detail consensus"
+  },
+  {
+   "item": "Big-4 capex shared path CY2025 410.0, CY2026 750.70, CY2027 1,009.75, CY2028 1,305.57; quarters Q4 CY2026 221.88 ... Q4 CY2028 362.22; ACIE Q4 CY2026 52,602.8, CY2028 361.5B",
+   "value": "path",
+   "basis": "project shared input",
+   "source_url": "/mnt/project-files/valuation/runs/2026-11-27/NVDA/supervisor.json",
+   "checked": "2026-12-02",
+   "origin": "supervisor key_drivers / thesis_triggers / driver:copper_tam"
+  },
+  {
+   "item": "all 12 key_driver paths vs booked drivers (copper_tam, copper_share, xai_gpus, xai_content, gm_copper, optical_tam, optical_share, gm_optical, opex, top_customer_pct, dc_mor, hs_self_funded)",
+   "value": "see key_drivers",
+   "basis": "booked",
+   "source_url": "supervisor.json model.reconciled_inputs",
+   "checked": "2026-12-02",
+   "origin": "supervisor key_drivers"
+  },
+  {
+   "item": "booked MaxLinear 1.6T share 8.3% Q2 FY28, 12.5% Q3 FY28; FY27 optical line build ~$426M; booked hs 0.35; CY2027 Big-4 $1,009.75B",
+   "value": "as stated",
+   "basis": "booked",
+   "source_url": "supervisor.json model.reconciled_inputs",
+   "checked": "2026-12-02",
+   "origin": "supervisor thesis_triggers"
+  },
+  {
+   "item": "optics 'more than 10 times this year'; ZF 'second billion-dollar scale franchise', 'fourth quarter of 2027'",
+   "value": "quotes",
+   "basis": "management statement",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor thesis_triggers"
+  },
+  {
+   "item": "CEO AEC growth 'somewhere in the 50 to 60% range'; CFO 'We aren't disclosing the amount of optical'",
+   "value": "quotes",
+   "basis": "management statement",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor inputs_detail driver:copper_share"
+  },
+  {
+   "item": "Q3 FY27 diluted ~200M; Q3 opex $100-105M; Q3 revenue $645-655M; GM 65-67%; Q2 non-GAAP diluted 199.3M (190.6M yr ago), GAAP 195.3M (187.7M)",
+   "value": "as stated",
+   "basis": "guidance / reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001807794/000162828026076473/credoq22027ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor inputs_detail shares.diluted_now / driver:opex / guidance"
+  },
+  {
+   "item": "Q2 inventory $397.2M (+84.2); receivables 385.9; cash 548.9 + 323.7 = 872.6; no borrowings; other income 21.83 less 14.42 unrealized gain",
+   "value": "as stated",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001807794/000162828026076473/credoq22027ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor inputs_detail years.nwc_pct_incr_rev / balance.net_debt"
+  },
+  {
+   "item": "CFO: ZF optics 'start at a lower gross margin and improve with scale'; 'long-term gross margin model of 63%-65%'",
+   "value": "quotes",
+   "basis": "management statement",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor inputs_detail driver:gm_copper / gm_optical"
+  },
+  {
+   "item": "back_solved check: FY27 revenue 2,394 vs guide >85% (>= 2,470); Q3 FY27 revenue 592.8 vs 645-655; FY27 opex 466.6 vs +55% (419.9); Q3 opex 115.0 vs 100-105; Q3 blended GM 66.10% vs 65-67%",
+   "value": "see item",
+   "basis": "estimate",
+   "source_url": "supervisor.json model.reconciled_inputs",
+   "checked": "2026-12-02",
+   "origin": "supervisor inputs_detail guidance cross-check"
+  },
+  {
+   "item": "reason: target bridge 204.61 -> 204.76 (+0.07%) -> 206.09 (+0.65%) -> 164.55 (-20.2%) -> 162.62 (-1.2%), total -20.5%; alternatives 125.02 (-23.1%), 181.49 (+11.6%)",
+   "value": "as stated",
+   "basis": "engine",
+   "source_url": "supervisor.json model.reconciled_inputs",
+   "checked": "2026-12-02",
+   "origin": "supervisor fair_value"
+  },
+  {
+   "item": "~4% cap; xAI ~50% (CEO)",
+   "value": "as stated",
+   "basis": "judgment",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor sizing"
+  },
+  {
+   "item": "'more than $600 million of optical revenue in fiscal 27'; 60M->175M pluggable units (+30.7%/yr, CEO quoting market forecasters)",
+   "value": "",
+   "basis": "transcript figure",
+   "source_url": "src 22 (supervisor.json sources speakers entry)",
+   "checked": "2026-12-02",
+   "origin": "supervisor inputs_detail (speaker check)"
+  },
+  {
+   "item": "'hundreds of thousands of units per month' / 'double and then even triple'; CFO '20% into Q3, 30% into Q4'",
+   "value": "",
+   "basis": "transcript figure",
+   "source_url": "src 70 (supervisor.json sources speakers entry)",
+   "checked": "2026-12-02",
+   "origin": "supervisor inputs_detail (speaker check)"
+  },
+  {
+   "item": "MaxLinear Rushmore revenue from 2027; '1.6 starts in 2027 ... much bigger growth year in 2028'",
+   "value": "",
+   "basis": "transcript figure",
+   "source_url": "src 134 (supervisor.json sources speakers entry)",
+   "checked": "2026-12-02",
+   "origin": "supervisor inputs_detail (speaker check)"
+  },
+  {
+   "item": "Tower SiPh ~$240M Q3 2026, >$1.1B Q4 run rate, 3x start capacity by Q3 2027",
+   "value": "",
+   "basis": "transcript figure",
+   "source_url": "src 62 (supervisor.json sources speakers entry)",
+   "checked": "2026-12-02",
+   "origin": "supervisor inputs_detail (speaker check)"
+  },
+  {
+   "item": "Tower SiPh annualized Q2 2026 run rate above $680M",
+   "value": "",
+   "basis": "transcript figure",
+   "source_url": "src 68 (supervisor.json sources speakers entry)",
+   "checked": "2026-12-02",
+   "origin": "supervisor inputs_detail (speaker check)"
+  },
+  {
+   "item": "'mid-60s%' gross margin model",
+   "value": "",
+   "basis": "transcript figure",
+   "source_url": "src 126 (supervisor.json sources speakers entry)",
+   "checked": "2026-12-02",
+   "origin": "supervisor inputs_detail (speaker check)"
+  },
+  {
+   "item": "20-30% annual price erosion per speed class; AAOI 28.7% Q3 2026 non-GAAP GM relayed",
+   "value": "",
+   "basis": "transcript figure",
+   "source_url": "src 75 (supervisor.json sources speakers entry)",
+   "checked": "2026-12-02",
+   "origin": "supervisor inputs_detail (speaker check)"
+  },
+  {
+   "item": "guidance arithmetic",
+   "value": "9/0/0, median 0.0827, adjusted 703.8, ours 592.8 below -0.0879",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check revenue (quarterly) Q3 FY2027"
+  },
+  {
+   "item": "guidance arithmetic",
+   "value": "6/3/0, median 0.04, adjusted 0.6864, ours 0.661 inside 0.0015",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check non-GAAP gross margin Q3 FY2027"
+  },
+  {
+   "item": "guidance arithmetic",
+   "value": "3/6/0, median 0.0186, adjusted 104.41, ours 115.0 above 0.122",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check non-GAAP operating expenses Q3 FY2027"
+  },
+  {
+   "item": "guidance arithmetic",
+   "value": "0/0/0, ours 0.48 below -0.04",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check non-GAAP net margin FY2027"
+  },
+  {
+   "item": "guidance arithmetic",
+   "value": "1/0/0, median 0.0284, adjusted 617.0, ours 425.5 below -0.2908",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check optical revenue (annual) FY2027"
+  },
+  {
+   "item": "years.nwc_pct_incr_rev anchor 0.21",
+   "value": "0.21",
+   "basis": "estimate",
+   "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001807794.json",
+   "checked": "2026-12-02",
+   "origin": "supervisor model normalizing (nwc_pct_incr_rev) anchor"
+  },
+  {
+   "item": "years.nwc_pct_incr_rev",
+   "value": "0.25",
+   "basis": "estimate (medium)",
+   "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001807794.json",
+   "checked": "2026-12-02",
+   "origin": "supervisor model"
+  },
+  {
+   "item": "horizon_multiples[P/E].value",
+   "value": "23.9689",
+   "basis": "estimate (medium)",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor model"
+  },
+  {
+   "item": "horizon_multiples[EV/sales].value",
+   "value": "11.2195",
+   "basis": "estimate (low)",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor model"
+  },
+  {
+   "item": "scenarios",
+   "value": "0.25/0.5/0.25",
+   "basis": "estimate (medium)",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor model"
+  },
+  {
+   "item": "driver:copper_share",
+   "value": "0.518333 -> 0.248337/0.170749/0.152125",
+   "basis": "estimate (low)",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor model"
+  },
+  {
+   "item": "driver:xai_gpus",
+   "value": "0 -> 1,400/1,376/936",
+   "basis": "estimate (low)",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor model"
+  },
+  {
+   "item": "driver:xai_content",
+   "value": "0 -> 607.20/599.15/381.60",
+   "basis": "estimate (low)",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor model"
+  },
+  {
+   "item": "driver:gm_copper",
+   "value": "0.683025 -> 0.682309/0.674794/0.674794",
+   "basis": "estimate (low)",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor model"
+  },
+  {
+   "item": "driver:opex",
+   "value": "270.9 -> 466.6/670.9/704.4",
+   "basis": "estimate (low)",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor model"
+  },
+  {
+   "item": "driver:top_customer_pct",
+   "value": "0.33 flat",
+   "basis": "estimate (medium)",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor model"
+  },
+  {
+   "item": "driver:dc_mor",
+   "value": "0 -> 0/0.11156/0.023998",
+   "basis": "estimate (low)",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor model"
+  },
+  {
+   "item": "driver:hs_self_funded",
+   "value": "0.74 -> 0.44535/0.3111/0.31295",
+   "basis": "estimate (low)",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor model"
+  },
+  {
+   "item": "years.nwc_pct_incr_rev = 0.25 vs anchor 0.21",
+   "value": "0.25",
+   "basis": "estimate",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/09/08/credo-crdo-q1-2027-earnings-call-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor model normalizing (nwc_pct_incr_rev)"
+  },
+  {
+   "item": "Sized: record-adjusted guide (judgment_alternatives copper_share) and full plan (xai_gpus)",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check revenue (quarterly) Q3 FY2027 why"
+  },
+  {
+   "item": "0.10pt above the 66% midpoint (+0.15%)",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check non-GAAP gross margin Q3 FY2027 why"
+  },
+  {
+   "item": "Q3 115.0 is 12.2% above the $100-105M midpoint",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check non-GAAP operating expenses Q3 FY2027 why"
+  },
+  {
+   "item": "plan-level alternative sized in judgment_alternatives opex",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check non-GAAP operating expenses Q3 FY2027 why"
+  },
+  {
+   "item": "only outside forecast of xAI 2027 rack allocation; agrees with SemiAnalysis 10 GW",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment call xAI GPU build rate why"
+  },
+  {
+   "item": "TrendForce 1.6T >2x 800G; CEO statement supports booking xAI as copper",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment call Credo dollars per xAI GPU why"
+  },
+  {
+   "item": "PLAIN READING (Kilian 2026-11-16 16:15Z)",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver copper_share derivation"
+  },
+  {
+   "item": "UPDATE 2026-12-02 Kilian xAI-line card 13:40Z",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver copper_share derivation"
+  },
+  {
+   "item": "Bound 213.5 / 270.1 (44-56%), sized in xai_content",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver copper_share derivation"
+  },
+  {
+   "item": "Q2 FY27 slot share 0.18960",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver copper_share derivation"
+  },
+  {
+   "item": "FY26/Q1 FY27 slots all copper; copper_q formula",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver copper_share derivation"
+  },
+  {
+   "item": "Non-xAI copper path",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver copper_share derivation"
+  },
+  {
+   "item": "Shares list",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver copper_share derivation"
+  },
+  {
+   "item": "All copper with xAI line",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver copper_share derivation"
+  },
+  {
+   "item": "Kilian card 2026-12-02 13:40Z",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver xai_gpus derivation"
+  },
+  {
+   "item": "Pairing; ~540k cables vs ~600k GPUs",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver xai_gpus derivation"
+  },
+  {
+   "item": "FY26 and Q1 FY27 slots 0",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver xai_gpus derivation"
+  },
+  {
+   "item": "Path (k GPUs)",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver xai_gpus derivation"
+  },
+  {
+   "item": "Alternatives list",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver xai_gpus derivation"
+  },
+  {
+   "item": "Mix Q3 FY27 40/60 (160/240)",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver xai_content derivation"
+  },
+  {
+   "item": "Result $/GPU and xAI copper",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver xai_content derivation"
+  },
+  {
+   "item": "Kilian 12-02 card Big-4 at 0.35, xAI exposed",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver xai_content derivation"
+  },
+  {
+   "item": "CEO attach per GPU > $1,000 is OmniConnect memory, not AECs",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver xai_content derivation"
+  },
+  {
+   "item": "UPDATE 2026-12-02 margin applies to all copper; wmean weights",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver gm_copper derivation"
+  },
+  {
+   "item": "Quarters 115.0 ... 172.5",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver opex derivation"
+  },
+  {
+   "item": "agents' 1.6T second-source story by agent",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver top_customer_pct derivation"
+  },
+  {
+   "item": "concentration risen; carried on xAI line",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver top_customer_pct derivation"
+  },
+  {
+   "item": "term stays 0.33; pause carried as xai_gpus -100%",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver top_customer_pct derivation"
+  },
+  {
+   "item": "Kilian 12-02 card Keep the shared timing",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver dc_mor derivation"
+  },
+  {
+   "item": "Kilian 12-02 card; moratorium term on xAI line",
+   "value": "",
+   "basis": "judgment text",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver hs_self_funded derivation"
+  },
+  {
+   "item": "nwc: 'leaning in from a supply chain standpoint' [src 22]",
+   "value": "",
+   "basis": "speaker",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/09/08/credo-crdo-q1-2027-earnings-call-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor transcript speaker"
+  },
+  {
+   "item": "nwc: inventory $313.1M, +$62.2M [src 22]",
+   "value": "",
+   "basis": "speaker",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/09/08/credo-crdo-q1-2027-earnings-call-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor transcript speaker"
+  },
+  {
+   "item": "nwc: Q2 inventory $397.2M, +$84.2M [src 117]",
+   "value": "",
+   "basis": "speaker",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor transcript speaker"
+  },
+  {
+   "item": "xAI ~50% of revenue; xAI named [src 117]",
+   "value": "",
+   "basis": "speaker",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor transcript speaker"
+  },
+  {
+   "item": "xAI wholesale change from optics to AECs; ~1 million cables; AEC 50-60% [src 148]",
+   "value": "",
+   "basis": "speaker",
+   "source_url": "https://equibles.com/stocks/crdo/calls/2027-q2",
+   "checked": "2026-12-02",
+   "origin": "supervisor transcript speaker"
+  },
+  {
+   "item": "optical not disclosed; Q3 opex $100-105M; ZF optics lower margin; top three >=10%; three to five >10% [src 117]",
+   "value": "",
+   "basis": "speaker",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor transcript speaker"
+  },
+  {
+   "item": "1.6T AEC late FY27, ramp FY28; 12-month forecasts [src 117]",
+   "value": "",
+   "basis": "speaker",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor transcript speaker"
+  },
+  {
+   "item": "20% into Q3, 30% into Q4; billion-dollar quarter early FY28 [src 70]",
+   "value": "",
+   "basis": "speaker",
+   "source_url": "https://www.investing.com/news/transcripts/credo-at-goldman-sachs-conference-optical-ramp-drives-bigger-vision-93CH-4896721",
+   "checked": "2026-12-02",
+   "origin": "supervisor transcript speaker"
+  },
+  {
+   "item": "200k GPUs/month, primarily Rubin, +10 GW, +20 GW power [src 141]",
+   "value": "",
+   "basis": "speaker",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/20/spacex-spcx-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor transcript speaker"
+  },
+  {
+   "item": "1.7 GW 9/30, 2.2 GW Oct, 2.5-3 GW year-end [src 141]",
+   "value": "",
+   "basis": "speaker",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/20/spacex-spcx-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor transcript speaker"
+  },
+  {
+   "item": "MaxLinear 20-30% of 1.6T AECs; revenue from 2027; 1.6 bigger in 2028 [src 134, 40]",
+   "value": "",
+   "basis": "speaker",
+   "source_url": "https://www.benzinga.com/node/62548774",
+   "checked": "2026-12-02",
+   "origin": "supervisor transcript speaker"
+  },
+  {
+   "item": "~1.2M Blackwells by year-end; orbital passes terrestrial end-2028; $40B callable debt [src 146]",
+   "value": "",
+   "basis": "speaker",
+   "source_url": "https://www.tikr.com/blog/musk-ground-data-centers-will-be-peanuts-compared-to-orbital-compute-by-2029",
+   "checked": "2026-12-02",
+   "origin": "supervisor transcript speaker"
+  },
+  {
+   "item": "copper_tam a1",
+   "value": "MS Big-4 CY2027 $1,224B / CY2028 $1,338B x 0.60%",
+   "basis": "judgment alternative",
+   "source_url": "https://fourweekmba.com/ai-morgan-stanley-pegs-google-2027-capex-at-375b-in-1-6t-call/",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "copper_tam a3",
+   "value": "Pre-update project path 733 / 1,080 / 1,330 x 0.60%",
+   "basis": "judgment alternative",
+   "source_url": "/mnt/project-files/adhoc/nvda_customer_capex.md",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "copper_tam a4",
+   "value": "Big-4 CY2027 ~$980B (IO Fund 934.5 / S&P 1,029.1 midpoint), CY2028 +12%",
+   "basis": "judgment alternative",
+   "source_url": "https://io-fund.com/ai-stocks/ai-capex-1-trillion-estimates-too-low | https://www.fool.com/investing/2026/09/06/hyperscalers-driving-ai-capex-cash-flow/ | https://www.pymnts.com/big-tech/2026/goldman-sachs-projects-big-tech-ai-infrastructure-spending-to-hit-1-2-trillion-in-2027/ | /mnt/project-files/adhoc/nvda_customer_capex.md",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "copper_tam a5",
+   "value": "Low scenario Big-4 CY2027 $880B, CY2028 $800B",
+   "basis": "judgment alternative",
+   "source_url": "/mnt/project-files/adhoc/nvda_customer_capex.md",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "copper_tam a6",
+   "value": "High scenario Big-4 CY2027 $1,360B, CY2028 $1,750B",
+   "basis": "judgment alternative",
+   "source_url": "/mnt/project-files/adhoc/nvda_customer_capex.md",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "copper_tam a7",
+   "value": "Goldman +54% 2027, +12% 2028 on CY2026 750.70",
+   "basis": "judgment alternative",
+   "source_url": "https://www.pymnts.com/big-tech/2026/goldman-sachs-projects-big-tech-ai-infrastructure-spending-to-hit-1-2-trillion-in-2027/",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "copper_tam a8",
+   "value": "SemiAnalysis wafer-area cut -13% CY2027 / -16% CY2028, all platforms",
+   "basis": "judgment alternative",
+   "source_url": "https://www.itiger.com/news/1126271736 | https://semifundamental.substack.com/p/active-electrical-cable-aec-fundamentals",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "copper_tam a9",
+   "value": "Same cut net of booked moratorium haircut (5.8 GW delays)",
+   "basis": "judgment alternative",
+   "source_url": "https://www.itiger.com/news/1126271736",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "copper_tam a10",
+   "value": "Platform-weighted: NVIDIA total-power -14% / -35% on ~54% of revenue",
+   "basis": "judgment alternative",
+   "source_url": "https://www.itiger.com/news/1126271736 | https://www.fool.com/earnings/call-transcripts/2026/09/08/credo-crdo-q1-2027-earnings-call-transcript/ | https://finance.yahoo.com/news/analysts-highlight-credo-hyperscaler-partnerships-191746184.html",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "copper_tam a11",
+   "value": "Platform-weighted net of moratorium haircut",
+   "basis": "judgment alternative",
+   "source_url": "https://www.itiger.com/news/1126271736",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "copper_tam a12",
+   "value": "Dollar pass-through -19% / -28% (upper bound)",
+   "basis": "judgment alternative",
+   "source_url": "https://www.itiger.com/news/1126271736",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "copper_tam (missing-alternative read)",
+   "value": "cited capex evidence (MS, GS, IO Fund, S&P, project low/base/high, SemiAnalysis)",
+   "basis": "judgment alternative",
+   "source_url": "src 44 | 56 | 8 | 114 | 23 | 82",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "copper_share a1",
+   "value": "Kilian 10-27 hold: FY28-29 non-xAI share held at Q3-Q4 FY27 level",
+   "basis": "judgment alternative",
+   "source_url": "/mnt/project-files/valuation/runs/2026-10-26/CRDO/supervisor.json | https://stocktwits.com/news-articles/markets/equity/crdo-stock-hits-6-month-low-after-max-linear-targets-credo-dominated-cable-market/cZxyk1CRBxY",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "copper_share a3",
+   "value": "MaxLinear at 20% of 1.6T AECs",
+   "basis": "judgment alternative",
+   "source_url": "https://stocktwits.com/news-articles/markets/equity/crdo-stock-hits-6-month-low-after-max-linear-targets-credo-dominated-cable-market/cZxyk1CRBxY",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "copper_share a4",
+   "value": "MaxLinear at 30% of 1.6T AECs",
+   "basis": "judgment alternative",
+   "source_url": "https://stocktwits.com/news-articles/markets/equity/crdo-stock-hits-6-month-low-after-max-linear-targets-credo-dominated-cable-market/cZxyk1CRBxY",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "copper_share a6",
+   "value": "No-lead capex pairing",
+   "basis": "judgment alternative",
+   "source_url": "/mnt/project-files/valuation/runs/2026-11-27/NVDA/supervisor.json",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "copper_share a10",
+   "value": "H2 FY27 at guide midpoint x median beat, Q4 +30%",
+   "basis": "judgment alternative",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001807794/000162828026076473/credoq22027ex-991.htm | https://www.investing.com/news/transcripts/credo-at-goldman-sachs-conference-optical-ramp-drives-bigger-vision-93CH-4896721 | https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "copper_share a11",
+   "value": "HSBC 1.6T unit share 41% vs TrendForce 56%",
+   "basis": "judgment alternative",
+   "source_url": "https://exencialrp.substack.com/p/hsbc-initiates-innolight-luxshare | https://www.trendforce.com/presscenter/news/20261102-13291.html",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "copper_share a12",
+   "value": "CEO AEC growth midpoint 55%",
+   "basis": "judgment alternative",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953 | https://equibles.com/stocks/crdo/calls/2027-q2",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "copper_share a13",
+   "value": "CFO billion-dollar quarter in early FY28",
+   "basis": "judgment alternative",
+   "source_url": "https://www.investing.com/news/transcripts/credo-at-goldman-sachs-conference-optical-ramp-drives-bigger-vision-93CH-4896721",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "copper_share (missing-alternative read)",
+   "value": "cited share evidence (MaxLinear 20-30%, HSBC/TrendForce mix, guide, CEO/CFO statements, lead)",
+   "basis": "judgment alternative",
+   "source_url": "src 40 | 66 | 42 | 116 | 70 | 117 | 120",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "xai_gpus a1",
+   "value": "Full plan 600k/quarter CY2027, 432k CY2028 (x1.5)",
+   "basis": "judgment alternative",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/20/spacex-spcx-q3-2026-earnings-call-transcript/ | https://www.tikr.com/blog/musk-adds-almost-a-gigawatt-to-colossus-2-spacex-needs-10-more-gigawatts-to-hit-its-2027-target-per-nomura | https://www.tikr.com/blog/musk-ground-data-centers-will-be-peanuts-compared-to-orbital-compute-by-2029",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "xai_gpus a2",
+   "value": "xAI pause: 0 from Q3 FY27",
+   "basis": "judgment alternative",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/20/spacex-spcx-q3-2026-earnings-call-transcript/ | https://www.tikr.com/blog/musk-adds-almost-a-gigawatt-to-colossus-2-spacex-needs-10-more-gigawatts-to-hit-its-2027-target-per-nomura",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "xai_gpus a3",
+   "value": "Independent estimate 440k -> 722,200 GPUs (~141k/quarter)",
+   "basis": "judgment alternative",
+   "source_url": "https://www.tokenpost.com/news/technology/23990",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "xai_gpus a4",
+   "value": "SemiAnalysis ~10 GW by YE2027",
+   "basis": "judgment alternative",
+   "source_url": "https://newsletter.semianalysis.com/p/spacex-10gw-in-2027-why-its-real",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "xai_gpus a5",
+   "value": "CY2028 at power-shell fill, 360k/quarter",
+   "basis": "judgment alternative",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/20/spacex-spcx-q3-2026-earnings-call-transcript/ | https://www.tikr.com/blog/musk-adds-almost-a-gigawatt-to-colossus-2-spacex-needs-10-more-gigawatts-to-hit-its-2027-target-per-nomura",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "xai_gpus a6",
+   "value": "CY2029 adds held at 288k (no wind-down)",
+   "basis": "judgment alternative",
+   "source_url": "https://www.tikr.com/blog/musk-ground-data-centers-will-be-peanuts-compared-to-orbital-compute-by-2029",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "xai_gpus a7",
+   "value": "CY2029 zero terrestrial adds",
+   "basis": "judgment alternative",
+   "source_url": "https://www.tikr.com/blog/musk-ground-data-centers-will-be-peanuts-compared-to-orbital-compute-by-2029",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "xai_gpus a8",
+   "value": "No-lead pairing for the xAI line",
+   "basis": "judgment alternative",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/20/spacex-spcx-q3-2026-earnings-call-transcript/ | https://semifundamental.substack.com/p/active-electrical-cable-aec-fundamentals",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "xai_gpus (missing-alternative read)",
+   "value": "cited xAI evidence (Musk plan, Nomura, GF, SemiAnalysis, TokenPost estimate, Maguire, financing)",
+   "basis": "judgment alternative",
+   "source_url": "src 141 | 143 | 144 | 146 | 147",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "xai_content a1",
+   "value": "xAI split at the low bound (0.7115 AECs/GPU)",
+   "basis": "judgment alternative",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953 | https://equibles.com/stocks/crdo/calls/2027-q2 | https://www.sec.gov/Archives/edgar/data/0001807794/000162828026076473/credoq22027ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "xai_content a2",
+   "value": "1.6T at 2x 800G held through CY2027",
+   "basis": "judgment alternative",
+   "source_url": "https://semifundamental.substack.com/p/active-electrical-cable-aec-fundamentals | https://www.trendforce.com/presscenter/news/20261102-13291.html",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "xai_content a3",
+   "value": "AEC erosion 20%",
+   "basis": "judgment alternative",
+   "source_url": "https://highwaterinvesting.substack.com/p/applied-optoelectronics-aaoi-the | https://semifundamental.substack.com/p/active-electrical-cable-aec-fundamentals",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "xai_content a4",
+   "value": "AEC erosion 30%",
+   "basis": "judgment alternative",
+   "source_url": "https://highwaterinvesting.substack.com/p/applied-optoelectronics-aaoi-the | https://semifundamental.substack.com/p/active-electrical-cable-aec-fundamentals",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "xai_content a5",
+   "value": "1.6T at 2.5x 800G",
+   "basis": "judgment alternative",
+   "source_url": "https://www.trendforce.com/presscenter/news/20261102-13291.html | https://www.simpletechtrend.com/en/post/800g-vs-16t-optical-module-bom-teardown-en",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "xai_content a7",
+   "value": "One full AEC per xAI GPU (x1.1107)",
+   "basis": "judgment alternative",
+   "source_url": "https://semifundamental.substack.com/p/active-electrical-cable-aec-fundamentals",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "xai_content (missing-alternative read)",
+   "value": "cited content evidence (calibration, price ratio, erosion, MaxLinear, AECs per GPU)",
+   "basis": "judgment alternative",
+   "source_url": "src 117 | 43 | 145 | 74 | 75 | 40",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "gm_copper a1",
+   "value": "No price response: 68.23% through FY29",
+   "basis": "judgment alternative",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001807794/000162828026076473/credoq22027ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "gm_copper a2",
+   "value": "Full 17.5% gap on contested 1.6T volume: 66.42%",
+   "basis": "judgment alternative",
+   "source_url": "https://semifundamental.substack.com/p/active-electrical-cable-aec-fundamentals",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "gm_copper a3",
+   "value": "7.5% response on all 1.6T volume: 66.98%",
+   "basis": "judgment alternative",
+   "source_url": "https://semifundamental.substack.com/p/active-electrical-cable-aec-fundamentals | https://www.trendforce.com/presscenter/news/20261102-13291.html",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "gm_copper a5",
+   "value": "Full 17.5% on all 1.6T volume: 65.16%",
+   "basis": "judgment alternative",
+   "source_url": "https://semifundamental.substack.com/p/active-electrical-cable-aec-fundamentals | https://www.trendforce.com/presscenter/news/20261102-13291.html | https://www.sec.gov/Archives/edgar/data/0001807794/000162828026076473/credoq22027ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "gm_copper a6",
+   "value": "CFO LT GM model midpoint 64%",
+   "basis": "judgment alternative",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "gm_copper a7",
+   "value": "CFO LT GM model low end 63%",
+   "basis": "judgment alternative",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "speaker src 141",
+   "value": "Musk 200k/month, 10 GW, 20 GW; Johnsen 2.5-3 GW",
+   "basis": "transcript",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/20/spacex-spcx-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives (speaker)"
+  },
+  {
+   "item": "speaker src 70",
+   "value": "CFO 20%/30%, billion-dollar quarter",
+   "basis": "transcript",
+   "source_url": "https://www.investing.com/news/transcripts/credo-at-goldman-sachs-conference-optical-ramp-drives-bigger-vision-93CH-4896721",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives (speaker)"
+  },
+  {
+   "item": "speaker src 117 / 148",
+   "value": "CEO 50% customer, xAI, AEC 50-60%; CFO 63-65% LT GM",
+   "basis": "transcript",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953 | https://equibles.com/stocks/crdo/calls/2027-q2",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives (speaker)"
+  },
+  {
+   "item": "speaker src 22",
+   "value": "Q1 FY27 customer shares 33/28/13/10%",
+   "basis": "transcript",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/09/08/credo-crdo-q1-2027-earnings-call-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives (speaker)"
+  },
+  {
+   "item": "speaker src 40",
+   "value": "MaxLinear 20-30% 1.6T AEC target, Credo 93-99%",
+   "basis": "transcript relay",
+   "source_url": "https://stocktwits.com/news-articles/markets/equity/crdo-stock-hits-6-month-low-after-max-linear-targets-credo-dominated-cable-market/cZxyk1CRBxY",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives (speaker)"
+  },
+  {
+   "item": "optical_tam a1",
+   "value": "CY2028 $70.4019B (54.45 x 1,305.57/1,009.75)",
+   "basis": "judgment alternative",
+   "source_url": "/mnt/project-files/valuation/runs/2026-11-27/NVDA/supervisor.json",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_tam a2",
+   "value": "CY2027 +76% $63.888B, CY2028 +62% $103.4986B",
+   "basis": "judgment alternative",
+   "source_url": "https://www.lightcounting.com/newsletter/en/september-2026-ethernet-optics-372 | https://www.lightwaveonline.com/home/news/55410716/ethernet-optical-transceiver-set-to-grow-120-in-2026",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_tam a3",
+   "value": "CY2028 $71.1181B (54.45 x 1,330/1,080 x 3.5/3.3)",
+   "basis": "judgment alternative",
+   "source_url": "/mnt/project-files/adhoc/nvda_customer_capex.md | https://lightwaveonline.com/home/article/55362899/ai-scale-up-raises-the-stakes-for-transceivers-and-cpo-adoption",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_tam a5",
+   "value": "CY2027 $47.44B / CY2028 $62.01B at +30.7%/yr",
+   "basis": "judgment alternative",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/09/08/credo-crdo-q1-2027-earnings-call-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_tam a6",
+   "value": "CY2027 $51.98B / CY2028 $71.28B (ratio step both years)",
+   "basis": "judgment alternative",
+   "source_url": "https://lightwaveonline.com/home/article/55362899/ai-scale-up-raises-the-stakes-for-transceivers-and-cpo-adoption | /mnt/project-files/valuation/runs/2026-11-27/NVDA/supervisor.json | https://www.lightcounting.com/newsletter/en/november-2026-is-the-optical-transceiver-market-losing-momentum-461",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_tam a7",
+   "value": "CY2027 $76.96B / CY2028 $81.31B (HSBC units 75m/159m/168m)",
+   "basis": "judgment alternative",
+   "source_url": "https://exencialrp.substack.com/p/hsbc-initiates-innolight-luxshare | https://www.sec.gov/Archives/edgar/data/1437424/000149315226014253/form20-f.htm | https://www.lightwaveonline.com/home/news/55410716/ethernet-optical-transceiver-set-to-grow-120-in-2026",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_tam a9",
+   "value": "CY2027 +76% $63.888B",
+   "basis": "judgment alternative",
+   "source_url": "https://www.trendforce.com/presscenter/news/20261102-13291.html",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_tam a10",
+   "value": "CY2027 $70.4552B (36.3 x 131.4/67.7)",
+   "basis": "judgment alternative",
+   "source_url": "https://finance.biggo.com/news/64d9d1d0-6628-4735-a77a-05fb5c3ce9ee",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_tam a11",
+   "value": "CY2028 +19% $64.7955B",
+   "basis": "judgment alternative",
+   "source_url": "https://www.simpletechtrend.com/en/post/ocp-2026-lightcounting-cpo-npo-forecast-scenarios-en",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_share a1",
+   "value": "ZF FY27 $100M, FY28 2x, FY29 x1.18",
+   "basis": "judgment alternative",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/06/01/credo-crdo-q4-2026-earnings-transcript/ | https://www.fool.com/earnings/call-transcripts/2026/09/08/credo-crdo-q1-2027-earnings-call-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_share a2",
+   "value": "ZF FY28 3x $100M",
+   "basis": "judgment alternative",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/06/01/credo-crdo-q4-2026-earnings-transcript/ | https://www.fool.com/earnings/call-transcripts/2026/09/08/credo-crdo-q1-2027-earnings-call-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_share a3",
+   "value": "ZF FY27 = DSP line $140.9M",
+   "basis": "judgment alternative",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/06/01/credo-crdo-q4-2026-earnings-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_share a4",
+   "value": "ZF on FY25 quarterly revenue shape 59.7/72.0/135.0/170.0",
+   "basis": "judgment alternative",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828024039309/credoq12025ex-991.htm | https://www.sec.gov/Archives/edgar/data/1807794/000162828024049564/credoq22025ex-991.htm | https://www.sec.gov/Archives/edgar/data/1807794/000162828025009813/credoq32025ex-991.htm | https://www.sec.gov/Archives/edgar/data/1807794/000162828025028827/credoq42025ex-991.htm | https://www.lightwaveonline.com/home/news/55410716/ethernet-optical-transceiver-set-to-grow-120-in-2026 | https://www.sec.gov/Archives/edgar/data/1807794/000162828026060111/crdo-20260801.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_share a5",
+   "value": "ZF FY28 2x FY27 at a constant rate",
+   "basis": "judgment alternative",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/06/01/credo-crdo-q4-2026-earnings-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_share a6",
+   "value": "ZF 600k/month by end FY28",
+   "basis": "judgment alternative",
+   "source_url": "https://www.investing.com/news/transcripts/credo-at-goldman-sachs-conference-optical-ramp-drives-bigger-vision-93CH-4896721 | https://www.benzinga.com/trading-ideas/movers/26/06/60023965/credo-wires-agentic-ai-with-10-billion-plus-market-in-sight",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_share a7",
+   "value": "ZF exit 300k/month end FY27",
+   "basis": "judgment alternative",
+   "source_url": "https://www.investing.com/news/transcripts/credo-at-goldman-sachs-conference-optical-ramp-drives-bigger-vision-93CH-4896721 | https://www.benzinga.com/trading-ideas/movers/26/06/60023965/credo-wires-agentic-ai-with-10-billion-plus-market-in-sight",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_share a8",
+   "value": "ZF ASP held at $400; 1.6T ~$1,300-1,500; 'three digit' ASPs",
+   "basis": "judgment alternative",
+   "source_url": "https://www.simpletechtrend.com/en/post/800g-vs-16t-optical-module-bom-teardown-en | https://www.fool.com/earnings/call-transcripts/2026/06/01/credo-crdo-q4-2026-earnings-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_share a9",
+   "value": "ZF ASP -29%/yr from LC value / HSBC units",
+   "basis": "judgment alternative",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1437424/000149315226014253/form20-f.htm | https://www.lightwaveonline.com/home/news/55410716/ethernet-optical-transceiver-set-to-grow-120-in-2026 | https://exencialrp.substack.com/p/hsbc-initiates-innolight-luxshare",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_share a10",
+   "value": "1.6T mix 41% at ~$1,400, 800G $400, -25%/yr",
+   "basis": "judgment alternative",
+   "source_url": "https://exencialrp.substack.com/p/hsbc-initiates-innolight-luxshare | https://www.simpletechtrend.com/en/post/800g-vs-16t-optical-module-bom-teardown-en | https://www.businesswire.com/news/home/20260915634014/en/Credo-Expands-ZeroFlap-Portfolio-with-224G-Based-1.6T-Optical-Transceivers-Addressing-the-Growing-Demand-for-AI-Network-Infrastructure | https://highwaterinvesting.substack.com/p/applied-optoelectronics-aaoi-the",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_share a11",
+   "value": "FY27 optical $600M",
+   "basis": "judgment alternative",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/09/08/credo-crdo-q1-2027-earnings-call-transcript/ | https://www.fool.com/earnings/call-transcripts/2026/06/01/credo-crdo-q4-2026-earnings-transcript/ | https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_share a12",
+   "value": "FY27 combined optical $500M",
+   "basis": "judgment alternative",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026024892/april20268-kex991.htm | https://quartr.com/events/credo-technology-group-holding-ltd-crdo-m-a-announcement_Fktv9vX5",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_share a14",
+   "value": "SiPh PICs $100M FY27",
+   "basis": "judgment alternative",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/09/08/credo-crdo-q1-2027-earnings-call-transcript/ | https://www.fool.com/earnings/call-transcripts/2026/06/01/credo-crdo-q4-2026-earnings-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_share a15",
+   "value": "FY29 ZF units +5.7% (HSBC 159m->168m)",
+   "basis": "judgment alternative",
+   "source_url": "https://exencialrp.substack.com/p/hsbc-initiates-innolight-luxshare | https://www.fool.com/earnings/call-transcripts/2026/09/08/credo-crdo-q1-2027-earnings-call-transcript/ | https://www.investing.com/news/transcripts/credo-at-goldman-sachs-conference-optical-ramp-drives-bigger-vision-93CH-4896721",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_share a17",
+   "value": "ZF ~$250M in Q4 FY27 ($1B annual rate)",
+   "basis": "judgment alternative",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_share",
+   "value": "missing-alternative read",
+   "basis": "missing_alternative read",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/06/01/credo-crdo-q4-2026-earnings-transcript/ | https://www.fool.com/earnings/call-transcripts/2026/09/08/credo-crdo-q1-2027-earnings-call-transcript/ | https://www.investing.com/news/transcripts/credo-at-goldman-sachs-conference-optical-ramp-drives-bigger-vision-93CH-4896721 | https://www.benzinga.com/trading-ideas/movers/26/06/60023965/credo-wires-agentic-ai-with-10-billion-plus-market-in-sight | https://exencialrp.substack.com/p/hsbc-initiates-innolight-luxshare | https://www.simpletechtrend.com/en/post/800g-vs-16t-optical-module-bom-teardown-en | https://highwaterinvesting.substack.com/p/applied-optoelectronics-aaoi-the | https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953 | https://www.tradingkey.com/news/transcripts/262264767-",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "gm_optical a1",
+   "value": "65% every quarter (mid-60s)",
+   "basis": "judgment alternative",
+   "source_url": "https://quartr.com/events/credo-technology-group-holding-ltd-crdo-m-a-announcement_Fktv9vX5 | https://finance.yahoo.com/sectors/technology/articles/credo-technology-group-buy-dustphotonics-112248253.html",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "gm_optical a4",
+   "value": "InnoLight/Eoptolink anchor 47.5%",
+   "basis": "judgment alternative",
+   "source_url": "https://fourweekmba.com/ai-innolight-eoptolink-filings-show-8-8b-sold-abroad-in-h1/ | https://www.remio.ai/post/innolight-and-eoptolink-lead-technology-news-as-ai-optics-growth-spreads-across | https://deepfundamental.substack.com/p/deep-dive-optical-module-market | https://quartr.com/events/credo-technology-group-holding-ltd-crdo-m-a-announcement_Fktv9vX5",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "gm_optical a5",
+   "value": "InnoLight anchor from FY28",
+   "basis": "judgment alternative",
+   "source_url": "https://fourweekmba.com/ai-innolight-eoptolink-filings-show-8-8b-sold-abroad-in-h1/ | https://www.remio.ai/post/innolight-and-eoptolink-lead-technology-news-as-ai-optics-growth-spreads-across | https://deepfundamental.substack.com/p/deep-dive-optical-module-market | https://quartr.com/events/credo-technology-group-holding-ltd-crdo-m-a-announcement_Fktv9vX5",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "gm_optical a6",
+   "value": "Coherent anchor 40.6% from FY28",
+   "basis": "judgment alternative",
+   "source_url": "https://finviz.com/news/415844/coherent-corp-reports-first-quarter-fiscal-2027-results | https://deepfundamental.substack.com/p/deep-dive-optical-module-market | https://quartr.com/events/credo-technology-group-holding-ltd-crdo-m-a-announcement_Fktv9vX5",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "gm_optical a7",
+   "value": "Deep Fundamental SiPh anchor 35%",
+   "basis": "judgment alternative",
+   "source_url": "https://deepfundamental.substack.com/p/deep-dive-optical-module-market | https://fourweekmba.com/ai-innolight-eoptolink-filings-show-8-8b-sold-abroad-in-h1/ | https://quartr.com/events/credo-technology-group-holding-ltd-crdo-m-a-announcement_Fktv9vX5",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "gm_optical a8",
+   "value": "DF anchor from FY28",
+   "basis": "judgment alternative",
+   "source_url": "https://deepfundamental.substack.com/p/deep-dive-optical-module-market | https://fourweekmba.com/ai-innolight-eoptolink-filings-show-8-8b-sold-abroad-in-h1/ | https://quartr.com/events/credo-technology-group-holding-ltd-crdo-m-a-announcement_Fktv9vX5",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "gm_optical a9",
+   "value": "AAOI anchor 29.80%",
+   "basis": "judgment alternative",
+   "source_url": "https://highwaterinvesting.substack.com/p/applied-optoelectronics-aaoi-the | https://finviz.com/news/324250/applied-optoelectronics-reports-fourth-quarter-and-full-year-2025-results | https://quartr.com/events/credo-technology-group-holding-ltd-crdo-m-a-announcement_Fktv9vX5",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "gm_optical a10",
+   "value": "AAOI anchor from FY28",
+   "basis": "judgment alternative",
+   "source_url": "https://highwaterinvesting.substack.com/p/applied-optoelectronics-aaoi-the | https://finviz.com/news/324250/applied-optoelectronics-reports-fourth-quarter-and-full-year-2025-results | https://quartr.com/events/credo-technology-group-holding-ltd-crdo-m-a-announcement_Fktv9vX5",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "gm_optical a11",
+   "value": "Coherent, DSP+PIC cost share 41%",
+   "basis": "judgment alternative",
+   "source_url": "https://finviz.com/news/415844/coherent-corp-reports-first-quarter-fiscal-2027-results | https://deepfundamental.substack.com/p/deep-dive-optical-module-market | https://quartr.com/events/credo-technology-group-holding-ltd-crdo-m-a-announcement_Fktv9vX5",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "gm_optical a12",
+   "value": "Coherent, cost share 51%",
+   "basis": "judgment alternative",
+   "source_url": "https://finviz.com/news/415844/coherent-corp-reports-first-quarter-fiscal-2027-results | https://www.simpletechtrend.com/en/post/800g-vs-16t-optical-module-bom-teardown-en | https://quartr.com/events/credo-technology-group-holding-ltd-crdo-m-a-announcement_Fktv9vX5",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "gm_optical a14",
+   "value": "Q3 FY27 without start-up margin, ZF 54.5%",
+   "basis": "judgment alternative",
+   "source_url": "https://finviz.com/news/415844/coherent-corp-reports-first-quarter-fiscal-2027-results | https://quartr.com/events/credo-technology-group-holding-ltd-crdo-m-a-announcement_Fktv9vX5 | https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "gm_optical a15",
+   "value": "start-up margin through Q4 FY27",
+   "basis": "judgment alternative",
+   "source_url": "https://highwaterinvesting.substack.com/p/applied-optoelectronics-aaoi-the | https://finviz.com/news/324250/applied-optoelectronics-reports-fourth-quarter-and-full-year-2025-results | https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953 | https://quartr.com/events/credo-technology-group-holding-ltd-crdo-m-a-announcement_Fktv9vX5",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "gm_optical a16",
+   "value": "Coherent anchor rising to 45%",
+   "basis": "judgment alternative",
+   "source_url": "https://finviz.com/news/415844/coherent-corp-reports-first-quarter-fiscal-2027-results | https://quartr.com/events/credo-technology-group-holding-ltd-crdo-m-a-announcement_Fktv9vX5",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "gm_optical a17",
+   "value": "ZF straight line to 64% by Q4 FY29",
+   "basis": "judgment alternative",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953 | https://finance.yahoo.com/sectors/technology/articles/credo-technology-group-buy-dustphotonics-112248253.html",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "gm_optical",
+   "value": "missing-alternative read",
+   "basis": "missing_alternative read",
+   "source_url": "https://finviz.com/news/415844/coherent-corp-reports-first-quarter-fiscal-2027-results | https://deepfundamental.substack.com/p/deep-dive-optical-module-market | https://fourweekmba.com/ai-innolight-eoptolink-filings-show-8-8b-sold-abroad-in-h1/ | https://www.remio.ai/post/innolight-and-eoptolink-lead-technology-news-as-ai-optics-growth-spreads-across | https://highwaterinvesting.substack.com/p/applied-optoelectronics-aaoi-the | https://finviz.com/news/324250/applied-optoelectronics-reports-fourth-quarter-and-full-year-2025-results | https://www.simpletechtrend.com/en/post/800g-vs-16t-optical-module-bom-teardown-en | https://quartr.com/events/credo-technology-group-holding-ltd-crdo-m-a-announcement_Fktv9vX5 | https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953 | https://finance.yahoo.com/sectors/technology/articles/credo-technology-group-buy-dustphotonics-112248253.html",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_tam a5 / optical_share booked+a15 (60M->175M units)",
+   "value": "transcript speaker",
+   "basis": "speaker check",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/09/08/credo-crdo-q1-2027-earnings-call-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_share a6/a7 + booked (units per month, double/triple)",
+   "value": "transcript speaker",
+   "basis": "speaker check",
+   "source_url": "https://www.investing.com/news/transcripts/credo-at-goldman-sachs-conference-optical-ramp-drives-bigger-vision-93CH-4896721",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_share a1-a3,a5 (>$100M, double or triple, largest contributor)",
+   "value": "transcript speaker",
+   "basis": "speaker check",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/06/01/credo-crdo-q4-2026-earnings-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "optical_share a11/a17, gm_optical a14/a15/a17 + booked",
+   "value": "transcript speaker",
+   "basis": "speaker check",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "gm_optical a1 (mid-60s%)",
+   "value": "transcript speaker",
+   "basis": "speaker check",
+   "source_url": "https://quartr.com/events/credo-technology-group-holding-ltd-crdo-m-a-announcement_Fktv9vX5",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[8] opex alt a2 (straight line to Astera 26.6%)",
+   "value": "197 / 740 = 26.6%",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1736297/000173629726000044/q326exhibit991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[8] opex alt a3 (Q3 plan $100-105M, then booked line to Marvell)",
+   "value": "Q3 FY27 104.41; Marvell 21.55%",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001807794/000162828026076473/credoq22027ex-991.htm | https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953 | https://www.sec.gov/Archives/edgar/data/1835632/000183563226000022/q227_8kx812026ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[8] opex missing-alternative read",
+   "value": "booked TTM 19.16% -> Marvell 21.55% by Q4 FY29",
+   "basis": "judgment",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001807794/000162828026076473/credoq22027ex-991.htm | https://www.fool.com/earnings/call-transcripts/2026/09/08/credo-crdo-q1-2027-earnings-call-transcript/ | https://www.sec.gov/Archives/edgar/data/1835632/000183563226000022/q227_8kx812026ex-991.htm | https://www.sec.gov/Archives/edgar/data/1736297/000173629726000044/q326exhibit991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[9] horizon_multiples[P/E].weight alt a0 (50/50 P/E / EV/sales)",
+   "value": "EV/sales 0.5, P/E 0.3, FCF 0.2",
+   "basis": "judgment",
+   "source_url": "/mnt/project-files/wrds/results/blend_evs_pe/README.md",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[9] horizon_multiples[P/E].weight missing-alternative read",
+   "value": "0.42 / 0.28 / 0.30",
+   "basis": "judgment",
+   "source_url": "/mnt/project-files/wrds/results/blend_evs_pe/README.md",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[10] horizon_multiples[EV/sales].weight alt a0 (EV/sales 0.4)",
+   "value": "0.36 / 0.24 / 0.40",
+   "basis": "judgment",
+   "source_url": "/mnt/project-files/wrds/results/blend_evs_pe/README.md",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[10] horizon_multiples[EV/sales].weight alt a1 (EV/sales 0.1)",
+   "value": "0.54 / 0.36 / 0.10",
+   "basis": "judgment",
+   "source_url": "/mnt/project-files/wrds/results/blend_evs_pe/README.md",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[10] horizon_multiples[EV/sales].weight alt a2 (EV/sales 0.7)",
+   "value": "0.18 / 0.12 / 0.70",
+   "basis": "judgment",
+   "source_url": "/mnt/project-files/wrds/results/blend_evs_pe/README.md",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[10] horizon_multiples[EV/sales].weight missing-alternative read",
+   "value": "0.30",
+   "basis": "judgment",
+   "source_url": "/mnt/project-files/wrds/results/blend_evs_pe/README.md",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[11] scenario_vol why_none",
+   "value": "0.25, unused",
+   "basis": "judgment",
+   "source_url": "/mnt/project-files/valuation/model_engine.py",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[12] top_customer_pct why_none",
+   "value": "0.33",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026043303/crdo-20260502.htm | https://www.sec.gov/Archives/edgar/data/1807794/000162828026060111/crdo-20260801.htm | https://www.fool.com/earnings/call-transcripts/2026/09/08/credo-crdo-q1-2027-earnings-call-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[13] dc_mor alt a0 (Window 0.5)",
+   "value": "shared formula on Credo quarters",
+   "basis": "judgment",
+   "source_url": "/mnt/project-files/valuation/driver_models/shared/dc_mor.json | /mnt/project-files/valuation/runs/2026-11-09/NVDA/supervisor.json",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[13] dc_mor alt a1 (Pause ends with ERCOT's 2026-12-10 reports)",
+   "value": "shared formula on Credo quarters",
+   "basis": "judgment",
+   "source_url": "/mnt/project-files/valuation/driver_models/shared/dc_mor.json | /mnt/project-files/valuation/runs/2026-11-09/NVDA/supervisor.json | https://www.ercot.com/files/docs/2026/09/11/14-Batch-Zero-Update.pdf",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[13] dc_mor alt a2 (Window 0.25)",
+   "value": "shared formula on Credo quarters",
+   "basis": "judgment",
+   "source_url": "/mnt/project-files/valuation/driver_models/shared/dc_mor.json | /mnt/project-files/valuation/runs/2026-11-09/NVDA/supervisor.json",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[13] dc_mor alt a3 (Start Jan 2027)",
+   "value": "shared formula on Credo quarters",
+   "basis": "judgment",
+   "source_url": "/mnt/project-files/valuation/driver_models/shared/dc_mor.json | /mnt/project-files/valuation/runs/2026-11-09/NVDA/supervisor.json",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[13] dc_mor alt a4 (Start Oct 2027)",
+   "value": "shared formula on Credo quarters",
+   "basis": "judgment",
+   "source_url": "/mnt/project-files/valuation/driver_models/shared/dc_mor.json | /mnt/project-files/valuation/runs/2026-11-09/NVDA/supervisor.json",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[13] dc_mor alt a5 (Old design (Apr 2027-Jun 2028 x 0.5))",
+   "value": "shared formula on Credo quarters",
+   "basis": "judgment",
+   "source_url": "/mnt/project-files/valuation/driver_models/shared/dc_mor.json | /mnt/project-files/valuation/runs/2026-11-09/NVDA/supervisor.json",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[13] dc_mor alt a6 (Georgia out of the spread)",
+   "value": "Q1-Q4 FY28 0.28/14.41/14.41/14.41%",
+   "basis": "judgment",
+   "source_url": "/mnt/project-files/valuation/driver_models/shared/dc_mor.json | /mnt/project-files/valuation/runs/2026-11-09/NVDA/supervisor.json | /mnt/project-files/valuation/runs/2026-11-27/NVDA/supervisor.json",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[13] dc_mor alt a7 (PJM out of the spread)",
+   "value": "PJM month value 0.03762 removed",
+   "basis": "judgment",
+   "source_url": "/mnt/project-files/valuation/driver_models/shared/dc_mor.json | /mnt/project-files/valuation/runs/2026-11-09/NVDA/supervisor.json | /mnt/project-files/valuation/runs/2026-11-27/NVDA/supervisor.json",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[13] dc_mor missing-alternative read",
+   "value": "shared file",
+   "basis": "judgment",
+   "source_url": "/mnt/project-files/valuation/driver_models/shared/dc_mor.json | /mnt/project-files/valuation/runs/2026-11-09/NVDA/supervisor.json | /mnt/project-files/valuation/runs/2026-11-27/NVDA/supervisor.json",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[14] hs_self_funded alt a0 (no-lead pairing)",
+   "value": "0.3423 ... 0.304",
+   "basis": "estimate",
+   "source_url": "/mnt/project-files/valuation/runs/2026-11-27/NVDA/supervisor.json | https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953 | https://www.telecomtv.com/content/digital-platforms-services/ai-buildout-maintains-momentum-as-datacentre-capex-to-surpass-3tn-by-2030-delloro-group-56102/",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[14] hs_self_funded alt a1 (Big-4 share of all large AI capex)",
+   "value": "0.6401 / 0.6008 / 0.6128 / 0.5895",
+   "basis": "estimate",
+   "source_url": "/mnt/project-files/adhoc/nvda_customer_capex.md | /mnt/project-files/valuation/runs/2026-11-27/NVDA/supervisor.json | https://www.telecomtv.com/content/digital-platforms-services/ai-buildout-maintains-momentum-as-datacentre-capex-to-surpass-3tn-by-2030-delloro-group-56102/",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[14] hs_self_funded alt a2 (no carve-out)",
+   "value": "0",
+   "basis": "judgment",
+   "source_url": "/mnt/project-files/valuation/driver_models/shared/dc_mor.json",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[14] hs_self_funded alt a3 (0.20 low end)",
+   "value": "0.20 in Q2 FY27",
+   "basis": "estimate",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[14] hs_self_funded alt a4 (0.50 high end)",
+   "value": "0.50 in Q2 FY27",
+   "basis": "estimate",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[14] hs_self_funded alt a5 (xAI also outside the moratorium, 0.85)",
+   "value": "(0.35b+0.50a)/(0.35b+0.65a) = 0.85 at start",
+   "basis": "estimate",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953 | https://datacenterdynamics.com/en/news/spacexai-launching-two-additional-data-center-campuses-in-mississippi-to-further-expand-colossus-2 | https://www.wsmv.com/2026/11/06/spacexai-build-2-more-ai-data-centers-southaven/ | /mnt/project-files/valuation/driver_models/shared/dc_mor.json",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[14] hs_self_funded alt a6 (Q1 FY27 filed mix 0.74)",
+   "value": "33+28+13 = 74%",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026060111/crdo-20260801.htm | https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953 | /mnt/project-files/valuation/runs/2026-11-27/NVDA/supervisor.json",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[14] hs_self_funded missing-alternative read",
+   "value": "0.35 then Big-4 vs ACIE",
+   "basis": "estimate",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953 | https://www.sec.gov/Archives/edgar/data/1807794/000162828026060111/crdo-20260801.htm | /mnt/project-files/adhoc/nvda_customer_capex.md",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[15] horizon_multiples[FCF yield].value alt a0 (trailing median 1.73%)",
+   "value": "1.73% / 1.0322 = 1.676%",
+   "basis": "estimate",
+   "source_url": "/mnt/project-files/valuation/runs/2026-11-17/CRDO/peers_fcf_2026-11-17.md",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[15] horizon_multiples[FCF yield].value alt a1 (discounted like the P/E leg)",
+   "value": "2.62% x 34.5 / 23.5 = 3.85%; / 1.0322 = 3.726%",
+   "basis": "estimate",
+   "source_url": "/mnt/project-files/valuation/runs/2026-12-01/CRDO/peers.md | /mnt/project-files/valuation/runs/2026-11-17/CRDO/peers_fcf_2026-11-17.md",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[15] horizon_multiples[FCF yield].value alt a2 (no FCF leg)",
+   "value": "P/E 0.7 / EV/sales 0.3",
+   "basis": "judgment",
+   "source_url": "/mnt/project-files/wrds/results/pe_fcf_leg/README.md",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[15] horizon_multiples[FCF yield].value alt a3 (re-marked to 12-01 prices)",
+   "value": "median 2.370% (MTSI) / 1.0322 = 2.296%",
+   "basis": "estimate",
+   "source_url": "/mnt/project-files/valuation/runs/2026-12-01/CRDO/peers.md | /mnt/project-files/valuation/runs/2026-11-17/CRDO/peers_fcf_2026-11-17.md",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[15] horizon_multiples[FCF yield].value missing-alternative read",
+   "value": "2.5379%",
+   "basis": "estimate",
+   "source_url": "/mnt/project-files/valuation/runs/2026-11-17/CRDO/peers_fcf_2026-11-17.md | /mnt/project-files/valuation/runs/2026-12-01/CRDO/peers.md",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[16] horizon_multiples[FCF yield].weight why_none",
+   "value": "0.28 (0.4 x 0.7)",
+   "basis": "judgment",
+   "source_url": "/mnt/project-files/valuation/data/fcf_leg_policy.json | /mnt/project-files/wrds/results/pe_fcf_leg/README.md",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[17] years.tax_rate FY2028-FY2029 alt a0 (~1% non-GAAP held)",
+   "value": "FY26 1.15%, Q1 FY27 1.0%",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026039474/credoq42026ex-991.htm | https://www.sec.gov/Archives/edgar/data/0001807794/000162828026059795/credoq12027ex-991.htm | https://www.sec.gov/Archives/edgar/data/1807794/000162828026043303/crdo-20260502.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[17] years.tax_rate missing-alternative read",
+   "value": "15% from FY2028 (Kilian card 2026-10-26)",
+   "basis": "judgment",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026043303/crdo-20260502.htm | https://www.sec.gov/Archives/edgar/data/0001807794/000162828026076473/credoq22027ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[18] int_yield alt a0 (spot 3m bill held)",
+   "value": "4.32% - 0.431 = 3.889% (0.9723%/qtr)",
+   "basis": "estimate",
+   "source_url": "https://www.federalreserve.gov/datadownload/Output.aspx?rel=H15&series=bf17364827e38702b42a58cf8eaa3f78&lastobs=&from=11/20/2026&to=11/20/2026&filetype=csv&label=include&layout=seriescolumn&type=package",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[18] int_yield alt a1 (latest-quarter spread -0.446 pt)",
+   "value": "3.619% vs 4.065%",
+   "basis": "estimate",
+   "source_url": "https://www.federalreserve.gov/datadownload/Output.aspx?rel=H15&series=bf17364827e38702b42a58cf8eaa3f78&lastobs=&from=01/01/2025&to=11/20/2026&filetype=csv&label=include&layout=seriescolumn&type=package | https://www.sec.gov/Archives/edgar/data/0001807794/000162828026076473/credoq22027ex-991.htm | https://data.sec.gov/api/xbrl/companyfacts/CIK0001807794.json",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[18] int_yield alt a2 (Q2 FY27 filed yield held)",
+   "value": "7.405 / 818.4 = 0.9048%/qtr",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001807794/000162828026076473/credoq22027ex-991.htm | https://data.sec.gov/api/xbrl/companyfacts/CIK0001807794.json",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[18] int_yield missing-alternative read",
+   "value": "3m bill forward path less 0.431 pt",
+   "basis": "estimate",
+   "source_url": "https://www.federalreserve.gov/datadownload/Output.aspx?rel=H15&series=bf17364827e38702b42a58cf8eaa3f78&lastobs=&from=01/01/2025&to=11/20/2026&filetype=csv&label=include&layout=seriescolumn&type=package | https://www.sec.gov/Archives/edgar/data/0001807794/000162828026076473/credoq22027ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[8] opex a0: FY27 opex +55%",
+   "value": "opex 'to increase approximately 55% year-over-year'",
+   "basis": "transcript",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/09/08/credo-crdo-q1-2027-earnings-call-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives (speaker)"
+  },
+  {
+   "item": "[8] opex a3: Q3 FY27 opex $100-105M",
+   "value": "'We expect Q3 non-GAAP operating expenses to be between $100 million and $105 million'",
+   "basis": "transcript",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives (speaker)"
+  },
+  {
+   "item": "[12]/[14] largest customer 33% (Q1 FY27)",
+   "value": "'our largest customer was a third of our revenue at 33%'",
+   "basis": "transcript",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/09/08/credo-crdo-q1-2027-earnings-call-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives (speaker)"
+  },
+  {
+   "item": "[12]/[14] xAI ~50% of Q2 FY27 revenue",
+   "value": "'representing approximately 50% of total revenue'",
+   "basis": "transcript",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives (speaker)"
+  },
+  {
+   "item": "[14] top three >=10%; three to five >10% ahead",
+   "value": "'Our top three end customers each came in at or greater than 10%'; 'three to five customers will be greater than 10%'",
+   "basis": "transcript",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_alternatives (speaker)"
+  },
+  {
+   "item": "optical_tam",
+   "value": "set books CY2026 36.3 / CY2027 63.888 (+76%) / CY2028 87.61",
+   "basis": "card context (withdrawn card)",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_calls_for_kilian[15] context"
+  },
+  {
+   "item": "optical_tam",
+   "value": "+76% 2027 LightCounting forecast; optics/capex 3.1% 2026 -> 4.1% 2031; AI-cluster $16.5B 2025",
+   "basis": "industry_forecast",
+   "source_url": "https://www.lightwaveonline.com/home/news/55410716/ethernet-optical-transceiver-set-to-grow-120-in-2026",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_calls_for_kilian[15] option 'Keep +76% for CY2027'"
+  },
+  {
+   "item": "optical_tam",
+   "value": "CY2027 51.98 (+43%), CY2028 71.28",
+   "basis": "estimate",
+   "source_url": "https://lightwaveonline.com/home/article/55362899/ai-scale-up-raises-the-stakes-for-transceivers-and-cpo-adoption ; /mnt/project-files/valuation/runs/2026-11-27/NVDA/supervisor.json",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_calls_for_kilian[15] option 'Ratio step for CY2027 too'"
+  },
+  {
+   "item": "optical_tam",
+   "value": "set books CY2027 63.888 / CY2028 87.61; ~11.8% path 40.585 / 45.375; Street FY28 $3.79B, EPS $8.30",
+   "basis": "card context (decided/withdrawn card)",
+   "source_url": "https://lightwaveonline.com/home/article/55362899/ai-scale-up-raises-the-stakes-for-transceivers-and-cpo-adoption",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_calls_for_kilian[17] context"
+  },
+  {
+   "item": "optical_tam",
+   "value": "+76% 2027; 'derailed' moderation; cycles / 'Bumpy Ride'",
+   "basis": "industry_forecast",
+   "source_url": "https://www.lightwaveonline.com/home/news/55410716/ethernet-optical-transceiver-set-to-grow-120-in-2026",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_calls_for_kilian[17] option 'Keep +76% and the ratio step'"
+  },
+  {
+   "item": "optical_tam",
+   "value": "$8B 2025, +60% 2026, $20B 2030, +11.80%/yr",
+   "basis": "industry_forecast",
+   "source_url": "https://lightwaveonline.com/home/article/55362899/ai-scale-up-raises-the-stakes-for-transceivers-and-cpo-adoption",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_calls_for_kilian[17] option 'LightCounting ~11.8% a year'"
+  },
+  {
+   "item": "xai_gpus",
+   "value": "booked 2/3 of plan: 400k/qtr CY2027, 288k CY2028, wind-down H1 2029; booked FY28 revenue $3.06B; Street $3.79B",
+   "basis": "card context",
+   "source_url": "model.reconciled_inputs xai_gpus ; https://www.zacks.com/stock/quote/CRDO/detailed-earning-estimates",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_calls_for_kilian[18] context"
+  },
+  {
+   "item": "xai_gpus",
+   "value": "Musk 200k GB300s/month, 'highly confident of 10 gigawatts incremental next year, so 13 total'; CFO 1.7 -> ~2.2 -> 2.5-3 GW; $40B debt for GPUs arriving Q1-Q2",
+   "basis": "transcript / relay",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/20/spacex-spcx-q3-2026-earnings-call-transcript/ ; https://www.earningswhispers.com/transcript/SPCX/Q32026 ; https://www.tikr.com/blog/musk-ground-data-centers-will-be-peanuts-compared-to-orbital-compute-by-2029",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_calls_for_kilian[18] option 'Full plan, 200k a month'"
+  },
+  {
+   "item": "xai_gpus",
+   "value": "2027 capex ~$240B vs $89.9B cash; CDS >90% wider",
+   "basis": "sell_side relay",
+   "source_url": "https://www.tikr.com/blog/musk-adds-almost-a-gigawatt-to-colossus-2-spacex-needs-10-more-gigawatts-to-hit-its-2027-target-per-nomura",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_calls_for_kilian[18] option 'xAI pause after current build'"
+  },
+  {
+   "item": "xai_gpus",
+   "value": "440,000 GPUs Sept 2026 -> 722,200 Q1 2027, ~141k/qtr",
+   "basis": "news relay",
+   "source_url": "https://www.tokenpost.com/news/technology/23990",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_calls_for_kilian[18] option 'Independent estimate's pace'"
+  },
+  {
+   "item": "xai_gpus",
+   "value": "Musk 200k/month, 10 GW; CFO GW path; Brennan xAI ~50%",
+   "basis": "transcript",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/20/spacex-spcx-q3-2026-earnings-call-transcript/ ; https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_calls_for_kilian[18] speakers"
+  },
+  {
+   "item": "xai_content",
+   "value": "0.90 AEC/GPU from 270.1 / (600k x $500); $500 800G AEC 'even for ... xAI'; 1.6T >2x 800G; -25%/yr; MaxLinear to 25%; ~540k cables of ~1M",
+   "basis": "card context",
+   "source_url": "https://semifundamental.substack.com/p/active-electrical-cable-aec-fundamentals ; https://www.trendforce.com/presscenter/news/20261102-13291.html ; https://highwaterinvesting.substack.com/p/applied-optoelectronics-aaoi-the ; https://equibles.com/stocks/crdo/calls/2027-q2 ; https://stocktwits.com/news-articles/markets/equity/crdo-stock-hits-6-month-low-after-max-linear-targets-credo-dominated-cable-market/cZxyk1CRBxY",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_calls_for_kilian[19] context"
+  },
+  {
+   "item": "xai_content",
+   "value": "2x floor, 25% erosion, xAI all copper",
+   "basis": "estimate",
+   "source_url": "https://www.trendforce.com/presscenter/news/20261102-13291.html ; https://semifundamental.substack.com/p/active-electrical-cable-aec-fundamentals ; https://highwaterinvesting.substack.com/p/applied-optoelectronics-aaoi-the ; https://equibles.com/stocks/crdo/calls/2027-q2",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_calls_for_kilian[19] option 'Booked: 2x 800G, -25% a year'"
+  },
+  {
+   "item": "xai_content",
+   "value": "xAI copper 213.5 = 270.1 - 56.6; non-xAI copper 270.1",
+   "basis": "estimate",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953 ; https://equibles.com/stocks/crdo/calls/2027-q2 ; https://www.sec.gov/Archives/edgar/data/0001807794/000162828026076473/credoq22027ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_calls_for_kilian[19] option 'xAI split at the low bound'"
+  },
+  {
+   "item": "xai_content",
+   "value": "1.6T modules ~$1,300-1,500 vs ~$400 800G; >2x",
+   "basis": "industry / blog",
+   "source_url": "https://www.trendforce.com/presscenter/news/20261102-13291.html ; https://www.simpletechtrend.com/en/post/800g-vs-16t-optical-module-bom-teardown-en",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_calls_for_kilian[19] option '1.6T at 2.5x 800G'"
+  },
+  {
+   "item": "xai_content",
+   "value": "800G AECs 'sold at elevated prices ... early ramp-up phase'; $930.6 held",
+   "basis": "estimate",
+   "source_url": "https://semifundamental.substack.com/p/active-electrical-cable-aec-fundamentals ; https://www.trendforce.com/presscenter/news/20261102-13291.html",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_calls_for_kilian[19] option '1.6T held at launch in CY2027'"
+  },
+  {
+   "item": "xai_content",
+   "value": "Brennan 'wholesale change', ~1M cables; MaxLinear CEO 20-30%; High Water 20-30% erosion",
+   "basis": "transcript / relay",
+   "source_url": "https://equibles.com/stocks/crdo/calls/2027-q2 ; https://stocktwits.com/news-articles/markets/equity/crdo-stock-hits-6-month-low-after-max-linear-targets-credo-dominated-cable-market/cZxyk1CRBxY ; https://highwaterinvesting.substack.com/p/applied-optoelectronics-aaoi-the",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment_calls_for_kilian[19] speakers"
+  },
+  {
+   "item": "revenue (quarterly) Q3 FY2027 guide as of 2026-12-01 (GAAP revenue, $M)",
+   "value": "645.0-655.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001807794/000162828026076473/credoq22027ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP gross margin (quarterly; long-term model 63-65%) Q3 FY2027 guide as of 2026-12-01 (non-GAAP, excluding SBC (and acquired-intangible amortisation from \u2026",
+   "value": "0.65-0.67",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001807794/000162828026076473/credoq22027ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP operating expenses (quarterly) Q3 FY2027 guide as of 2026-12-01 (non-GAAP, excluding SBC, acquisition and integration costs, amortisation of acquired \u2026",
+   "value": "100.0-105.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001807794/000162828026076473/credoq22027ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "claim (src 116)",
+   "value": "Q2 FY27 (actual slot, 2026-12-01): reported non-GAAP gross profit 365.2 on 540.2 (67.6% [src 116]) less optics 56.6 at the booked 62.25% = (365.183 - 35.234) / 483.6 = 68.23%.",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001807794/000162828026076473/credoq22027ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver gm_copper derivation"
+  },
+  {
+   "item": "claim (src 116, 117, 41)",
+   "value": "Q3-Q4 FY27 rebuilt on that Q2 solve, 68.23% (0.682293): the newest filed reading of copper's margin, and nothing in the Q2 call points to a copper price change before 1.6T: the CFO puts the Q3 step-d\u2026",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001807794/000162828026076473/credoq22027ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver gm_copper derivation"
+  },
+  {
+   "item": "non-GAAP gross margin (quarterly; long-term model 63-65%) Q2 FY25: first guide (2024-09-04) / reported actual",
+   "value": "0.62-0.64 / 0.636",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828024039309/credoq12025ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP operating expenses (quarterly) Q2 FY25: first guide (2024-09-04) / reported actual",
+   "value": "36-38 / 37.6",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828024039309/credoq12025ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP gross margin (quarterly; long-term model 63-65%) Q3 FY25: first guide (2024-12-02) / reported actual",
+   "value": "0.61-0.63 / 0.638",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828024049564/credoq22025ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP operating expenses (quarterly) Q3 FY25: first guide (2024-12-02) / reported actual",
+   "value": "42-44 / 43.8",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828024049564/credoq22025ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP gross margin (quarterly; long-term model 63-65%) Q4 FY25: first guide (2025-03-04) / reported actual",
+   "value": "0.63-0.65 / 0.674",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828025009813/credoq32025ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP operating expenses (quarterly) Q4 FY25: first guide (2025-03-04) / reported actual",
+   "value": "50-52 / 52.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828025009813/credoq32025ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP gross margin (quarterly; long-term model 63-65%) Q1 FY26: first guide (2025-06-02) / reported actual",
+   "value": "0.64-0.66 / 0.676",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828025028827/credoq42025ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP operating expenses (quarterly) Q1 FY26: first guide (2025-06-02) / reported actual",
+   "value": "54-56 / 54.5",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828025028827/credoq42025ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP gross margin (quarterly; long-term model 63-65%) Q2 FY26: first guide (2025-09-03) / reported actual",
+   "value": "0.64-0.66 / 0.677",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000180779425000018/credoq12026ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP operating expenses (quarterly) Q2 FY26: first guide (2025-09-03) / reported actual",
+   "value": "56-58 / 57.3",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000180779425000018/credoq12026ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "claim (src 17, 16, 14, 13, 10, 116)",
+   "value": "Actual: non-GAAP opex 54.5 / 57.3 / 77.4 / 81.7 (FY26 releases [src 17, 16, 14, 13]), Q1 FY27 95.2 [src 10], Q2 FY27 102.8 [src 116].",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000180779425000018/credoq12026ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver opex derivation"
+  },
+  {
+   "item": "revenue (quarterly) Q3 FY26: first guide (2025-12-01) / reported actual",
+   "value": "335-345 / 407.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828025054428/credoq22026ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP gross margin (quarterly; long-term model 63-65%) Q3 FY26: first guide (2025-12-01) / reported actual",
+   "value": "0.64-0.66 / 0.686",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828025054428/credoq22026ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP operating expenses (quarterly) Q3 FY26: first guide (2025-12-01) / reported actual",
+   "value": "68-72 / 77.4",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828025054428/credoq22026ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP gross margin (quarterly; long-term model 63-65%) Q4 FY26: first guide (2026-03-02) / reported actual",
+   "value": "0.64-0.66 / 0.683",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026013205/credoq32026ex-9911.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP operating expenses (quarterly) Q4 FY26: first guide (2026-03-02) / reported actual",
+   "value": "76-80 / 81.7",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026013205/credoq32026ex-9911.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "claim (src 14, 13, 10, 116)",
+   "value": "Update 2026-12-01: the TTM rolls to Q3 FY26-Q2 FY27, 357.1 / 1,863.2 = 19.16% [src 14, 13, 10, 116]; intensity Q3 FY27 19.40% rising 0.239pt a quarter to 21.55% in Q4 FY29.",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026013205/credoq32026ex-9911.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver opex derivation"
+  },
+  {
+   "item": "revenue (quarterly) Q1 FY27: first guide (2026-06-01) / reported actual",
+   "value": "465-475 / 479.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026039474/credoq42026ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP gross margin (quarterly; long-term model 63-65%) Q1 FY27: first guide (2026-06-01) / reported actual",
+   "value": "0.67-0.69 / 0.68",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026039474/credoq42026ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP operating expenses (quarterly) Q1 FY27: first guide (2026-06-01) / reported actual",
+   "value": "86-90 / 95.2",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026039474/credoq42026ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "revenue (quarterly) Q2 FY27: first guide (2026-09-01) / reported actual",
+   "value": "525.0-535.0 / 540.2",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001807794/000162828026059795/credoq12027ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP gross margin (quarterly; long-term model 63-65%) Q2 FY27: first guide (2026-09-01) / reported actual",
+   "value": "0.67-0.69 / 0.676",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001807794/000162828026059795/credoq12027ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP operating expenses (quarterly) Q2 FY27: first guide (2026-09-01) / reported actual",
+   "value": "100.0-105.0 / 102.8",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001807794/000162828026059795/credoq12027ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "claim (src 10, 116)",
+   "value": "Q1-Q2 FY27 reported 49.3% / 50.2% non-GAAP net margin [src 10, 116].",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001807794/000162828026059795/credoq12027ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check non-GAAP net margin (FY2027 guide only; no past net-margin guide exists) FY2027 why"
+  },
+  {
+   "item": "revenue growth (annual) FY2027 guide as of 2026-12-01 (GAAP revenue growth y/y, \"more than 85%\"; within it optical revenue \"more than $600 million\" (ZeroFlap o\u2026",
+   "value": "0.85-None",
+   "basis": "guidance",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/09/08/credo-crdo-q1-2027-earnings-call-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP net margin (FY2027 guide only; no past net-margin guide exists) FY2027 guide as of 2026-09-01 (non-GAAP net income / revenue, \"in the vicinity of 50%\")",
+   "value": "0.5-0.5",
+   "basis": "guidance",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/09/08/credo-crdo-q1-2027-earnings-call-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "optical revenue (annual) FY2027 guide as of 2026-12-01 ($M, 'more than $600 million of optical revenue in fiscal 27' (Q1 FY27 call); on the Q2 FY27 call the CE\u2026",
+   "value": "600.0-None",
+   "basis": "guidance",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/09/08/credo-crdo-q1-2027-earnings-call-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "claim (src 22, 117, 58)",
+   "value": "For it: Credo funds 1.6T/3.2T AECs, ZF optics, ALC and OmniConnect [src 22, 117] and Marvell runs 20.8-22.3% at ~5x the scale [src 58].",
+   "basis": "claim",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/09/08/credo-crdo-q1-2027-earnings-call-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check non-GAAP operating expenses (quarterly) Q3 FY2027 why"
+  },
+  {
+   "item": "claim (src 22, 59)",
+   "value": "Real-world case: Credo's intensity fell from 61% (FY24) to 20.3% (FY26) and has held at 18.7-21.4% for five quarters as it funds 1.6T/3.2T AECs, ZF optics, NPO, ALC and OmniConnect [src 22] and DustP\u2026",
+   "basis": "claim",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/09/08/credo-crdo-q1-2027-earnings-call-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver opex derivation"
+  },
+  {
+   "item": "claim (src 22)",
+   "value": "The top customer's product mix is not disclosed; the term applies to copper and optical alike (the CFO says these hyperscalers buy more than AECs [src 22]).",
+   "basis": "claim",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/09/08/credo-crdo-q1-2027-earnings-call-transcript/",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver top_customer_pct derivation"
+  },
+  {
+   "item": "revenue growth (annual) FY2026: first guide (2026-02-09) / reported actual",
+   "value": "2.0-None / 2.0568",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026006370/feb20268-kex991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "claim (src 120)",
+   "value": "PATH (method of gate fix round 1, 2026-11-23): the share moves with the relative AI spend of the two buyer groups: the Big-4 group grows with Big-4 capex and the rest (xAI, neoclouds, others) with NV\u2026",
+   "basis": "claim",
+   "source_url": "/mnt/project-files/valuation/runs/2026-11-27/NVDA/supervisor.json",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver hs_self_funded derivation"
+  },
+  {
+   "item": "claim (src 12)",
+   "value": "Pairing (estimate, confidence low): each Credo quarter with the calendar quarter after the one it overlaps most (Q2 FY27 Aug-Oct 2026 with Q4 CY2026), because Credo bills ODMs, CMs and module makers \u2026",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026043303/crdo-20260502.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver copper_share derivation"
+  },
+  {
+   "item": "claim (src 117)",
+   "value": "The direction matches management: the CFO says ZF optics 'will start at a lower gross margin and improve with scale' and that the mix will 'weigh on gross margin in the near term', against a 'long-te\u2026",
+   "basis": "claim",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check non-GAAP gross margin (quarterly; long-term model 63-65%) Q3 FY2027 why"
+  },
+  {
+   "item": "claim (src 117)",
+   "value": "Built by product line, not set at the floor: $425.5M is 29.1% below '>$600M' and the CEO's 'more than 10 times this year' (Bill Brennan, CEO, Q2 FY27 call [src 117]).",
+   "basis": "claim",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check optical revenue (annual) FY2027 why"
+  },
+  {
+   "item": "claim (src 117)",
+   "value": "Cross-check: the CFO's 'long-term gross margin model of 63%-65%' [src 117] is a blended figure; the set's FY28-29 blend sits inside it.",
+   "basis": "claim",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver gm_copper derivation"
+  },
+  {
+   "item": "claim (src 117)",
+   "value": "Against it, new this print: the Q3 FY27 plan is $100-105M (CFO Dan Fleming [src 117]), 97-102% of Q2's 102.8 while revenue is guided +20%, ~15.8% of the guided revenue, and Q2 landed inside its range\u2026",
+   "basis": "claim",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver opex derivation"
+  },
+  {
+   "item": "claim (src 117)",
+   "value": "Q2 FY27 (2026-12-01): the quarter's largest end customer was ~50% of revenue (xAI; CEO Bill Brennan on the Q2 FY27 call [src 117]), up from 33% in Q1.",
+   "basis": "claim",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver top_customer_pct derivation"
+  },
+  {
+   "item": "claim (src 117, 11, 22)",
+   "value": "Update 2026-12-01 (Q2 FY27 customer mix): CEO Bill Brennan: 'one of our largest customers accelerated demand, representing approximately 50% of total revenue', and in Q&A named it 'xAI, the customer \u2026",
+   "basis": "claim",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver hs_self_funded derivation"
+  },
+  {
+   "item": "claim (src 117)",
+   "value": "Cross-check: management expects 'three to five customers' above 10% 'in the coming quarters' [src 117].",
+   "basis": "claim",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-credo-beats-q2-2027-estimates-shares-slide-93CH-5059953",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver hs_self_funded derivation"
+  },
+  {
+   "item": "claim (src 74)",
+   "value": "Why it stays below the floor: the Q1 start is capped by the 10-Q, the exit rate is read at its smallest, the module price at the 800G $400 with no 1.6T mix [src 74], and PICs at their foundry's ramp.",
+   "basis": "claim",
+   "source_url": "https://www.simpletechtrend.com/en/post/800g-vs-16t-optical-module-bom-teardown-en",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check optical revenue (annual) FY2027 why"
+  },
+  {
+   "item": "claim (src 30)",
+   "value": "IP licensing carries almost no cost (FY25 IP cost of revenue $171K on $12,476K [src 30]).",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828025033813/crdo-20250503.htm",
+   "checked": "2026-12-02",
+   "origin": "[supervisor driver gm_copper derivation]"
+  },
+  {
+   "item": "claim (src 58)",
+   "value": "Method (Kilian's card 2026-11-16 16:06Z, 'TTM intensity to Marvell's'): opex_q = revenue_q (before dc_mor) x intensity_q, intensity moving in a straight line from Credo's trailing-twelve-month level \u2026",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1835632/000183563226000022/q227_8kx812026ex-991.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver opex derivation"
+  },
+  {
+   "item": "claim (src 11)",
+   "value": "QUARTERS (2026-10-29): 0.33 every quarter: FY26 10-K end-customer D 33% (the FY figure is used for each FY26 quarter: an annual concentration figure applied to each base quarter, so the base quarters\u2026",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026060111/crdo-20260801.htm",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver top_customer_pct derivation"
+  },
+  {
+   "item": "claim (src 121, 122)",
+   "value": "Alternatives (judgment_alternatives hs_self_funded): the bound's ends (0.20, 0.50); xAI also carved out because its Colossus 2 sites are in Memphis, Tennessee and Southaven, Mississippi [src 121, 122\u2026",
+   "basis": "claim",
+   "source_url": "https://datacenterdynamics.com/en/news/spacexai-launching-two-additional-data-center-campuses-in-mississippi-to-further-expand-colossus-2",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver hs_self_funded derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Record since the guide was raised: Q1 FY27 at the midpoint, Q2 FY27 0.4pt under it.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check non-GAAP gross margin (quarterly; long-term model 63-65%) Q3 FY2027 why"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Against the build: the Q3 plan is flat on Q2 (102.8) while revenue is guided +20%, i.e. an intensity of ~15.8%, below every quarter since FY25, and Q2 landed inside its range (+0.3%).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check non-GAAP operating expenses (quarterly) Q3 FY2027 why"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "No record-adjusted figure: Credo has no past net-margin guide.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check non-GAAP net margin (FY2027 guide only; no past net-margin guide exists) FY2027 why"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "FY28 onward drops ~7pt on the 15% minimum tax the 10-K expects from FY2028.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check non-GAAP net margin (FY2027 guide only; no past net-margin guide exists) FY2027 why"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "The CEO's new ZF statement, 'Credo's second billion-dollar scale franchise', 'I think we see that happening in fourth quarter of 2027', fits the booked exit month (200k a month at $400 = $960M a year); read as the whole quarter at $250M it adds ~$81M to Q4 FY27 and is sized in judgment_alternatives optical_share.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check optical revenue (annual) FY2027 why"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Against it: management has now said '>$600M' / '>10x' three times and beat all 9 first quarterly revenue guides.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor guidance_check optical revenue (annual) FY2027 why"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "The tension (an implied 2027 ratio near LightCounting's 2031 level) is real, which is why this is your call.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor judgment call: Optical market CY2027: keep LightCounting's +76% ($63.9B) or tie CY2027 to Big-4 capex by\u2026 why"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Seasonality: none usable (FY25-26 quarter shares are the AEC ramp, not a calendar pattern).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver copper_share derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Not disclosed by line; solved from the reported blended non-GAAP gross margin with optics at their booked margin.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver gm_copper derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Base (0.6814 - 0.04494 x 0.65) / 0.95506 = 68.29% (FY26).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver gm_copper derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Q1 FY27 68.24% ((0.680 x 479.0 - 0.65 x 35.0) / 444.0).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver gm_copper derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "FY28-29 67.48%: price pressure on 1.6T AECs once cables on competing retimer silicon ship.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver gm_copper derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Alternatives (judgment_alternatives gm_copper): no price response; the full 17.5% chip gap on the contested volume; the 7.5% cut on all 1.6T volume; the full gap on all 1.6T volume; the CFO's long-term 63%-65% model split by line (a 64% or a 63% blend, optics at their booked margin, copper the remainder).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver gm_copper derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "The plan-level alternative (Q3 at the record-adjusted 104.4, then the same straight line to 21.55%) is sized in judgment_alternatives opex with the company-plan intensity, the TTM held and Astera Labs' 26.6%.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver opex derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Formula: each segment's revenue = TAM x share x 1000 x (1 - 0.33) / (1 - top_customer_pct).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver top_customer_pct derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "At the base path the factor is 1.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver top_customer_pct derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Moving the driver to T means the top customer buys less (or more) while every other customer stays as the TAM x share build says: total revenue scales by 0.67 / (1 - T) and the top customer's revenue by T x 0.67 / (0.33 x (1 - T)).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver top_customer_pct derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Variant view: on the direct-billing basis (43%) the same customer-loss story is larger; the end-customer basis is used because the sourcing decision is the end customer's.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver top_customer_pct derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "The term is 1 at 0.33, so it moves revenue only in scenarios.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver top_customer_pct derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "The term keeps 0.33 in that slot and forward, as for the FY26 quarters whose 10-Q tops (35% / 42% / 39%) were not booked: the term is the 10-K end-customer reference at which the factor is 1, the actual quarters are calibrated through the shares, and the forward revenue is set by the shares; a forward level other than 0.33 would rescale revenue the share build already sets.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver top_customer_pct derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "The thesis trigger on this customer is re-written in thesis_triggers.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver top_customer_pct derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Quarter value = mean over the quarter's three months of us_share x early_stage x sum over active states of share x weights of the scenarios it is in (shared_drivers.quarters on Credo's fiscal quarter ends).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver dc_mor derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "The haircut is applied on Credo's own quarter ends with no lag (estimate; the lag between Credo's shipments and the racks' capitalisation is not disclosed): Q1-Q4 FY28 0.29%, 14.41%, 14.69%, 15.24%, Q1-Q4 FY29 6.21%, 1.69%, 0.85%, 0.85%; year means FY27 0.00%, FY28 11.16%, FY29 2.40%.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver dc_mor derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Applied as segment revenue x (1 - (1 - hs_self_funded) x dc_mor) on both segments (Kilian 2026-11-16: revenue from self-funding hyperscalers untouched); opex unchanged (a delayed build defers revenue, not R&D).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver dc_mor derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Timing alternatives: the options of the project's NVDA moratorium-timing card (runs/2026-11-09/NVDA card 6), built with the shared formula on Credo's fiscal quarter ends and sized in judgment_alternatives dc_mor.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver dc_mor derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "From 2026-12-01 the haircut falls on a larger share of revenue, because hs_self_funded is rebased to the Q2 FY27 customer mix (xAI ~50%).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver dc_mor derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Kilian 2026-11-16 (carve-out card): revenue from the self-funding hyperscalers (Microsoft, Amazon, Alphabet, Meta) is left untouched by the moratorium haircut; dc_mor applies to the rest.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver hs_self_funded derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Q2 FY27 slot 0.35 (estimate, confidence low): the set counts only the top three end customers as Big-4, as before (moderately conservative); with xAI ~50%, the other two of the top three are each at least 10% and together at most 50%, so their share is between 0.20 and 0.50; 0.35 is the middle of that bound (customer names and the other shares are not disclosed; the 10-Q end-customer table will show them).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver hs_self_funded derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Result Q2 FY27-Q4 FY29: 0.3500 / 0.3544 / 0.3370 / 0.3200 / 0.3035 / 0.3081 / 0.3128 / 0.3176 / 0.3224 / 0.3113 / 0.3005.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-02",
+   "origin": "supervisor driver hs_self_funded derivation"
+  }
+ ],
+ "note": "Gate round 1 fix. New sources 151 (Wccftech on GF Securities' Jeff Pu, 2028 orbital racks), 152 (Tom's Hardware, Musk's orbital ramp), 153 (IEEE ComSoc on Dell'Oro 2Q-2026 actuals), each opened with source_snap.py. New cards 20 (gm_copper) and 21 (optical_tam) wait for the clean gate with cards 18-19. after_fix.py: READY. Research target (12m) 163.19 (was 162.62, +0.35%)."
+}
