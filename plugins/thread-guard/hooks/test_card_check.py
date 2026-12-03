@@ -95,6 +95,7 @@ def main():
     R += gate_tests()
     R += street_tests()
     R += named_round_tests()
+    R += dollar_label_tests()
     shutil.rmtree(VAL, ignore_errors=True)
     print(f'{sum(R)}/{len(R)} passed')
     sys.exit(0 if all(R) else 1)
@@ -272,6 +273,29 @@ def named_round_tests():
     R.append(check('named: an ungated round the message names is refused even if the session never touched it', r, True, 'runs/2026-12-03/CRDO: no citation gate', r))
     r = run(work + [bash('ls runs/2026-12-03/CRDO', 'l1'), res('l1'), msg(ctx.replace('CRDO 2027', 'CRDO (runs/2026-12-02/CRDO) 2027', 1)), res('m1')], card(q=q))
     R.append(check('named: naming an older round does not hide a newer ungated round of the same name', r, True, 'runs/2026-12-03/CRDO', r))
+    return R
+
+
+def dollar_label_tests():
+    """2026-12-03 (SNOW post-print round): a label starting with "$" could never match its section ("$" was dropped from the
+    label but the line prefix allowed no "$"), so the card was refused however the message was written."""
+    R = []
+    labs = ['$1M-customer growth', '+5% capex']
+    ctx = ('SNOW product revenue for FY2028 rests on how fast customers above $1M of trailing product revenue grow; the set books '
+           'the count from the last four quarters of filed customer adds, which is why it is a judgment call. '
+           'Street FY2028 revenue ($M): 6,100 (Zacks, 2026-12-02); booked 6,180 (+1.3% vs Street).\n\n')
+    sec = ('**$1M-customer growth**: builds revenue from the filed count of $1M+ customers and their net revenue retention. '
+           'Research target 210.00 (+1.2%). Source: https://investors.snowflake.com\n'
+           '**+5% capex**: adds hyperscaler capex read-through to consumption. Research target 214.00 (+3.1%). '
+           'Source: https://investors.snowflake.com/financials\n')
+    q = 'Pick the SNOW FY2028 product revenue driver'
+    r = run([msg(ctx + sec), res('m1')], card(labs, q=q)); R.append(check('$ label: section starting "$1M-customer growth" matches', r, False, reason=r))
+    r = run([msg(ctx + sec.replace('**$1M-customer', '**1M-customer')), res('m1')], card(labs, q=q))
+    R.append(check('$ label: section written without the "$" still matches', r, False, reason=r))
+    r = run([msg(ctx + sec.replace('**$1M-customer growth**', 'Customer growth')), res('m1')], card(labs, q=q))
+    R.append(check('$ label: no section of its own is still refused', r, True, 'option 1 "$1M-customer growth" has no section', r))
+    r = run([msg(ctx + sec.replace('**+5% capex**', '**5% capex**')), res('m1')], card(labs, q=q))
+    R.append(check('+ label: section without the "+" still matches', r, False, reason=r))
     return R
 
 

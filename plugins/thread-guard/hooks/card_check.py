@@ -98,7 +98,10 @@ PREFIX = (r'^[ \t>]*(?:[-*+•]|\d+[.)])?[ \t]*(?:#{1,6}[ \t]*)?(?:\*\*|__|\*)?[
 def _label_re(label):
     words = re.findall(r'\w+|[^\w\s]', label)
     words = [re.escape(w) for w in words if re.match(r'\w', w)] or [re.escape(label.strip())]
-    return re.compile(PREFIX + r'[\W_]*'.join(words), re.I | re.M)
+    # leading punctuation of the label ("$1M-customer growth", "+5% capex", "~30x") is matched as written, or left out
+    lead = re.match(r'[^\w\s]+', label.strip())
+    lead = r'(?:' + re.escape(lead.group(0)) + r'[ \t]*)?' if lead else ''
+    return re.compile(PREFIX + lead + r'[\W_]*'.join(words), re.I | re.M)
 
 
 def fiscal_years(text):
