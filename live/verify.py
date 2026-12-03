@@ -81,16 +81,32 @@ def fail(why, fix, **kw):
     sys.exit(1)
 
 
+def pre_open(version):  # True when the run's timestamp is a weekday before the 9:30am ET open (the gate starts at 9:25)
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+    try: t = dt.datetime.fromisoformat((version or '').replace('Z', '+00:00')).astimezone(ZoneInfo('America/New_York'))
+    except ValueError: return False
+    return t.time() < dt.time(9, 30)
+
+
 def chains(path):  # live.yml's last step: no researched name may be left without a chain quoted in the session
     p = json.load(open(path))
-    bad = {s: reason(s, p.get('remark_failed') or {}, False) for s, f in sorted((p.get('remark_failed') or {}).items())
-           if f.get('code') in CHAIN_CODES or (f.get('pull') or {}).get('code') in CHAIN_CODES}
+    # Not failures (2026-12-03, every red live run 12-02/12-03 was one of these): a name still holding a leg pulled
+    # earlier in the session (remark.py keeps only legs whose market_date is the session, kept_leg_utc), and any run
+    # before the 9:30am ET open, when no chain can be quoted in the session yet (both sources quote the prior close).
+    early = pre_open(p.get('version'))
+    fails = {s: f for s, f in (p.get('remark_failed') or {}).items()
+             if f.get('code') in CHAIN_CODES or (f.get('pull') or {}).get('code') in CHAIN_CODES}
+    kept = sorted(s for s, f in fails.items() if 'kept_leg_utc' in f or 'kept_leg_utc' in (f.get('pull') or {}))
+    bad = {} if early else {s: reason(s, fails, False) for s in sorted(fails) if s not in kept}
     nq = sorted(p.get('remark_nasdaq') or {})
     if bad:
         fail(f'{len(bad)} researched name(s) have no option chain quoted in this session from Cboe or Nasdaq; they were not '
              're-marked (never built on a stale chain)', 'read the reasons below; a Nasdaq parse error means nasdaq_chain.py '
              'needs a fix, then live/nightly.sh push', stale=bad, nasdaq_fallback=nq, version=p.get('version'))
-    print(json.dumps(dict(live_verify='ok', checked='chains', nasdaq_fallback=nq, version=p.get('version'))))
+    print(json.dumps(dict(live_verify='ok', checked='chains', nasdaq_fallback=nq, version=p.get('version'),
+                          **({'pre_open_not_checked': sorted(fails)} if early and fails else {}),
+                          **({'kept_session_leg': kept} if kept and not early else {}))))
 
 
 def main():
