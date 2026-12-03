@@ -143,6 +143,26 @@ def gate_tests():
     r = run(base + [ung, res('b3')], card()); R.append(check('gate: allow-ungated does not skip the reasoning check', r, True, 'No context message', r))
     allow = bash('python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py allow-next --why "Kilian 11-13 3:10am ET: just give me a bare yes/no card"', 'b4')
     r = run(base + [allow, res('b4')], card()); R.append(check('gate: allow-next does not skip the gate', r, True, 'runs/2026-11-15/AMAT', r))
+    # 2026-12-03 (AMZN 12-02): rows only Kilian can close go on the set's own cards from gate round 2 on
+    rd3 = 'runs/2026-11-20/CRDO'; t3 = [bash(f'ls /mnt/project-files/valuation/{rd3}/', 'e0'), res('e0')]
+    q3 = 'Pick the CRDO commerce report date'
+    rows3 = [{'item': 'publication date of this forecast', 'value': 'published date', 'result': 'not_found'},
+             {'item': 'Q4 FY2026 stores ex-ads $169,460M = guide midpoint less AWS and ads', 'value': '$169,460M', 'result': 'back_solved'}]
+    put(f'{rd3}/supervisor.json', {'judgment_calls_for_kilian': []}, age=100)
+    put(f'{rd3}/update.json', {'gate_rounds': [{}, {}, {}]}, age=100)
+    put(f'{rd3}/gate/checklist.json', {}, age=60); put(f'{rd3}/gate/merged.json', {'failures': rows3}, age=50)
+    put(f'{rd3}/citation_audit.json', {'clean': False, 'open_failures': rows3}, age=40)
+    r = run(t3 + good, card(q=q3)); R.append(check('gate r3: a row no card names refuses, and says how to card it', r, True, 'gate_rN_row', r))
+    put(f'{rd3}/supervisor.json', {'judgment_calls_for_kilian': [{'item': 'src 83 date', 'status': 'open', 'gate_r3_row': 'publication date of this forecast'}]}, age=100)
+    r = run(t3 + good, card(q=q3)); R.append(check('gate r3: every open row is must-card or named by a card -> cards go out', r, False, reason=r))
+    put(f'{rd3}/citation_audit.json', {'clean': False, 'open_failures': rows3 + [{'item': 'Scenario bear', 'result': 'arithmetic'}]}, age=40)
+    r = run(t3 + good, card(q=q3)); R.append(check('gate r3: an extra open row no card names still refuses', r, True, 'not clean', r))
+    put(f'{rd3}/citation_audit.json', {'clean': False, 'open_failures': rows3}, age=40)
+    put(f'{rd3}/update.json', {'gate_rounds': [{}]}, age=100)
+    r = run(t3 + good, card(q=q3)); R.append(check('gate r1: carded rows do not open the gate in round 1', r, True, 'not clean', r))
+    put(f'{rd3}/update.json', {'gate_rounds': [{}, {}, {}]}, age=100)
+    put(f'{rd3}/gate/merged.json', {'failures': rows3}, age=20)
+    r = run(t3 + good, card(q=q3)); R.append(check('gate r3: before the fix pass (merge newer than the audit) still refused', r, True, 'merged with 2 failures', r))
     # driver sets
     put('driver_models/MOD/set.json', {}, age=20)
     dtouch = [bash('python3 drv.py run MOD --no-combine', 'd0'), res('d0')]

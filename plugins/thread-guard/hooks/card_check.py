@@ -42,6 +42,9 @@ valuation card: the symbol touched last.
   driver set driver_models/SYM[/quarterly]: clean = gate.json with clean true, written after set.json.
 Exception (the gate-round cap (gate_rounds.py), Kilian 2026-11-18): after gate round 2, when every row still open is a must-card row
 (gate/must_card.json: unsupported / trend_only / back_solved), the round counts as clean for cards: those rows are carded now.
+Also from gate round 2 on, after the fix pass (citation_audit.json newer than the merge), a round whose every open row is a
+must-card row or is named by one of the set's open cards (judgment_calls_for_kilian gate_rN_row / gate_row) counts as clean
+for cards (2026-12-03, AMZN 12-02: rows only Kilian's answer could close, and no card allowed while they were open).
 Open (no gate yet or still running) or failed -> refused. A card that is not gated (e.g. a driver-set approval before
 the build) needs a logged override:
     python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py allow-ungated --why "<what the card is and why no gate applies>"
@@ -282,8 +285,22 @@ def gate_status(key):
             else: left = merged.get('failures') or []
             if left and all(f.get('result') in MUST for f in left):
                 return 'clean', f'{name}: only must-card rows open ({len(left)}, gate round {mc.get("round")}; the gate-round cap (gate_rounds.py)): card them now'
+        # 2026-12-03 (AMZN 12-02: after round 3 the open rows were a back-solved guide use, a report date only Kilian could state and
+        # an engine finding fixed in code; each could close only on his answer, and no card could go out while they were open): from
+        # gate round 2 on, once the fix pass has run (citation_audit.json written after the merge), a round whose every open row is a
+        # must-card row or is named by one of the set's own cards (judgment_calls_for_kilian gate_rN_row / gate_row) counts as clean
+        # for cards. Those cards are the only route left; any open row no card names still refuses.
+        if a and ta and (tm is None or ta >= tm) and (tc is None or (tm or 0) >= tc) and _gate_round(rd) >= 2:
+            left = [f for f in (a.get('open_failures') or []) if f.get('status') != 'accepted_by_kilian']
+            rows = _card_rows(_load(f'{rd}/supervisor.json') or {})
+            if left and all(f.get('result') in MUST or any(_row_match(r, f) for r in rows) for f in left):
+                return 'clean', (f'{name}: every open row ({len(left)}, gate round {_gate_round(rd)}) is a must-card row or is named by '
+                                 f'one of the set\'s cards: card them now')
         if a and ta and (a.get('clean') is False or a.get('open_failures')) and (tm is None or ta >= tm):
-            return 'failed', f'{name}: citation_audit.json not clean ({len(a.get("open_failures") or a.get("failures") or [])} open failures)'
+            n_ = len(a.get("open_failures") or a.get("failures") or [])
+            return 'failed', (f'{name}: citation_audit.json not clean ({n_} open failures)' + (
+                '; from gate round 2 on, a row only Kilian can close goes on a card: add one to judgment_calls_for_kilian with '
+                'gate_rN_row = the row\'s item text, and the card can go out' if _gate_round(rd) >= 2 else ''))
         if merged is not None and (ta is None or tm > ta):
             nf = len(merged.get('failures') or [])
             if nf: return 'failed', (f'{name}: gate merged with {nf} failures and no clean citation_audit.json since '
@@ -304,6 +321,31 @@ def gate_status(key):
     if g.get('clean') is not True:
         return 'failed', f'{name}: gate.json clean={g.get("clean")}, open: {"; ".join(map(str, g.get("open") or []))[:300]}'
     return 'clean', f'{name}: gate.json clean'
+
+
+def _gate_round(rd):
+    """Gate rounds logged for a round folder (update.json gate_rounds), or the round in gate/must_card.json."""
+    u = _load(f'{rd}/update.json') or {}; mc = _load(f'{rd}/gate/must_card.json') or {}
+    return max(len(u.get('gate_rounds') or []), int(mc.get('round') or 0))
+
+
+def _norm(t): return re.sub(r'[^a-z0-9.%$]+', ' ', str(t or '').lower()).strip()
+
+
+def _row_match(row, f):
+    """A card's gate row names this open gate row (same test as small_flag._row_match)."""
+    a, b = _norm(row), _norm(f.get('item'))
+    if not a or not b: return False
+    return a == b or a in b or b in a or a == _norm(f"{f.get('item')} = {f.get('value')}")
+
+
+def _card_rows(S):
+    """Gate rows the set's open cards are about: judgment_calls_for_kilian[].gate_rN_row / gate_row."""
+    out = []
+    for c in S.get('judgment_calls_for_kilian') or []:
+        if not isinstance(c, dict) or str(c.get('status') or '').lower().startswith(('decided', 'withdrawn')): continue
+        out += [v for k, v in c.items() if (re.fullmatch(r'gate_r\d+_row', str(k)) or k == 'gate_row') and isinstance(v, str) and v.strip()]
+    return out
 
 
 SYM_DATE = re.compile(r'\b(' + SYM + r')[ \t]+(?:update[ \t]+)?(?:round[ \t]+)?(?:(?:dated|of|from|on)[ \t]+)?(20\d\d-\d\d-\d\d)\b')
