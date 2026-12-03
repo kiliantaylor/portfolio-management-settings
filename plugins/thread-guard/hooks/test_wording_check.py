@@ -7,6 +7,8 @@ json.dump({'ai': {'ANET': 'semis_ai loading 0.38 >= 0.30', 'AMD': 'watchlist sem
                   'CRDO': 'watchlist semi', 'INTC': 'watchlist semi', 'TSM': 'watchlist semi'},
            'covered': ['ABT', 'AMAT', 'AVGO', 'CRDO', 'INTC', 'NFLX', 'NVDA', 'T', 'DY', 'TT', 'BE']}, open(FIX, 'w'))
 os.environ['WORDING_AI_FIXTURE'] = FIX
+LADDER = os.path.join(os.path.dirname(FIX), 'ladder.jsonl'); open(LADDER, 'w').close()
+os.environ['LADDER_LOG'] = LADDER  # unopenable: source_ladder.py rows go to a temp log
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wording_check as W
 HOOK = W.__file__
@@ -45,6 +47,11 @@ BAD = {
                  '\u25cb Start the update round on today\u2019s close (4:25pm ET)', "I'll start the round after the close.",
                  'It goes live at the nightly.', "I'll rebuild the Sheet tomorrow.", "We'll wait for the close to run it.",
                  'The new target goes live tonight.', 'The fix lands with the next nightly.', 'I will publish it this evening.'],
+    # unopenable (RULES 40): the GOOGL review thread lines and other ways of saying a page did not open, with no ladder logged
+    'unopenable': ["The Goldman, Benzinga and Beth Kindig pages wouldn't open.", 'The Benzinga article failed to load.',
+                   'The I/O Fund post is paywalled.', 'The Goldman note returns a real 404.', 'Medium blocked the fetch of that piece.',
+                   'Could not access https://www.goldmansachs.com/insights/x.', 'The source is behind a login wall.',
+                   'The PDF timed out twice.', 'Seeking Alpha page was inaccessible.'],
 }
 GOOD = ['Research target (12m) 120, upside 140, downside 80.', 'Target 120 (+4% change); +12% upside vs the last price.',
         'Upside of 15% from the last close.', 'The gap is 1.1B (5%); fixing it now.', 'Filed at 8:28am ET.', 'These risks bear on the multiple.',
@@ -69,12 +76,52 @@ GOOD = ['Research target (12m) 120, upside 140, downside 80.', 'Target 120 (+4% 
         # no-defer: work started now, past tense, outside events, automated job schedules
         'Starting the CRDO round now.', 'I started it at 10:38am ET.', 'Credo reports tomorrow after the close.',
         "I'll run the post-print update once Credo reports after the close.", 'The nightly re-marks the close.',
-        'The live job runs next at 1pm ET.', 'Run the gate']
+        'The live job runs next at 1pm ET.', 'Run the gate',
+        # unopenable: pages that opened, non-page blocks, the rule itself
+        'Every page opened.', 'The Benzinga article opened via its node URL.', 'The PR is blocked on review.',
+        'Never say a page would not open unless source_ladder.py shows every route failed (RULES 40).',
+        'None of the pages were blocked.', 'The forecast checks refuse a stale source.']
 
 
 def run(ev):
     r = subprocess.run([sys.executable, HOOK], input=json.dumps(ev), capture_output=True, text=True)
     return json.loads(r.stdout) if r.stdout.strip() else None
+
+
+def ladder_flow():
+    """unopenable end to end: refused until every route is logged and each logged search / fetch is in the transcript."""
+    import importlib
+    sys.path.insert(0, W.VAL); L = importlib.import_module('source_ladder')
+    n, U = 0, 'https://www.goldmansachs.com/insights/articles/gone-note'
+    claim = f'The Goldman note ({U}) returns a real 404.'
+    d = tempfile.mkdtemp(); tp = os.path.join(d, 't.jsonl'); open(tp, 'w').close()
+    def tx(*uses):
+        with open(tp, 'w') as f:
+            for i, (name, inp) in enumerate(uses):
+                f.write(json.dumps({'message': {'content': [{'type': 'tool_use', 'id': f'u{i}', 'name': name, 'input': inp}]}}) + '\n')
+    P = W.unopenable_claims(claim, tp); assert P and 'no route was tried' in P[0], P; n += 1
+    gone = lambda url, timeout=40: (404, 'text/html', b'<html><title>Not found</title></html>', url)
+    L.exhaust(U, get=gone, run=lambda url: dict(status=404, text='', title='404'))
+    P = W.unopenable_claims(claim, tp); assert P and 'fetch_tool' in P[0] and 'syndicated' in P[0], P; n += 1
+    L.log_agent(U, 'fetch_tool', 'WebFetch got HTTP 404 Not Found page')
+    L.log_agent(U, 'syndicated', 'no Yahoo, Nasdaq, Finviz or MarketBeat copy in the results', query='goldman gone note yahoo finance')
+    L.log_agent(U, 'author_original', 'no companion post on the author page or Substack', query='goldman gone note substack')
+    P = W.unopenable_claims(claim, tp); assert P and 'fetch_tool' in P[0], P; n += 1        # logged, but not in this thread's tool calls
+    tx(('WebFetch', {'url': U, 'prompt': 'x'}), ('WebSearch', {'query': 'goldman gone note yahoo finance'}))
+    P = W.unopenable_claims(claim, tp); assert P and 'author_original' in P[0], P; n += 1   # one search still missing
+    tx(('WebFetch', {'url': U, 'prompt': 'x'}), ('WebSearch', {'query': 'goldman gone note yahoo finance'}),
+       ('WebSearch', {'query': 'Goldman gone note Substack'}))
+    assert W.unopenable_claims(claim, tp) == []; n += 1
+    assert any(r.get('kind') == 'verified' for r in L.rows(U)); n += 1
+    assert W.unopenable_claims(claim, None) == []; n += 1                                  # verified rows count in other threads
+    U2 = 'https://en.wikipedia.org/wiki/Example'
+    ok = lambda url, timeout=40: (200, 'text/html', ('<html><title>Example</title><body>' + 'text ' * 400 + '</body></html>').encode(), url)
+    L.exhaust(U2, get=ok, run=lambda url: dict(status=200, text='text ' * 400, title='Example'))
+    P = W.unopenable_claims(f'The page {U2} would not open.', tp); assert P and 'opens' in P[0], P; n += 1
+    out = run({'tool_name': 'mcp__hearthbot__post_message', 'transcript_path': tp,
+               'tool_input': {'text': "The Goldman, Benzinga and Beth Kindig pages wouldn't open."}})
+    assert out and 'unopenable' in out['hookSpecificOutput']['permissionDecisionReason'], out; n += 1
+    return n
 
 
 def main():
@@ -136,6 +183,7 @@ def main():
     with open(dt_, 'w') as f:  # Kilian asked for the close: his timing passes
         f.write(json.dumps({'type': 'user', 'message': {'content': '<relay from="coordinator"><cited author="user" id="c3">run the CRDO round after the close today</cited></relay>'}}) + '\n')
     assert run(dev) is None; n += 1
+    n += ladder_flow()
     print(f'OK {n} checks')
 
 

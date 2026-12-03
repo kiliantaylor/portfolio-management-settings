@@ -49,6 +49,10 @@ space"). Each rule below was a standing memory rule; the hook refuses the call a
                    print, once the 10-Q files), schedules of automated jobs, and any timing Kilian himself asked for in this
                    thread (his message names the time).
 
+  unopenable       saying a page, link or source would not open, failed to load, is paywalled, 404s or timed out, unless
+                   valuation/source_ladder.py logged every route for that linked page and each logged search and fetch is in
+                   this thread's own tool calls (RULES 40). A route that opened a copy must be linked in the same sentence.
+
 Not checked: URLs, Markdown link targets and `inline code` / ``` blocks (file and key names keep fair_value, bull/bear
 aliases, forecast_lint.py). Quoting Kilian's own words or an outside title verbatim is the only reason for an override:
     python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/wording_check.py allow-next --why "<what is quoted and why it must stay verbatim>"
@@ -256,6 +260,89 @@ def deferrals(raw):
         if not w: continue
         if PAST.search(sent) and not re.search(r"\b(?:will|'ll|has to|have to|must|needs? to|going to)\b", sent, I): continue
         out.append(sent.strip()[:140])
+    return out
+
+
+# unopenable (RULES 40): never say a page, link or source would not open (failed to load, paywalled, 404s, blocked ...) unless
+# valuation/source_ladder.py shows every route tried and failed for that page, and the thread's own tool calls show the
+# searches and fetches it logged.
+UNOPEN = re.compile(
+    r"\b(?:could(?:n't| not)|can(?:'t|not| not)|would(?:n't| not)|won't|will not|did(?:n't| not)|does(?:n't| not)|do(?:n't| not)|"
+    r"unable to|fail(?:ed|s|ing)? to|refus(?:ed|es) to)\s+(?:be\s+|get\s+|even\s+)?(?:open|load|fetch|access|reach|retrieve|"
+    r"render|resolve|opened|loaded|fetched|accessed|reached|retrieved|rendered|resolved)\b"
+    r"|\b(?:is|was|are|were|be|been|got|gets?|seems?|looks?|stays?|remained|remains?)\s+(?:\w+\s+)?(?:paywalled|blocked|inaccessible|"
+    r"unreachable|unavailable|unopenable|dead|gone|walled|gated|broken|offline|taken down)\b"
+    r"|\bbehind (?:a |the |its )?(?:pay|login|log-in|sign-?in|registration|subscriber|subscription)[- ]?wall\b|\bpaywall(?:ed)?\b"
+    r"|\b(?:unopenable|inaccessible|unreachable|unretrievable)\b|\bnot (?:openable|accessible|reachable|retrievable|loadable)\b"
+    r"|\b(?:returns?|returned|returning|gives?|gave|throws?|threw|hits?|got|answers?|answered)\s+(?:a\s+|an\s+|only\s+)?(?:real\s+|hard\s+)?"
+    r"(?:HTTP\s+)?(?:4\d\d|5\d\d|error|timeout|captcha|cloudflare)\b|\btim(?:ed|es) out\b|\b(?:404|403|410)s?\b"
+    r"|\b(?:blocks?|blocked|refus(?:es|ed)|rejects?|rejected|denie[sd]|den(?:y|ying))\s+(?:the\s+|our\s+|my\s+|a\s+|an\s+|its\s+|every\s+)?"
+    r"(?:\w+\s+)?(?:fetch(?:es)?|requests?|access|downloads?|crawl|loads?|scrap\w*|bots?|scripts?)\b", I)
+UN_PAGE = re.compile(r"\b(?:pages?|links?|url|urls|sites?|websites?|articles?|sources?|pdfs?|reports?|posts?|notes?|blogs?|stor(?:y|ies)|"
+                     r"documents?|papers?|substack|medium|feeds?|transcripts?|releases?|pieces?|web|address(?:es)?|copy|copies|"
+                     r"columns?|interviews?|decks?)\b|https?://|\b[\w-]+\.(?:com|org|net|io|co)\b", I)
+UN_OK = re.compile(r"\b(?:none of (?:the|them|these)|no (?:page|source|link)s? (?:was|were|is|are)|nothing (?:was|is)|every (?:page|source|link)s? "
+                   r"(?:opened|loaded)|all (?:pages|sources|links) (?:opened|loaded))\b"
+                   r"|\b(?:source_ladder|RULES(?:\.md)?\s*40)\b[^.\n]*\b(?:never|unless|until|only (?:when|after)|refus\w*|not permitted)\b"
+                   r"|\b(?:never|unless|until|only (?:when|after)|refus\w*|not permitted)\b[^.\n]*\b(?:source_ladder|RULES(?:\.md)?\s*40)\b", I)
+URL_RX = re.compile(r"https?://[^\s)\]>\"'`]+")
+FETCH_TOOLS = re.compile(r"^(?:WebFetch|Agent|Task|mcp__.*navigate.*|mcp__claude-in-chrome__browser_batch|mcp__.*get_page_text.*)$")
+
+
+def _tool_calls(path):
+    """(fetch texts, search queries) of this thread's own tool calls, lower-cased."""
+    F, Q = [], []
+    for e in _entries(path) if path else []:
+        c = (e.get('message') or {}).get('content')
+        for b in c if isinstance(c, list) else []:
+            if b.get('type') != 'tool_use': continue
+            n, inp = b.get('name') or '', b.get('input') or {}
+            if n == 'WebSearch': Q.append(re.sub(r'\s+', ' ', str(inp.get('query') or '')).strip().lower())
+            elif FETCH_TOOLS.match(n): F.append(json.dumps(inp).lower().replace('\\/', '/'))
+    return F, Q
+
+
+def unopenable_claims(raw, path=None):
+    """Sentences that say a page did not open with no complete proof from valuation/source_ladder.py (RULES 40)."""
+    t = re.sub(r'```.*?```', ' ', _norm(raw or ''), flags=re.S)
+    sents = [s for s in re.split(r'(?<=[.!?;])\s+(?=[A-Z(*\[`-])|\n', t) if s.strip()]
+    hits = []
+    for sent in sents:
+        prose = re.sub(r'\]\([^)\s]*\)', ']', URL_RX.sub(' ', sent)).replace('`', ' ')
+        if not UNOPEN.search(prose) or UN_OK.search(prose): continue
+        urls = list(dict.fromkeys(u.rstrip('.,;:') for u in URL_RX.findall(sent)))
+        if not (UN_PAGE.search(prose) or urls): continue
+        hits.append((sent, urls))
+    if not hits: return []
+    try:
+        sys.path.insert(0, VAL); import source_ladder as L
+    except Exception as e:
+        return [f'"{s.strip()[:100]}": cannot read the proof (valuation/source_ladder.py: {type(e).__name__})' for s, _ in hits]
+    F, Q = _tool_calls(path)
+    def seen(r):
+        u = L.norm(r.get('url'))
+        if r.get('rung') == 'fetch_tool': return any(u in f for f in F)
+        if r.get('rung') == 'wayback_fetch': return any(u in f and 'archive.org' in f for f in F)
+        if r.get('query'): return re.sub(r'\s+', ' ', r['query']).strip().lower() in Q
+        return bool(r.get('tried'))
+    out = []
+    for sent, urls in hits:
+        short = sent.strip()[:100]
+        claimed = [u for u in urls if L.rows(u)]
+        if not claimed:
+            out.append(f'"{short}": ' + ('no route was tried for ' + ', '.join(urls[:3]) if urls else 'name the page: link the URL that did not open')
+                       + '; run source_ladder.py exhaust URL, then log fetch_tool, syndicated and author_original')
+            continue
+        for u in claimed:
+            st = L.status(u, seen=seen)
+            why = L.refusal(u, st)
+            copies = [c for c in st['opened'].values() if c]
+            if not why and copies and not any(L.norm(c) in ' '.join(L.norm(x) for x in urls) for c in copies):
+                why = f'{u}: a copy opened ({", ".join(copies[:2])}); use it and link it in the same sentence'
+            if why: out.append(f'"{short}": {why}')
+            else:
+                try: L.mark_verified(u)
+                except OSError: pass
     return out
 
 
@@ -491,6 +578,11 @@ def problems(text, tool='', table=None, path=None):
     if df: P.append(f'no-defer: found {", ".join(repr(h) for h in df[:3])}; approved work goes ahead now, never scheduled for later '
                     '(after the close, at the nightly, tonight, tomorrow, a clock time) unless Kilian named that time himself. '
                     'Start it in this turn and say so (RULES 33, Kilian 2026-12-02 "work goes ahead immediately")')
+    un = unopenable_claims(text, path)
+    if un: P.append(f'unopenable: found {"; ".join(un[:3])}. Never say a page would not open unless every route was tried and '
+                    'failed: python3 /mnt/project-files/valuation/source_ladder.py exhaust URL (direct, browser, canonical/node URL, '
+                    'Wayback, archive.today), then log the fetch tool, a search for syndicated copies and the author\'s original or '
+                    'companion post (RULES 40)')
     ai = ai_suggestions(text)
     if ai: P.append(f'ai-name: found {"; ".join(ai[:3])}; no new AI names by ai_cap.py\'s definition: no AI idea, pick or '
                     'research suggestion (RULES 1). Held and covered names and peer mentions are fine; drop the suggestion')
