@@ -1,0 +1,896 @@
+{
+ "as_of": "2026-12-02",
+ "live_quotes_as_of": "2026-12-04T21:01Z",
+ "sizing_mode": "max_sharpe",
+ "vol_target_x": 1.0408,
+ "re_sized_pass": false,
+ "turnover_lambda": 0.035,
+ "gamma_star": 2.0089,
+ "book": 23511.08,
+ "dry_run": null,
+ "note": "Per held name: shares held vs the Sharpe-optimal target (x times normal under the vol target), the lot and what set it, and for every trim and add rung the rule that set its price (by), what tests refused adds above it (passed_over: [highest, lowest] scan price) and any hold on it. Written by review.py on every run; the last pass of a run wins.",
+ "names": {
+  "NFLX": {
+   "summary": "held 23 sh vs target 36.4 sh; lot 10 sh; first add 28 sh at 56.79 (-2.1%): Entry below 56.79: the first add sits where the beta-adjusted return floor opens and buys the gap to the target there; first trim 6 sh at 67.98 (+17.2%)",
+   "last": 57.98,
+   "held": 23,
+   "target_shares": 36.38,
+   "target_shares_at_normal_sizing": 34.95,
+   "held_vs_target": -13.38,
+   "target_weight": 0.0897,
+   "cap_weight": 0.1447,
+   "pinned_at_cap": false,
+   "vol_target_x": 1.0408,
+   "turnover_lambda": 0.035,
+   "gamma_star": 2.0089,
+   "book": 23511.08,
+   "lot": {
+    "lot": 10,
+    "set_by": "the target's move over a one-sigma one-week price move (IV30, 5.0%)",
+    "band": 0.0385,
+    "target_noise_normal": 0.037,
+    "changes": 10,
+    "floor": 0.01
+   },
+   "noise_floor_one_week": 0.05,
+   "take_profit_ev": 71.69,
+   "stop_loss": 37.9417,
+   "entry_below": 56.79,
+   "entry_below_open_now": false,
+   "trim": [
+    {
+     "price": 67.98,
+     "shares": 6,
+     "total_after": 17,
+     "pct_from_last": 0.1725,
+     "due_now": false,
+     "by": "the target falls to 17 sh (held less one lot) at 67.98",
+     "scan_price": 67.98,
+     "target_at_price": 17,
+     "lot_at_price": {
+      "lot": 6,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 5.0%)"
+     },
+     "holds": null
+    },
+    {
+     "price": 68.71,
+     "shares": 3,
+     "total_after": 14,
+     "pct_from_last": 0.185,
+     "due_now": false,
+     "by": "the target falls to 14 sh (held less one lot) at 68.71",
+     "scan_price": 68.71,
+     "target_at_price": 13,
+     "lot_at_price": {
+      "lot": 3,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 5.0%)"
+     },
+     "holds": null
+    },
+    {
+     "price": 69.0,
+     "shares": 2,
+     "total_after": 12,
+     "pct_from_last": 0.19,
+     "due_now": false,
+     "by": "the target falls to 12 sh (held less one lot) at 69.00",
+     "scan_price": 69.0,
+     "target_at_price": 11,
+     "lot_at_price": {
+      "lot": 2,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 5.0%)"
+     },
+     "holds": null
+    }
+   ],
+   "trim_chain_ends": "three rungs shown",
+   "add": [
+    {
+     "price": 56.79,
+     "shares": 28,
+     "total_after": 51,
+     "pct_from_last": -0.0205,
+     "due_now": false,
+     "by": "Entry below 56.79: the first add sits where the beta-adjusted return floor opens and buys the gap to the target there",
+     "scan_price": 56.68,
+     "target_at_price": 51,
+     "passed_over": {
+      "Entry below (return to target not above the beta-adjusted 11.4%)": [
+       57.84,
+       56.82
+      ]
+     },
+     "lot_at_price": {
+      "lot": 5,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 5.0%)"
+     },
+     "holds": null
+    },
+    {
+     "price": 55.08,
+     "shares": 3,
+     "total_after": 54,
+     "pct_from_last": -0.05,
+     "due_now": false,
+     "by": "the target rises to 54 sh (held plus one lot) at 56.53 and both add tests pass, lowered to the one-week noise floor (-5.0%)",
+     "scan_price": 56.53,
+     "target_at_price": 62,
+     "passed_over": null,
+     "lot_at_price": {
+      "lot": 3,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 5.0%)"
+     },
+     "holds": null
+    },
+    {
+     "price": 55.08,
+     "shares": 3,
+     "total_after": 57,
+     "pct_from_last": -0.05,
+     "due_now": false,
+     "by": "the target rises to 57 sh (held plus one lot) at 56.24 and both add tests pass, lowered to the rung above it",
+     "scan_price": 56.24,
+     "target_at_price": 62,
+     "passed_over": null,
+     "lot_at_price": {
+      "lot": 3,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 5.0%)"
+     },
+     "holds": null
+    }
+   ],
+   "add_chain_ends": "three rungs shown",
+   "add_refused_below_last_rung": null,
+   "name_holds": null,
+   "today": {
+    "action": "hold",
+    "trade_shares": 0,
+    "reason": "one more dollar here is worth +5.0% a year, above the cost of buying; but no add: target return 9.2% is not above its beta-adjusted return 11.4%; Sharpe-optimal target 36.4 sh"
+   }
+  },
+  "NVDA": {
+   "summary": "held 18 sh vs target 24.7 sh; lot 2 sh; first add 7 sh at 138.81 (+0.0%): buy to size now: 7 sh is the count with the best book test (target 25 sh); first trim 5 sh at 199.89 (+44.0%)",
+   "last": 138.81,
+   "held": 18,
+   "target_shares": 24.74,
+   "target_shares_at_normal_sizing": 24.74,
+   "held_vs_target": -6.74,
+   "target_weight": 0.1461,
+   "cap_weight": 0.1461,
+   "pinned_at_cap": true,
+   "vol_target_x": 1.0408,
+   "turnover_lambda": 0.035,
+   "gamma_star": 2.0089,
+   "book": 23511.08,
+   "lot": {
+    "lot": 2,
+    "set_by": "the target's move over a one-sigma one-week price move (IV30, 8.8%)",
+    "band": 0.023,
+    "target_noise_normal": 0.0221,
+    "changes": 10,
+    "floor": 0.005
+   },
+   "noise_floor_one_week": 0.0882,
+   "take_profit_ev": 311.39,
+   "stop_loss": 91.3009,
+   "entry_below": 178.42000000000002,
+   "entry_below_open_now": true,
+   "trim": [
+    {
+     "price": 199.89,
+     "shares": 5,
+     "total_after": 13,
+     "pct_from_last": 0.44,
+     "due_now": false,
+     "by": "the target falls to 13 sh (held less one lot) at 199.89",
+     "scan_price": 199.89,
+     "target_at_price": 13,
+     "lot_at_price": {
+      "lot": 5,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 8.8%)"
+     },
+     "holds": null
+    },
+    {
+     "price": 217.93,
+     "shares": 4,
+     "total_after": 9,
+     "pct_from_last": 0.57,
+     "due_now": false,
+     "by": "the target falls to 9 sh (held less one lot) at 217.93",
+     "scan_price": 217.93,
+     "target_at_price": 9,
+     "lot_at_price": {
+      "lot": 4,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 8.8%)"
+     },
+     "holds": null
+    }
+   ],
+   "trim_chain_ends": "the scan range ends (60% from the last price)",
+   "add": [
+    {
+     "price": 138.81,
+     "shares": 7,
+     "total_after": 25,
+     "pct_from_last": 0.0,
+     "due_now": false,
+     "by": "buy to size now: 7 sh is the count with the best book test (target 25 sh)",
+     "scan_price": 138.81,
+     "target_at_price": 25,
+     "passed_over": null,
+     "lot_at_price": {
+      "lot": 2,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 8.8%)"
+     },
+     "holds": {
+      "held_for_rerun": "the AI cap (AI names at most 50% of the money in stocks; buys wait, nothing is trimmed)"
+     }
+    },
+    {
+     "price": 123.19,
+     "shares": 3,
+     "total_after": 28,
+     "pct_from_last": -0.1125,
+     "due_now": false,
+     "by": "the target rises to 28 sh (held plus one lot) at 123.19 and both add tests pass",
+     "scan_price": 123.19,
+     "target_at_price": 28,
+     "passed_over": null,
+     "lot_at_price": {
+      "lot": 3,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 8.8%)"
+     },
+     "holds": null
+    },
+    {
+     "price": 110.01,
+     "shares": 3,
+     "total_after": 31,
+     "pct_from_last": -0.2075,
+     "due_now": false,
+     "by": "the target rises to 31 sh (held plus one lot) at 110.01 and both add tests pass",
+     "scan_price": 110.01,
+     "target_at_price": 31,
+     "passed_over": null,
+     "lot_at_price": {
+      "lot": 3,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 8.8%)"
+     },
+     "holds": null
+    }
+   ],
+   "add_chain_ends": "three rungs shown",
+   "add_refused_below_last_rung": null,
+   "name_holds": {
+    "reg_t_sellable_from": "2026-12-08",
+    "ai_cap": {
+     "cap": 0.5,
+     "held_back": 7,
+     "why": "named list"
+    }
+   },
+   "today": {
+    "action": "hold",
+    "trade_shares": 0,
+    "reason": "one more dollar here is worth +27.7% a year, above the cost of buying; the next-share table has no add at today's price, so hold; the AI cap holds back 7 sh (AI names at most 50% of the money in stocks); Sharpe-optimal target 24.7 sh"
+   }
+  },
+  "AMAT": {
+   "summary": "held 3 sh vs target 4.3 sh; lot 3 sh; first add 3 sh at 291.85 (-9.2%): the target rises to 6 sh (held plus one lot) at 314.36 and both add tests pass, lowered to the one-week noise floor (-9.2%); first trim 2 sh at 387.53 (+20.5%)",
+   "last": 321.6,
+   "held": 3,
+   "target_shares": 4.31,
+   "target_shares_at_normal_sizing": 4.14,
+   "held_vs_target": -1.31,
+   "target_weight": 0.0589,
+   "cap_weight": 0.1014,
+   "pinned_at_cap": false,
+   "vol_target_x": 1.0408,
+   "turnover_lambda": 0.035,
+   "gamma_star": 2.0089,
+   "book": 23511.08,
+   "lot": {
+    "lot": 3,
+    "set_by": "the target's move over a one-sigma one-week price move (IV30, 9.2%)",
+    "band": 0.0193,
+    "target_noise_normal": 0.0185,
+    "changes": 10,
+    "floor": 0.01
+   },
+   "noise_floor_one_week": 0.0925,
+   "take_profit_ev": 494.81,
+   "stop_loss": 163.0334,
+   "entry_below": 332.56,
+   "entry_below_open_now": true,
+   "trim": [
+    {
+     "price": 387.53,
+     "shares": 2,
+     "total_after": 1,
+     "pct_from_last": 0.205,
+     "due_now": false,
+     "by": "the target falls to 1 sh (held less one lot) at 387.53",
+     "scan_price": 387.53,
+     "target_at_price": 1,
+     "lot_at_price": {
+      "lot": 2,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 9.2%)"
+     },
+     "holds": null
+    },
+    {
+     "price": 402.0,
+     "shares": 1,
+     "total_after": 0,
+     "pct_from_last": 0.25,
+     "due_now": false,
+     "by": "the target falls to 0 sh (held less one lot) at 402.00",
+     "scan_price": 402.0,
+     "target_at_price": 0,
+     "lot_at_price": {
+      "lot": 1,
+      "set_by": "one share"
+     },
+     "holds": null
+    }
+   ],
+   "trim_chain_ends": "every share is sold",
+   "add": [
+    {
+     "price": 291.85,
+     "shares": 3,
+     "total_after": 6,
+     "pct_from_last": -0.0925,
+     "due_now": false,
+     "by": "the target rises to 6 sh (held plus one lot) at 314.36 and both add tests pass, lowered to the one-week noise floor (-9.2%)",
+     "scan_price": 314.36,
+     "target_at_price": 8,
+     "passed_over": null,
+     "lot_at_price": {
+      "lot": 1,
+      "set_by": "one share"
+     },
+     "holds": null
+    },
+    {
+     "price": 291.85,
+     "shares": 2,
+     "total_after": 8,
+     "pct_from_last": -0.0925,
+     "due_now": false,
+     "by": "the target rises to 8 sh (held plus one lot) at 302.30 and both add tests pass, lowered to the rung above it",
+     "scan_price": 302.3,
+     "target_at_price": 8,
+     "passed_over": null,
+     "lot_at_price": {
+      "lot": 1,
+      "set_by": "one share"
+     },
+     "holds": null
+    },
+    {
+     "price": 278.18,
+     "shares": 1,
+     "total_after": 9,
+     "pct_from_last": -0.135,
+     "due_now": false,
+     "by": "the target rises to 9 sh (held plus one lot) at 278.18 and both add tests pass",
+     "scan_price": 278.18,
+     "target_at_price": 9,
+     "passed_over": null,
+     "lot_at_price": {
+      "lot": 1,
+      "set_by": "one share"
+     },
+     "holds": null
+    }
+   ],
+   "add_chain_ends": "three rungs shown",
+   "add_refused_below_last_rung": null,
+   "name_holds": null,
+   "today": {
+    "action": "hold",
+    "trade_shares": 0,
+    "reason": "one more dollar here is worth +6.1% a year, above the cost of buying; the next-share table has no add at today's price, so hold; Sharpe-optimal target 4.3 sh"
+   }
+  },
+  "ABT": {
+   "summary": "held 20 sh vs target 34.0 sh; lot 2 sh; first add 14 sh at 102.61 (-1.2%): Entry below 102.61: the first add sits where the beta-adjusted return floor opens and buys the gap to the target there; first trim 20 sh at 116.30 (+12.0%)",
+   "last": 103.81,
+   "held": 20,
+   "target_shares": 33.97,
+   "target_shares_at_normal_sizing": 33.97,
+   "held_vs_target": -13.97,
+   "target_weight": 0.15,
+   "cap_weight": 0.15,
+   "pinned_at_cap": true,
+   "vol_target_x": 1.0408,
+   "turnover_lambda": 0.035,
+   "gamma_star": 2.0089,
+   "book": 23511.08,
+   "lot": {
+    "lot": 2,
+    "set_by": "the target's move over a one-sigma one-week price move (IV30, 3.7%)",
+    "band": 0.0193,
+    "target_noise_normal": 0.0186,
+    "changes": 10,
+    "floor": 0.005
+   },
+   "noise_floor_one_week": 0.0366,
+   "take_profit_ev": 116.3,
+   "stop_loss": 76.7364,
+   "entry_below": 102.61,
+   "entry_below_open_now": false,
+   "trim": [
+    {
+     "price": 116.3,
+     "shares": 20,
+     "total_after": 0,
+     "pct_from_last": 0.1203,
+     "due_now": false,
+     "by": "expected-value take-profit 116.30: above it the 12-month expected return is below the cash rate, every share left goes",
+     "scan_price": 116.53,
+     "target_at_price": 0,
+     "lot_at_price": {
+      "lot": 16,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 3.7%)"
+     },
+     "holds": null
+    }
+   ],
+   "trim_chain_ends": "every share is sold",
+   "add": [
+    {
+     "price": 102.61,
+     "shares": 14,
+     "total_after": 34,
+     "pct_from_last": -0.0116,
+     "due_now": false,
+     "by": "Entry below 102.61: the first add sits where the beta-adjusted return floor opens and buys the gap to the target there",
+     "scan_price": 102.51,
+     "target_at_price": 34,
+     "passed_over": {
+      "Entry below (return to target not above the beta-adjusted 10.6%)": [
+       103.55,
+       102.77
+      ]
+     },
+     "lot_at_price": {
+      "lot": 2,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 3.7%)"
+     },
+     "holds": {
+      "paused_until": "2027-02-14"
+     }
+    },
+    {
+     "price": 98.88,
+     "shares": 2,
+     "total_after": 36,
+     "pct_from_last": -0.0475,
+     "due_now": false,
+     "by": "the target rises to 36 sh (held plus one lot) at 98.88 and both add tests pass",
+     "scan_price": 98.88,
+     "target_at_price": 36,
+     "passed_over": null,
+     "lot_at_price": {
+      "lot": 2,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 3.7%)"
+     },
+     "holds": {
+      "paused_until": "2027-02-14"
+     }
+    },
+    {
+     "price": 93.17,
+     "shares": 2,
+     "total_after": 38,
+     "pct_from_last": -0.1025,
+     "due_now": false,
+     "by": "the target rises to 38 sh (held plus one lot) at 93.17 and both add tests pass",
+     "scan_price": 93.17,
+     "target_at_price": 38,
+     "passed_over": null,
+     "lot_at_price": {
+      "lot": 2,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 3.7%)"
+     },
+     "holds": {
+      "paused_until": "2027-02-14"
+     }
+    }
+   ],
+   "add_chain_ends": "three rungs shown",
+   "add_refused_below_last_rung": null,
+   "name_holds": {
+    "big_miss": {
+     "fiscal_quarter": "Dec 2026",
+     "ours_eps": 1.4846,
+     "street_eps": 1.64,
+     "gap_pct": -9.5,
+     "ours_note": "auto from model 2026-11-27 (runs/2026-11-27/ABT/supervisor.json): engine Q4 FY2026 EPS 1.485 (the model Sheet's; EBIT 3,352, tax 15.5%) + Zacks measure: company adjusted diluted EPS (excludes intangible amortization and specified items; stock comp not excluded) (model: Abbott adjusted operating earn",
+     "street_source": "https://api.nasdaq.com/api/analyst/ABT/earnings-forecast",
+     "next_report": null,
+     "computed_D": "2026-12-02",
+     "basis_flags": [
+      "guide_unchecked"
+     ],
+     "block_from": "2026-12-02",
+     "block_until": "2027-02-14",
+     "expected_miss": true,
+     "reason": "our Dec 2026 EPS 1.48 is 9% below the Street 1.64: adds wait until after that print (date not announced; provisional 2027-02-14, re-set nightly)",
+     "source": "expected_miss.py (Kilian 2026-10-30 card)"
+    }
+   },
+   "today": {
+    "action": "hold",
+    "trade_shares": 0,
+    "reason": "one more dollar here is worth +5.2% a year, above the cost of buying; after the other trades it sits inside the band; adds paused: our Dec 2026 EPS 1.48 is 9% below the Street 1.64: adds wait until after that print (date not announced; provisional 2027-02-14, re-set nightly); Sharpe-optimal target 34.0 sh"
+   }
+  },
+  "T": {
+   "summary": "held 72 sh vs target 154.0 sh; lot 6 sh; first add 89 sh at 21.84 (-4.6%): Entry below 21.84: the first add sits where the beta-adjusted return floor opens and buys the gap to the target there; first trim 72 sh at 25.51 (+11.4%)",
+   "last": 22.9,
+   "held": 72,
+   "target_shares": 154.0,
+   "target_shares_at_normal_sizing": 150.0,
+   "held_vs_target": -82.0,
+   "target_weight": 0.15,
+   "cap_weight": 0.15,
+   "pinned_at_cap": true,
+   "vol_target_x": 1.0408,
+   "turnover_lambda": 0.035,
+   "gamma_star": 2.0089,
+   "book": 23511.08,
+   "lot": {
+    "lot": 6,
+    "set_by": "the target's move over a one-sigma one-week price move (IV30, 3.6%)",
+    "band": 0.024,
+    "target_noise_normal": 0.023,
+    "changes": 10,
+    "floor": 0.005
+   },
+   "noise_floor_one_week": 0.0358,
+   "take_profit_ev": 25.51,
+   "stop_loss": 15.8828,
+   "entry_below": 21.84,
+   "entry_below_open_now": false,
+   "trim": [
+    {
+     "price": 25.51,
+     "shares": 72,
+     "total_after": 0,
+     "pct_from_last": 0.114,
+     "due_now": false,
+     "by": "expected-value take-profit 25.51: above it the 12-month expected return is below the cash rate, every share left goes",
+     "scan_price": 25.53,
+     "target_at_price": 0,
+     "lot_at_price": {
+      "lot": 61,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 3.6%)"
+     },
+     "holds": null
+    }
+   ],
+   "trim_chain_ends": "every share is sold",
+   "add": [
+    {
+     "price": 21.84,
+     "shares": 89,
+     "total_after": 161,
+     "pct_from_last": -0.0463,
+     "due_now": false,
+     "by": "Entry below 21.84: the first add sits where the beta-adjusted return floor opens and buys the gap to the target there",
+     "scan_price": 21.81,
+     "target_at_price": 161,
+     "passed_over": {
+      "Entry below (return to target not above the beta-adjusted 10.2%)": [
+       22.84,
+       21.87
+      ]
+     },
+     "lot_at_price": {
+      "lot": 6,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 3.6%)"
+     },
+     "holds": null
+    },
+    {
+     "price": 21.01,
+     "shares": 6,
+     "total_after": 167,
+     "pct_from_last": -0.0825,
+     "due_now": false,
+     "by": "the target rises to 167 sh (held plus one lot) at 21.01 and both add tests pass",
+     "scan_price": 21.01,
+     "target_at_price": 167,
+     "passed_over": null,
+     "lot_at_price": {
+      "lot": 6,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 3.6%)"
+     },
+     "holds": null
+    },
+    {
+     "price": 20.27,
+     "shares": 6,
+     "total_after": 173,
+     "pct_from_last": -0.115,
+     "due_now": false,
+     "by": "the target rises to 173 sh (held plus one lot) at 20.27 and both add tests pass",
+     "scan_price": 20.27,
+     "target_at_price": 173,
+     "passed_over": null,
+     "lot_at_price": {
+      "lot": 6,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 3.6%)"
+     },
+     "holds": null
+    }
+   ],
+   "add_chain_ends": "three rungs shown",
+   "add_refused_below_last_rung": null,
+   "name_holds": null,
+   "today": {
+    "action": "hold",
+    "trade_shares": 0,
+    "reason": "one more dollar here is worth +5.1% a year, above the cost of buying; but no add: target return 5.2% is not above its beta-adjusted return 10.2%; Sharpe-optimal target 154.0 sh"
+   }
+  },
+  "CRDO": {
+   "summary": "held 6 sh vs target 2.3 sh; lot 5 sh; first add 9 sh at 80.78 (-21.0%): the target rises to 15 sh (held plus one lot) at 80.78 and both add tests pass; first trim 4 sh at 115.83 (+13.3%)",
+   "last": 102.25,
+   "held": 6,
+   "target_shares": 2.31,
+   "target_shares_at_normal_sizing": 2.22,
+   "held_vs_target": 3.69,
+   "target_weight": 0.0101,
+   "cap_weight": 0.072,
+   "pinned_at_cap": false,
+   "vol_target_x": 1.0408,
+   "turnover_lambda": 0.035,
+   "gamma_star": 2.0089,
+   "book": 23511.08,
+   "lot": {
+    "lot": 5,
+    "set_by": "the target's move over a one-sigma one-week price move (IV30, 13.3%)",
+    "band": 0.0208,
+    "target_noise_normal": 0.02,
+    "changes": 8,
+    "floor": 0.01
+   },
+   "noise_floor_one_week": 0.1328,
+   "take_profit_ev": 165.77,
+   "stop_loss": 31.2827,
+   "entry_below": 99.14999999999999,
+   "entry_below_open_now": false,
+   "trim": [
+    {
+     "price": 115.83,
+     "shares": 4,
+     "total_after": 2,
+     "pct_from_last": 0.1328,
+     "due_now": false,
+     "by": "the target falls to 2 sh (held less one lot) at 104.30, lifted to the one-week noise floor (+13.3%)",
+     "scan_price": 104.3,
+     "target_at_price": 0,
+     "lot_at_price": {
+      "lot": 1,
+      "set_by": "one share"
+     },
+     "holds": null
+    },
+    {
+     "price": 115.83,
+     "shares": 2,
+     "total_after": 0,
+     "pct_from_last": 0.1328,
+     "due_now": false,
+     "by": "the target falls to 0 sh (held less one lot) at 107.11, lifted to the rung below it",
+     "scan_price": 107.11,
+     "target_at_price": 0,
+     "lot_at_price": {
+      "lot": 1,
+      "set_by": "one share"
+     },
+     "holds": null
+    }
+   ],
+   "trim_chain_ends": "every share is sold",
+   "add": [
+    {
+     "price": 80.78,
+     "shares": 9,
+     "total_after": 15,
+     "pct_from_last": -0.21,
+     "due_now": false,
+     "by": "the target rises to 15 sh (held plus one lot) at 80.78 and both add tests pass",
+     "scan_price": 80.78,
+     "target_at_price": 15,
+     "passed_over": null,
+     "lot_at_price": {
+      "lot": 9,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 13.3%)"
+     },
+     "holds": null
+    },
+    {
+     "price": 75.66,
+     "shares": 7,
+     "total_after": 22,
+     "pct_from_last": -0.26,
+     "due_now": false,
+     "by": "the target rises to 22 sh (held plus one lot) at 75.66 and both add tests pass",
+     "scan_price": 75.66,
+     "target_at_price": 22,
+     "passed_over": null,
+     "lot_at_price": {
+      "lot": 7,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 13.3%)"
+     },
+     "holds": null
+    },
+    {
+     "price": 65.7,
+     "shares": 4,
+     "total_after": 26,
+     "pct_from_last": -0.3575,
+     "due_now": false,
+     "by": "the target rises to 26 sh (held plus one lot) at 65.70 and both add tests pass",
+     "scan_price": 65.7,
+     "target_at_price": 26,
+     "passed_over": null,
+     "lot_at_price": {
+      "lot": 4,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 13.3%)"
+     },
+     "holds": null
+    }
+   ],
+   "add_chain_ends": "three rungs shown",
+   "add_refused_below_last_rung": null,
+   "name_holds": null,
+   "today": {
+    "action": "hold",
+    "trade_shares": 0,
+    "reason": "one more dollar here is worth -8.1% a year, below the -3.5% a year it costs to sell (a loss sale: no tax now, and no harvest value is counted; incl. the 3.5% turnover penalty); but 3 sh is under one lot (5 sh), so hold; Sharpe-optimal target 2.3 sh"
+   }
+  },
+  "INTC": {
+   "summary": "held 16 sh vs target 19.5 sh; lot 14 sh; first add 12 sh at 52.66 (-10.0%): the target rises to 28 sh (held plus one lot) at 56.32 and both add tests pass, lowered to the one-week noise floor (-10.0%); first trim 8 sh at 70.21 (+20.0%)",
+   "last": 58.51,
+   "held": 16,
+   "target_shares": 19.53,
+   "target_shares_at_normal_sizing": 18.76,
+   "held_vs_target": -3.53,
+   "target_weight": 0.0486,
+   "cap_weight": 0.0891,
+   "pinned_at_cap": false,
+   "vol_target_x": 1.0408,
+   "turnover_lambda": 0.035,
+   "gamma_star": 2.0089,
+   "book": 23511.08,
+   "lot": {
+    "lot": 14,
+    "set_by": "the target's move over a one-sigma one-week price move (IV30, 10.0%)",
+    "band": 0.0217,
+    "target_noise_normal": 0.0208,
+    "changes": 4,
+    "floor": 0.01
+   },
+   "noise_floor_one_week": 0.0999,
+   "take_profit_ev": 92.63,
+   "stop_loss": 25.693,
+   "entry_below": 59.190000000000005,
+   "entry_below_open_now": true,
+   "trim": [
+    {
+     "price": 70.21,
+     "shares": 8,
+     "total_after": 8,
+     "pct_from_last": 0.2,
+     "due_now": false,
+     "by": "the target falls to 8 sh (held less one lot) at 70.21",
+     "scan_price": 70.21,
+     "target_at_price": 8,
+     "lot_at_price": {
+      "lot": 8,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 10.0%)"
+     },
+     "holds": null
+    },
+    {
+     "price": 73.43,
+     "shares": 5,
+     "total_after": 3,
+     "pct_from_last": 0.255,
+     "due_now": false,
+     "by": "the target falls to 3 sh (held less one lot) at 73.43",
+     "scan_price": 73.43,
+     "target_at_price": 3,
+     "lot_at_price": {
+      "lot": 5,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 10.0%)"
+     },
+     "holds": null
+    },
+    {
+     "price": 75.77,
+     "shares": 3,
+     "total_after": 0,
+     "pct_from_last": 0.295,
+     "due_now": false,
+     "by": "the target falls to 0 sh (held less one lot) at 75.77",
+     "scan_price": 75.77,
+     "target_at_price": 0,
+     "lot_at_price": {
+      "lot": 3,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 10.0%)"
+     },
+     "holds": null
+    }
+   ],
+   "trim_chain_ends": "three rungs shown",
+   "add": [
+    {
+     "price": 52.66,
+     "shares": 12,
+     "total_after": 28,
+     "pct_from_last": -0.0999,
+     "due_now": false,
+     "by": "the target rises to 28 sh (held plus one lot) at 56.32 and both add tests pass, lowered to the one-week noise floor (-10.0%)",
+     "scan_price": 56.32,
+     "target_at_price": 40,
+     "passed_over": null,
+     "lot_at_price": {
+      "lot": 7,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 10.0%)"
+     },
+     "holds": null
+    },
+    {
+     "price": 52.66,
+     "shares": 9,
+     "total_after": 37,
+     "pct_from_last": -0.1,
+     "due_now": false,
+     "by": "the target rises to 37 sh (held plus one lot) at 53.98 and both add tests pass, lowered to the rung above it",
+     "scan_price": 53.98,
+     "target_at_price": 40,
+     "passed_over": null,
+     "lot_at_price": {
+      "lot": 7,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 10.0%)"
+     },
+     "holds": null
+    },
+    {
+     "price": 50.17,
+     "shares": 5,
+     "total_after": 42,
+     "pct_from_last": -0.1425,
+     "due_now": false,
+     "by": "the target rises to 42 sh (held plus one lot) at 50.17 and both add tests pass",
+     "scan_price": 50.17,
+     "target_at_price": 42,
+     "passed_over": null,
+     "lot_at_price": {
+      "lot": 5,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 10.0%)"
+     },
+     "holds": null
+    }
+   ],
+   "add_chain_ends": "three rungs shown",
+   "add_refused_below_last_rung": null,
+   "name_holds": null,
+   "today": {
+    "action": "hold",
+    "trade_shares": 0,
+    "reason": "one more dollar here is worth +5.4% a year, above the cost of buying; the next-share table has no add at today's price, so hold; Sharpe-optimal target 19.5 sh"
+   }
+  }
+ }
+}
