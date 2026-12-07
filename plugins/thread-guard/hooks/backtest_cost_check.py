@@ -54,6 +54,23 @@ EXPO = re.compile(r'\b\w*(?:tgt|target|weight|expos|scale|stop|trim|cap|alloc|ho
 MCAP_FIELD = re.compile(r"""\.cap\b|\[\s*['"]cap['"]|['"]cap['"]\s*[\],]""")
 TRADE_WORD = re.compile(r'\b(?:\w+_)?(?:entry|entries|exits?|sleeves?|buys?|buying|bought|trades?|trading|hold_\w+|holding_period)(?:_\w+)?\b', re.I)
 NOT_SIM = re.compile(r'(?:^|/)(?:analy[sz]\w*|view\w*|fetch\w*|diag\w*|plot\w*|report\w*|universe|prep\w*|load\w*)\.py$')
+# Module names are not exposure paths (2026-12-07): `import blend_weights as bw` (a panel builder) put `blend_weights` in the
+# exposure set, so a no-book accuracy study with a year loop was refused (wrds/code/pe_peer_outlier.py). Import lines are dropped
+# and a module's name is dropped where it prefixes an attribute (`blend_weights.build_panel`); names the code itself sets or
+# imports from a module and then uses (`from sizer import vol_target`; `vol_target(...)`) still count.
+IMPORT_LINE = re.compile(r'^[ \t]*(?:from[ \t]+([\w.]+)[ \t]+import[ \t]*(?:\([^)]*\)|[^\n]*)|import[ \t]+([^\n]+))', re.M)
+# A trim level (`trim2`, `set_trim15`) is outlier trimming of a sample, not a position trim (pe_peer_outlier.py share_trim2_drops_any).
+STAT_TRIM = re.compile(r'trim\d', re.I)
+
+
+def drop_modules(c):
+    """Code without import lines and without module names used as attribute prefixes."""
+    mods = set()
+    for m in IMPORT_LINE.finditer(c):
+        if m.group(1): mods.update(x for x in m.group(1).split('.') if x)
+        else: mods.update(x for part in m.group(2).split(',') for x in part.split(' as ')[0].strip().split('.') if x)
+    c = IMPORT_LINE.sub(' ', c)
+    return re.sub(r'\b(?:%s)\b(?=\s*\.)' % '|'.join(map(re.escape, sorted(mods))), ' ', c) if mods else c
 
 
 def tax_missing(src, path=''):
@@ -61,9 +78,9 @@ def tax_missing(src, path=''):
     code sells, trims, rebalances or realizes, or (in a study folder, any script but a read-only analyze/view/fetch/diag/plot/
     report/prep/load one) when it steps returns through time with an exposure, weight, target, stop or cap path (vectorised
     vol-target and stop studies change the book without the word "sell"). A bare `cap` read from a market-cap field is data,
-    not an exposure path (2026-12-07)."""
+    not an exposure path, nor is a module name or a trim level (2026-12-07)."""
     c = code_only(src or '')
-    expo = {m.group(0) for m in EXPO.finditer(c)}
+    expo = {m.group(0) for m in EXPO.finditer(drop_modules(c)) if not STAT_TRIM.search(m.group(0))}
     if MCAP_FIELD.search(src or '') and not TRADE_WORD.search(re.sub(r'\bexit_multiple\w*', ' ', c)): expo -= {'cap', 'caps', 'CAP'}
     trades = TRADES.search(c) or (BT_DIR.search(path) and not NOT_SIM.search(path) and BOOK_SIM.search(c) and expo)
     return bool(trades) and not (TAX_SRC.search(src or '') and TAX_USE.search(c))
