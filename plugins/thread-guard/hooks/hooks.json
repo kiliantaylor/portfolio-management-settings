@@ -22,6 +22,16 @@
         ]
       },
       {
+        "matcher": "WebFetch|WebSearch|Bash|Agent|Task|Write|Edit|MultiEdit|mcp__.*navigate.*|mcp__claude-in-chrome__browser_batch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/filing_route_check.py\"",
+            "timeout": 15
+          }
+        ]
+      },
+      {
         "matcher": "Bash|mcp__hearthbot__post_message|mcp__hearthbot__edit_message|mcp__hearthbot__request_decision|mcp__hearthbot__post_widget",
         "hooks": [
           {
@@ -174,6 +184,27 @@
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/live_push_check.py\"",
             "timeout": 300
+          }
+        ]
+      },
+      {
+        "matcher": "WebFetch|Bash|mcp__.*navigate.*|mcp__claude-in-chrome__browser_batch|mcp__claude-in-chrome__get_page_text",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/fetch_fail_nudge.py\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/rules_primer.py\"",
+            "timeout": 10
           }
         ]
       }
