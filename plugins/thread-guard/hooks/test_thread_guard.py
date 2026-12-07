@@ -105,5 +105,13 @@ expect('subagent found by its transcript path: allowed',
        g.check('Read', {}, p, sub=g.is_subagent({'transcript_path': '/x/s/subagents/agent-a1.jsonl'})), False)
 expect('parent itself 9 min quiet: still KEEP TALKING', run_hook({'tool_name': 'Read', 'tool_input': {}}, p), True)
 
+# EARLY NUDGE (2026-12-07): the PostToolUse run warns before KEEP TALKING / REPLY FIRST would refuse a call
+p = tr(base)
+expect('nudge: 100 s quiet after a line -> no nudge yet', (g.nudge(p, T('05:50:12')) or [None, None])[1], False)
+expect('nudge: 2 min 30 s quiet -> nudge', (g.nudge(p, T('05:51:05')) or [None, None])[1], True)
+expect('nudge: subagent never nudged', (g.nudge(p, T('05:51:05'), sub=True) or [None, None])[1], False)
+p = tr(base + [wake('05:52:00', 'm9')])
+expect('nudge: unreplied message -> nudge at once', (g.nudge(p, T('05:52:05')) or [None, None])[1], True)
+
 print('FAILED', fails) if fails else print('all passed')
 sys.exit(1 if fails else 0)

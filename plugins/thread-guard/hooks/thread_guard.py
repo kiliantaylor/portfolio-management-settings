@@ -25,6 +25,10 @@ thread stays bound: its own calls are still checked against its own lines.
 OPEN CARDS: while open_cards_stop.py would refuse a chat line (cards went out earlier in this turn, or this turn is a tap
 on one card while others of the set are still open; RULES 5), none of the three parts applies, so the two hooks never
 demand and refuse the same line.
+EARLY NUDGE (Kilian 2026-12-07, token log: every refused call is a full round trip at the session's context size): the same
+script runs as a PostToolUse hook and, once a reply is owed or the quiet time is within NUDGE_S (60 s) of BEAT_S, adds a
+one-line reminder to the tool result so the status line goes out in the next batch and no call is refused. Once per quiet
+spell (a marker file in the temp folder keyed by session and the last line's time).
 Fails open on any error (a broken check must not stop all work).
 Tests: python3 plugins/thread-guard/hooks/test_thread_guard.py
 """
@@ -34,6 +38,7 @@ REPLY_S = int(os.environ.get('THREAD_GUARD_REPLY_S', '60'))
 BEAT_S = int(os.environ.get('THREAD_GUARD_BEAT_S', '180'))
 ACTIVE_S = int(os.environ.get('THREAD_GUARD_ACTIVE_S', '1800'))
 MAX_SILENCE_S = int(os.environ.get('THREAD_GUARD_MAX_SILENCE_S', '300'))
+NUDGE_S = int(os.environ.get('THREAD_GUARD_NUDGE_S', '60'))
 REPLY_TOOLS = {'mcp__hearthbot__post_message', 'mcp__hearthbot__request_decision', 'mcp__hearthbot__post_widget'}
 LINE_TOOLS = REPLY_TOOLS | {'mcp__hearthbot__edit_message'}
 HUMAN_MSG = re.compile(r'<message\b[^>]*>', re.S)
@@ -165,9 +170,40 @@ def check(tool, inp, path, now=None, sub=False):
     return None
 
 
+def nudge(path, now=None, sub=False):
+    """(marker key, reminder) when a refusal is close: a reply is owed, or the quiet time is within NUDGE_S of BEAT_S."""
+    if sub: return None
+    wake, last_h, replied, last_line, wrote = state(path)
+    if not wake or last_h is None or cards_hold_lines(path): return None
+    now = now or dt.datetime.now(dt.timezone.utc)
+    if not replied:
+        return (f'reply-{last_h.isoformat()}', 'thread-guard: Kilian\'s message has no reply yet. Put a post_message (what you know, '
+                'what is next) in your NEXT call batch; REPLY FIRST refuses every other tool once it is over '
+                f'{REPLY_S} s old.')
+    if (now - (wrote or last_h)).total_seconds() > ACTIVE_S: return None
+    since = max(x for x in (last_line, last_h) if x is not None)
+    quiet = (now - since).total_seconds()
+    if quiet >= BEAT_S - NUDGE_S:
+        return (f'beat-{since.isoformat()}', f'thread-guard: your last chat line was {int(quiet)} s ago. Put a one-line status '
+                f'post_message in your NEXT call batch; KEEP TALKING refuses other tools after {BEAT_S} s of quiet.')
+    return None
+
+
+def post_main(d):
+    r = nudge(d.get('transcript_path') or '', sub=is_subagent(d))
+    if not r: return
+    import tempfile, hashlib
+    mark = os.path.join(tempfile.gettempdir(), 'thread_guard_nudge_' +
+                        hashlib.sha1(f"{d.get('session_id')}|{r[0]}".encode()).hexdigest()[:16])
+    if os.path.exists(mark): return
+    open(mark, 'w').close()
+    print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PostToolUse', 'additionalContext': r[1]}}))
+
+
 def main():
     try:
         d = json.load(sys.stdin)
+        if d.get('hook_event_name') == 'PostToolUse': return post_main(d)
         r = check(d.get('tool_name') or '', d.get('tool_input') or {}, d.get('transcript_path') or '', sub=is_subagent(d))
     except Exception as e:  # fail open
         sys.stderr.write(f'thread_guard error: {e}\n'); return

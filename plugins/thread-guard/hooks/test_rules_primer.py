@@ -12,3 +12,10 @@ if os.path.isdir(V):
     for s in set(re.findall(r'\b(\w+)\.py\b', h.PRIMER)):
         assert any(os.path.exists(os.path.join(d, s + '.py')) for d in (V, V + 'routines', '/mnt/project-files/routines')), s
 print('rules_primer tests passed')
+# token lessons: whole '- ' lines only, capped at LESSONS_MAX
+f = os.path.join(__import__('tempfile').mkdtemp(), 'lessons.md')
+open(f, 'w').write('# Token lessons\n- one\nnot a bullet\n' + ''.join(f'- {"x" * 100}\n' for _ in range(20)))
+t = h.lessons(f)
+assert t.startswith('Token log lessons') and '- one' in t and 'not a bullet' not in t and len(t) <= h.LESSONS_MAX + 40, t
+assert h.lessons(f + '.missing') == ''
+print('rules_primer lesson tests passed')
