@@ -22,4 +22,11 @@ r = W('/mnt/project-files/audit/vol_cap_strength_1130/riskcut.py', VT); assert r
 assert W('/mnt/project-files/audit/vol_cap_strength_1130/riskcut.py', T + VT.replace('return', 'tax = gain * st\n    return')) is None
 assert W('/mnt/project-files/audit/vol_cap_strength_1130/analyze_riskcut.py', VT) is None                            # read-only analysis
 assert W('/mnt/project-files/valuation/market_dist.py', VT) is None                                                  # not a study
+# 2026-12-07: market cap is data, not a position cap; capped-weight and trade studies still need tax.
+P = '/mnt/project-files/'
+ACC = "cap = P.cap.values\nfor Y in range(2012, 2024):\n    m = np.log(cap / fcf)\n    err = A + k * (m - A) - m_next\n"
+assert W(P + 'wrds/code/nonpeer_fcf_leg.py', ACC) is None
+r = W(P + 'audit/x/capped.py', 'cap = 0.15\nfor t in range(n):\n    x = min(x, cap)\n'); assert r and 'BACKTEST TAX' in r, r
+r = W(P + 'wrds/code/mc_vt.py', 'c = P.cap\nfor t in range(n):\n    w = vt_target / vol[t]\n'); assert r and 'BACKTEST TAX' in r, r
+r = W(P + 'adhoc/short_holds/run.py', 'U = Q[Q.cap >= 1000]\nfor d in dates:\n    entry = C[d] - C[d0]\n    cap = 1\n'); assert r and 'BACKTEST TAX' in r, r
 print('backtest_cost_check tests passed')
