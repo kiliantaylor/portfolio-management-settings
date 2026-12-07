@@ -53,6 +53,12 @@ space"). Each rule below was a standing memory rule; the hook refuses the call a
                    valuation/source_ladder.py logged every route for that linked page and each logged search and fetch is in
                    this thread's own tool calls (RULES 40). A route that opened a copy must be linked in the same sentence.
 
+  filing-claim     saying a company filed, did not file, or "couldn't confirm / verify whether" it filed an SEC form (8-K, an 8-K
+                   item, 10-Q, NT 10-Q ...) or that EDGAR refused or blocked the lookup, unless valuation/edgar_filings.py check
+                   logged an answer for that form (and item, and company when the sentence names one): NO for "no ... filed"
+                   (24 h), YES for "filed" (30 days, or the sentence links the filing on sec.gov/Archives), FAILED (every route
+                   failed, 24 h) for anything unsure. "Couldn't confirm" itself is refused whenever the script answered (RULES 42).
+
 Not checked: URLs, Markdown link targets and `inline code` / ``` blocks (file and key names keep fair_value, bull/bear
 aliases, forecast_lint.py). Quoting Kilian's own words or an outside title verbatim is the only reason for an override:
     python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/wording_check.py allow-next --why "<what is quoted and why it must stay verbatim>"
@@ -346,6 +352,96 @@ def unopenable_claims(raw, path=None):
     return out
 
 
+# filing-claim (RULES 42): a filing exists / does not exist / could not be confirmed only on valuation/edgar_filings.py's logged answer.
+FORM_RX = (r"(?:NT\s?10-[QK]|8-K(?:/A)?|10-[QK](?:/A)?|10-KT|6-K|20-F|40-F|S-[1348](?:/A)?|F-[13]|DEF\s?14A|PRE\s?14A|"
+           r"SC\s?13[DG](?:/A)?|13[DG]|Form\s+[345]|424B\d|S-8|11-K|SD|8-A12B)")
+FORM_FIND = re.compile(rf"(?<![\w-]){FORM_RX}(?![\w-])", I)
+ITEM_FIND = re.compile(r"\bItem\s+(\d\.\d\d)\b", I)
+FILE_VERB = r"(?:fil(?:e|es|ed|ing)|submitted|furnished|lodged|put out|issued)"
+F_UNSURE = re.compile(
+    r"\b(?:could(?:n't| not)|can(?:'t|not| not)|did(?:n't| not)|was(?:n't| not)(?: able)?|were(?:n't| not)(?: able)?|unable|not able|"
+    r"have(?:n't| not)(?: been able)?|failed)\s+(?:yet\s+)?(?:to\s+)?(?:confirm|verify|check|determine|establish|tell|see|find out|rule out|"
+    r"pin down|be sure|confirmed|verified|checked|determined|established)\b[^.\n]{0,200}\b(?:whether|if|that|any|an?|the)\b"
+    r"|\b(?:unclear|unknown|uncertain|not clear|unconfirmed|unverified|not sure|no way to (?:tell|know|confirm))\b"
+    r"|\bmay (?:or may not )?(?:have|not have)\s+" + FILE_VERB +
+    r"|\bEDGAR(?:'s)?\b[^.\n]{0,60}\b(?:refus\w*|block\w*|fail\w*|wouldn't|would not|did(?:n't| not)|could(?:n't| not)|denied|"
+    r"timed out|errored|403|429|unavailable|down)\b", I)
+F_NEG = re.compile(
+    rf"\b(?:no|never|not|n't|without|zero|none)\b[^.\n]{{0,80}}{FILE_VERB}|\b{FILE_VERB}\b[^.\n]{{0,40}}\b(?:no|none|nothing)\b"
+    rf"|\bthere (?:was|is|were|are|has been|have been)\s+no\b|\bno\s+(?:new\s+|separate\s+|such\s+|later\s+)?{FORM_RX}", I)
+F_POS = re.compile(rf"\b{FILE_VERB}\b", I)
+F_FUTURE = re.compile(r"\b(?:will|would|could|should|must|once|when|until|if|unless|expected|expects?|due|plans?|deadline|"
+                      r"by (?:the|its)|going to|has to|have to|need(?:s)? to|grace)\b", I)
+F_STOP = {'NT', 'SEC', 'EDGAR', 'ITEM', 'NO', 'YES', 'FAILED', 'DEF', 'PRE', 'SC', 'SD', 'FORM', 'NOT', 'II', 'III', 'IV', 'Q', 'K'}
+F_RULE = re.compile(r"\b(?:edgar_filings|RULES(?:\.md)?\s*42)\b", I)
+F_ARCHIVE = re.compile(r"https?://(?:www\.)?sec\.gov/Archives/edgar/data/\d+/\d{18}", I)
+
+
+def _filing_rows():
+    try:
+        sys.path.insert(0, VAL); import edgar_filings as E
+    except Exception as e:
+        raise RuntimeError(f'valuation/edgar_filings.py: {type(e).__name__}')
+    return list(E.rows()), E.form_ok
+
+
+def filing_claims(raw):
+    """Sentences that say a filing exists, does not exist or could not be confirmed with no edgar_filings.py answer (RULES 42)."""
+    t = re.sub(r'```.*?```', ' ', _norm(raw or ''), flags=re.S)
+    sents = [s for s in re.split(r'(?<=[.!?;])\s+(?=[A-Z(*\[`-])|\n', t) if s.strip()]
+    hits = []
+    for sent in sents:
+        prose = re.sub(r'\]\([^)\s]*\)', ']', URL_RX.sub(' ', sent)).replace('`', ' ')
+        if F_RULE.search(prose) and re.search(r"\b(?:never|unless|until|only|refus\w*|run|check)\b", prose, I): continue
+        forms = list(dict.fromkeys(re.sub(r'\s+', ' ', f).upper() for f in FORM_FIND.findall(prose)))
+        items = ITEM_FIND.findall(prose)
+        if items and not forms: forms = ['8-K']
+        edgar = bool(re.search(r"\bEDGAR\b|\bSEC filings?\b", prose, I))
+        if not forms and not edgar: continue
+        if F_UNSURE.search(prose) and (forms or re.search(FILE_VERB, prose, I) or edgar): kind = 'FAILED'
+        elif not forms: continue
+        elif F_NEG.search(prose) and re.search(FILE_VERB + r"|\bthere (?:was|is|were) no\b|\bno\s+(?:new\s+|separate\s+|such\s+|later\s+)?" + FORM_RX, prose, I): kind = 'NO'
+        elif F_POS.search(prose) and not F_FUTURE.search(prose):
+            if F_ARCHIVE.search(sent): continue
+            kind = 'YES'
+        else: continue
+        hits.append((sent, kind, forms or ['?'], items))
+    if not hits: return []
+    try: R, form_ok = _filing_rows()
+    except RuntimeError as e: return [f'"{s.strip()[:100]}": cannot read the answers ({e})' for s, *_ in hits]
+    when = dt.datetime.now(dt.timezone.utc)
+    out = []
+    for sent, kind, forms, items in hits:
+        short, up = sent.strip()[:110], sent
+        named = [r for r in R if (r.get('sym') and re.search(rf"(?<![\w$]){re.escape(r['sym'])}(?!\w)", up))
+                 or (r.get('name') and re.search(rf"\b{re.escape(r['name'].split()[0])}\b", up, I))]
+        caps = {m for m in re.findall(r'(?<![\w$/.-])\$?([A-Z]{2,5})(?![\w/-])', URL_RX.sub(' ', sent))
+                if m not in AI_STOP and m not in F_STOP}
+        pool = named if (named or caps) else R  # a company the log has no row for gets no answer from another company's rows
+        def fits(r, f):
+            if not (form_ok(r.get('form', ''), f) or form_ok(f, r.get('form', ''))) and f != '?': return False
+            if items and r.get('item') not in items: return False
+            age = (when - dt.datetime.fromisoformat(r['utc'].replace('Z', '+00:00'))).total_seconds() / 3600
+            return age <= (24 * 30 if r.get('answer') == 'YES' else 24)
+        need = forms if forms != ['?'] else ['?']
+        cmd = ('python3 /mnt/project-files/valuation/edgar_filings.py check SYM --form "' + (forms[0] if forms[0] != '?' else '8-K')
+               + '"' + (f' --item {items[0]}' if items else '') + ' --since YYYY-MM-DD')
+        rel = [r for r in pool if any(fits(r, f) for f in need)]
+        if not rel:
+            out.append(f'"{short}": no edgar_filings.py answer logged for {", ".join(forms)}{" Item " + ", ".join(items) if items else ""}'
+                       f'{" for " + ", ".join(sorted({r["sym"] for r in named})) if named else ""}; run {cmd} and state its answer')
+            continue
+        newest = max(rel, key=lambda r: r['utc'])
+        if kind == 'FAILED' and newest.get('answer') != 'FAILED':
+            out.append(f'"{short}": edgar_filings.py answered {newest["answer"]} for {newest["sym"]} {newest["form"]}'
+                       f'{" Item " + newest["item"] if newest.get("item") else ""} at {newest["utc"]}; say that answer, never "could not confirm"')
+        elif kind == 'NO' and newest.get('answer') != 'NO':
+            out.append(f'"{short}": the newest edgar_filings.py answer for {newest["sym"]} {newest["form"]} is {newest["answer"]}, not NO')
+        elif kind == 'YES' and newest.get('answer') != 'YES':
+            out.append(f'"{short}": the newest edgar_filings.py answer for {newest["sym"]} {newest["form"]} is {newest["answer"]}, not YES')
+    return out
+
+
 AI_STOP = {'AI', 'ET', 'EPS', 'PR', 'PRS', 'OK', 'UTC', 'GMT', 'GAAP', 'FCF', 'EV', 'EBIT', 'ETF', 'ETFS', 'SPY', 'IPO', 'CEO', 'CFO',
            'USD', 'YOY', 'QOQ', 'TTM', 'NTM', 'LLM', 'LLMS', 'GPU', 'GPUS', 'US', 'USA', 'SEC', 'XBRL', 'RULES', 'RULE', 'FY', 'QTD',
            'YTD', 'ATM', 'IV', 'PE', 'DCF', 'NAV', 'ROE', 'ROIC', 'SBC', 'MW', 'GW', 'TB', 'HBM', 'DRAM', 'NAND', 'ASIC', 'ASICS',
@@ -583,6 +679,11 @@ def problems(text, tool='', table=None, path=None):
                     'failed: python3 /mnt/project-files/valuation/source_ladder.py exhaust URL (direct, browser, canonical/node URL, '
                     'Wayback, archive.today), then log the fetch tool, a search for syndicated copies and the author\'s original or '
                     'companion post (RULES 40)')
+    fc = filing_claims(text)
+    if fc: P.append(f'filing-claim: found {"; ".join(fc[:3])}. Whether a company filed an SEC form is answered only by '
+                    'python3 /mnt/project-files/valuation/edgar_filings.py check SYM --form FORM [--item N.NN] --since DATE (SEC '
+                    'filing index, full-text search, company feed, daily indexes, Wayback): state its YES or NO with the source, '
+                    'or that every route failed (RULES 42)')
     ai = ai_suggestions(text)
     if ai: P.append(f'ai-name: found {"; ".join(ai[:3])}; no new AI names by ai_cap.py\'s definition: no AI idea, pick or '
                     'research suggestion (RULES 1). Held and covered names and peer mentions are fine; drop the suggestion')
