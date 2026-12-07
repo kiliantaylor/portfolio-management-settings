@@ -3,11 +3,16 @@
 so a thread takes the right route the first time (Kilian 2026-12-07: fix it "so it never makes the mistake in the first
 place", "i don't want to burn extra tokens", "implement similar fixes where possible for the other rules").
 Each line names the RULES number whose check refuses the wrong route. Keep it under PRIMER_MAX characters.
+TOKEN LESSONS (Kilian 2026-12-07: "anything you identify should be automatically passed to future claudes in this project"):
+the nightly routines/usage_report.py writes /mnt/project-files/usage/lessons.md from the token log (usage_log.py); its
+bullet lines, up to LESSONS_MAX characters, are added below the primer.
 Tests: python3 plugins/thread-guard/hooks/test_rules_primer.py
 """
 import json, sys
 
-PRIMER_MAX = 1200
+PRIMER_MAX = 1700
+LESSONS_MAX = 700
+LESSONS = '/mnt/project-files/usage/lessons.md'
 V = '/mnt/project-files/valuation/'
 PRIMER = '\n'.join([
     "Kilian's rules, script first (thread-guard refuses the other route):",
@@ -20,13 +25,31 @@ PRIMER = '\n'.join([
     "upside vs last price labelled; a method value names its source (10, 30).",
     "- No yes/no permission questions, no unenforced promises, no deferring approved work (30, 33).",
     "- Say each state-changing step in chat just before it runs (31). Stop means stop (41).",
+    "- Cards: post the context message alone first (its own step), a line-start section per option label with reasoning "
+    "and a link (valuation: a % or price; revenue/EPS: Street figure per FY), then request_decision (4, 25).",
+    "- A no-book accuracy study (no trades, no weights stepped through time): name it analyze_*.py (36).",
+    "- Tokens: every result is re-read on each later call. grep -n then Read offset/limit; pipe long output to head or a "
+    "file; batch independent calls; post status every 2-3 min so no call is refused; new work goes to a new thread.",
 ])
+
+
+def lessons(path=LESSONS):
+    """The '- ' lines of the token lessons file, whole lines only, up to LESSONS_MAX characters."""
+    try: lines = [l.rstrip() for l in open(path, encoding='utf-8') if l.startswith('- ')]
+    except OSError: return ''
+    out, n = [], 0
+    for l in lines:
+        if n + len(l) + 1 > LESSONS_MAX: break
+        out.append(l); n += len(l) + 1
+    return ('Token log lessons (last 7 days):\n' + '\n'.join(out)) if out else ''
 
 
 def main():
     try: json.load(sys.stdin)
     except ValueError: pass
-    print(json.dumps({'hookSpecificOutput': {'hookEventName': 'SessionStart', 'additionalContext': PRIMER}}))
+    extra = lessons()
+    print(json.dumps({'hookSpecificOutput': {'hookEventName': 'SessionStart',
+                                             'additionalContext': PRIMER + ('\n' + extra if extra else '')}}))
 
 
 if __name__ == '__main__':
