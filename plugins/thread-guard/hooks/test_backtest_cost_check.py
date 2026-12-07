@@ -29,4 +29,15 @@ assert W(P + 'wrds/code/nonpeer_fcf_leg.py', ACC) is None
 r = W(P + 'audit/x/capped.py', 'cap = 0.15\nfor t in range(n):\n    x = min(x, cap)\n'); assert r and 'BACKTEST TAX' in r, r
 r = W(P + 'wrds/code/mc_vt.py', 'c = P.cap\nfor t in range(n):\n    w = vt_target / vol[t]\n'); assert r and 'BACKTEST TAX' in r, r
 r = W(P + 'adhoc/short_holds/run.py', 'U = Q[Q.cap >= 1000]\nfor d in dates:\n    entry = C[d] - C[d0]\n    cap = 1\n'); assert r and 'BACKTEST TAX' in r, r
+# 2026-12-07: module names and trim levels are not exposure paths; real trading books that import a module still need tax.
+ACC2 = "import blend_weights as bw\nimport exit_multiple_shrink as ems\nD = bw.build_panel()\nfor Y in range(2010, 2025):\n    e = ems.nw(D.lm12 - D.mkt)\n    out.append(dict(share_trim2_drops_any=(D.n > 0).mean()))\n"
+assert W(P + 'wrds/code/pe_peer_outlier.py', ACC2) is None
+assert W(P + 'wrds/code/acc.py', 'from blend_weights import (build_panel,\n    MEGA)\nD = blend_weights.x if 0 else build_panel()\nfor Y in range(2010, 2025):\n    e = D.lm12 - D.mkt\n') is None
+src = os.path.join('/mnt/project-files/wrds/code/pe_peer_outlier.py')
+if os.path.exists(src): assert W(src, open(src).read()) is None
+r = W(P + 'wrds/code/bw_vt.py', 'import blend_weights as bw\nfor t in range(n):\n    w = vt_target / vol[t]\n'); assert r and 'BACKTEST TAX' in r, r
+r = W(P + 'audit/x/imp.py', 'from sizer import target_weights\nfor t in range(n):\n    x = target_weights(t)\n'); assert r and 'BACKTEST TAX' in r, r
+r = W(P + 'adhoc/x/tr.py', 'import blend_weights\nfor d in dates:\n    trim = w - band\n'); assert r and 'BACKTEST TAX' in r, r
+r = W(P + 'risk/x/t2.py', 'import numpy as np\nfor t in range(n):\n    position = np.minimum(1, s[t])\n    trim2 = 0\n'); assert r and 'BACKTEST TAX' in r, r
+assert W(P + 'wrds/code/bw_vt.py', T + 'import blend_weights as bw\nfor t in range(n):\n    w = vt_target / vol[t]\n    tax = g * st\n') is None
 print('backtest_cost_check tests passed')
