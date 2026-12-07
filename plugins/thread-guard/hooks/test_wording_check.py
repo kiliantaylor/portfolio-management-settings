@@ -9,6 +9,8 @@ json.dump({'ai': {'ANET': 'semis_ai loading 0.38 >= 0.30', 'AMD': 'watchlist sem
 os.environ['WORDING_AI_FIXTURE'] = FIX
 LADDER = os.path.join(os.path.dirname(FIX), 'ladder.jsonl'); open(LADDER, 'w').close()
 os.environ['LADDER_LOG'] = LADDER  # unopenable: source_ladder.py rows go to a temp log
+EDGAR = os.path.join(os.path.dirname(FIX), 'edgar.jsonl'); open(EDGAR, 'w').close()
+os.environ['EDGAR_LOG'] = EDGAR  # filing-claim: edgar_filings.py answers go to a temp log
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wording_check as W
 HOOK = W.__file__
@@ -42,6 +44,12 @@ BAD = {
                  'The beat pattern is probably just noise.', 'I would set aside our own forecast here.',
                  'With only 6 quarters we should not lean on it and wait for confirmation.',
                  'The read is unproven, so we default to consensus.', 'It does not really tell us much yet.'],
+    # filing-claim (RULES 42): the 2026-12-07 NVDA thread line and other filing-existence claims with no edgar_filings.py answer
+    'filing-claim': ["I couldn't confirm whether a separate 8-K under Item 4.02 (non-reliance on financial statements) was filed, "
+                     "because EDGAR's 8-K list refused the fetch.", 'We could not verify if NVDA filed an 8-K.',
+                     'It is unclear whether an Item 4.02 notice went in.', 'NVIDIA filed no 8-K with Item 4.02 in November.',
+                     'There was no 8-K after the NT 10-Q.', 'AMAT has not filed its 10-Q.', 'NVDA filed an NT 10-Q on Dec 4.',
+                     'EDGAR blocked the 8-K lookup.', 'They may have filed an 8-K/A.'],
     # no-defer: the 2026-12-02 CRDO thread lines and other ways of putting approved work off (RULES 33)
     'no-defer': ["The update round has to be dated on today's close, so it starts at 4:25pm ET.",
                  '\u25cb Start the update round on today\u2019s close (4:25pm ET)', "I'll start the round after the close.",
@@ -80,7 +88,11 @@ GOOD = ['Research target (12m) 120, upside 140, downside 80.', 'Target 120 (+4% 
         # unopenable: pages that opened, non-page blocks, the rule itself
         'Every page opened.', 'The Benzinga article opened via its node URL.', 'The PR is blocked on review.',
         'Never say a page would not open unless source_ladder.py shows every route failed (RULES 40).',
-        'None of the pages were blocked.', 'The forecast checks refuse a stale source.']
+        'None of the pages were blocked.', 'The forecast checks refuse a stale source.',
+        # filing-claim: future filings, figures quoted from a filing, a linked filing, the rule itself
+        'The 10-Q is due Dec 14.', "I'll run the post-print update once the 10-Q files.", 'Gross margin was 70% in the 10-Q.',
+        'AMAT filed its 10-Q [here](https://www.sec.gov/Archives/edgar/data/6951/000000695126000012/x.htm).',
+        'Never say a filing is missing unless edgar_filings.py answered (RULES 42).']
 
 
 def run(ev):
@@ -121,6 +133,35 @@ def ladder_flow():
     out = run({'tool_name': 'mcp__hearthbot__post_message', 'transcript_path': tp,
                'tool_input': {'text': "The Goldman, Benzinga and Beth Kindig pages wouldn't open."}})
     assert out and 'unopenable' in out['hookSpecificOutput']['permissionDecisionReason'], out; n += 1
+    return n
+
+
+def filing_flow():
+    """filing-claim end to end: refused with no answer, refused when the claim contradicts the answer, passes on a match."""
+    n = 0
+    def put(**kw):
+        row = dict(utc=W.dt.datetime.now(W.dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), sym='NVDA', cik=1045810, name='NVIDIA CORP',
+                   form='8-K', item='', since='2026-11-01', until='2026-12-07', answer='NO', filings=[], routes=[])
+        row.update(kw)
+        with open(EDGAR, 'a') as f: f.write(json.dumps(row) + '\n')
+    open(EDGAR, 'w').close()
+    unsure = "I couldn't confirm whether NVDA filed an 8-K under Item 4.02, because EDGAR's 8-K list refused the fetch."
+    neg, pos = 'NVIDIA filed no 8-K with Item 4.02 since Nov 1.', 'NVDA filed an 8-K with Item 4.02 on Dec 3.'
+    for c in (unsure, neg, pos): P = W.filing_claims(c); assert P and 'no edgar_filings.py answer' in P[0], P; n += 1
+    put(item='4.02', answer='NO')
+    P = W.filing_claims(unsure); assert P and 'answered NO' in P[0] and 'never "could not confirm"' in P[0], P; n += 1
+    assert W.filing_claims(neg) == []; n += 1
+    P = W.filing_claims(pos); assert P and 'not YES' in P[0], P; n += 1
+    P = W.filing_claims('AMAT filed no 8-K with Item 4.02 since Nov 1.'); assert P and 'no edgar_filings.py answer' in P[0], P; n += 1  # other company
+    open(EDGAR, 'w').close(); put(item='4.02', answer='FAILED')
+    assert W.filing_claims("Every route failed, so I couldn't confirm whether NVDA filed an 8-K under Item 4.02.") == []; n += 1
+    open(EDGAR, 'w').close()
+    put(item='4.02', answer='NO', utc='2026-01-01T00:00:00Z')  # stale: a NO answer counts for 24 hours
+    P = W.filing_claims(neg); assert P and 'no edgar_filings.py answer' in P[0], P; n += 1
+    out = run({'tool_name': 'mcp__hearthbot__post_message', 'transcript_path': '',
+               'tool_input': {'text': "I couldn't confirm whether a separate 8-K under Item 4.02 was filed, because EDGAR's 8-K list refused the fetch."}})
+    assert out and 'filing-claim' in out['hookSpecificOutput']['permissionDecisionReason'], out; n += 1
+    open(EDGAR, 'w').close()
     return n
 
 
@@ -184,6 +225,7 @@ def main():
         f.write(json.dumps({'type': 'user', 'message': {'content': '<relay from="coordinator"><cited author="user" id="c3">run the CRDO round after the close today</cited></relay>'}}) + '\n')
     assert run(dev) is None; n += 1
     n += ladder_flow()
+    n += filing_flow()
     print(f'OK {n} checks')
 
 
