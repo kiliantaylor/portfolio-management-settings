@@ -48,6 +48,11 @@ TAX_USE = re.compile(r'\b\w*tax\w*\b', re.I)
 
 BOOK_SIM = re.compile(r'\bcumsum\b|\bcumprod\b|\bfor\s+\w+\s+in\s+range\(|\bfor\s+\w+(?:\s*,\s*\w+)*\s+in\s+[^\n:]*\b(?:dates|days|months|weeks|periods|sessions)\b')
 EXPO = re.compile(r'\b\w*(?:tgt|target|weight|expos|scale|stop|trim|cap|alloc|holding|position|book|vt_)\w*\b', re.I)
+# Market cap is data, not a position cap (2026-12-07; same as project routines/backtest_cost.py 78acd4d): a study that reads
+# a market-cap field (`P.cap`, `'cap'`) and uses no trade word does not count its bare `cap` / `caps` as an exposure path
+# (wrds/code/nonpeer_fcf_leg.py, a no-book accuracy study, misfired on `for Y in range(` + `cap = P.cap.values`).
+MCAP_FIELD = re.compile(r"""\.cap\b|\[\s*['"]cap['"]|['"]cap['"]\s*[\],]""")
+TRADE_WORD = re.compile(r'\b(?:\w+_)?(?:entry|entries|exits?|sleeves?|buys?|buying|bought|trades?|trading|hold_\w+|holding_period)(?:_\w+)?\b', re.I)
 NOT_SIM = re.compile(r'(?:^|/)(?:analy[sz]\w*|view\w*|fetch\w*|diag\w*|plot\w*|report\w*|universe|prep\w*|load\w*)\.py$')
 
 
@@ -55,9 +60,12 @@ def tax_missing(src, path=''):
     """True when backtest code trades but does not take tax on realized gains from review_settings.json tax. It trades when its
     code sells, trims, rebalances or realizes, or (in a study folder, any script but a read-only analyze/view/fetch/diag/plot/
     report/prep/load one) when it steps returns through time with an exposure, weight, target, stop or cap path (vectorised
-    vol-target and stop studies change the book without the word "sell")."""
+    vol-target and stop studies change the book without the word "sell"). A bare `cap` read from a market-cap field is data,
+    not an exposure path (2026-12-07)."""
     c = code_only(src or '')
-    trades = TRADES.search(c) or (BT_DIR.search(path) and not NOT_SIM.search(path) and BOOK_SIM.search(c) and EXPO.search(c))
+    expo = {m.group(0) for m in EXPO.finditer(c)}
+    if MCAP_FIELD.search(src or '') and not TRADE_WORD.search(re.sub(r'\bexit_multiple\w*', ' ', c)): expo -= {'cap', 'caps', 'CAP'}
+    trades = TRADES.search(c) or (BT_DIR.search(path) and not NOT_SIM.search(path) and BOOK_SIM.search(c) and expo)
     return bool(trades) and not (TAX_SRC.search(src or '') and TAX_USE.search(c))
 
 
