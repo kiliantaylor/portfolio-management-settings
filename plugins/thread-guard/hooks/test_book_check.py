@@ -39,6 +39,8 @@ r = m.check(POST, MSG, 's1', lambda: 'BOOK-STALE: book_sync.py timed out reading
 stamp(m.STAMP_MAX_AGE + 5)                                              # truly stale: refused, age named
 r = m.check(POST, MSG, 's1', STALE); assert r and 'BOOK-STALE' in r and 'min old' in r and 'NFLX' in r, r
 assert 'add_repo' in r, r                                                # names the route that ends the hold
+json.dump({'thread_id': 'cmsg_X1'}, open(os.path.join(V, 'data', 'book_stamp_thread.json'), 'w'))
+r = m.check(POST, MSG, 's1', STALE); assert r and 'message_thread thread_id cmsg_X1' in r and 'refresh book stamp' in r, r
 # the sentence the refusal itself prescribes passes (2026-12-08 coordinator refusal); naming a held name beside it does not
 for ok in ("I can't check the book right now.", 'The book cannot be checked right now; the PR is merged.',
            "I couldn't confirm the book is current, so no share counts here."):
