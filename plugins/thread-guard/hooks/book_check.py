@@ -32,9 +32,19 @@ CANT_CHECK = re.compile(r"[^.!?;\n]*\b(?:can't|cannot|can\s+not|could\s+not|coul
                         r"confirmed|verify|verified|read)\b[^.!?;\n]*\bbook\b[^.!?;\n]*[.!?]?"
                         r"|[^.!?;\n]*\bbook\b[^.!?;\n]*\b(?:can't|cannot|can\s+not|could\s+not|couldn't)\s+(?:be\s+)?(?:checked|confirmed|"
                         r"verified|read)\b[^.!?;\n]*[.!?]?", re.I)
-ATTACH = ('If this session has the add_repo tool (mcp__claude-code-remote__add_repo), attach '
-          'kiliantaylor/portfolio-management-settings with push access now and send again: book_sync then reads the fills '
-          'itself. Otherwise post without book content, or ')
+REFRESHER = os.path.join(VAL, 'data', 'book_stamp_thread.json')  # {"thread_id": "cmsg_..."}: the thread that refreshes the stamp
+
+
+def attach_hint():
+    """Where GitHub is unreachable (the coordinator has no repo and no add_repo), the fast route to a fresh stamp: ask the
+    standing refresher thread, which runs book_sync.py --check and answers in about a minute (2026-12-08: the coordinator
+    waited 18 min for some thread to happen to refresh it)."""
+    try: tid = json.load(open(REFRESHER))['thread_id']
+    except (OSError, ValueError, KeyError, TypeError): tid = None
+    ask = (f'Now: mcp__hearthbot__message_thread thread_id {tid} text "refresh book stamp", wait for its reply (about a minute), '
+           'then send again. ' if tid else '')
+    return (ask + 'If this session has the add_repo tool, attaching kiliantaylor/portfolio-management-settings lets book_sync '
+            'read the fills itself. Meanwhile post without book content, or ')
 BOOK_WORDS = re.compile(r'\b(book|held|holding|holdings|shares?|buy|buys|sell|sells|trim|trims|add|adds|position|positions|fills?)\b', re.I)
 
 
@@ -116,7 +126,7 @@ def check(tool, inp, session, sync_fn=sync):
         names = [s for s in held(T) if re.search(r'(?<![A-Za-z0-9])' + re.escape(s) + r'(?![A-Za-z0-9])', txt)]
         if names or BOOK_WORDS.search(txt):
             return (f'{stale} (RULES 32). This message names {", ".join(names) or "the book"}, which cannot be confirmed '
-                    'current. ' + (ATTACH if any(u in stale for u in UNREACHABLE) else '') + 'fix the fill source first '
+                    'current. ' + (attach_hint() if any(u in stale for u in UNREACHABLE) else '') + 'fix the fill source first '
                     '(python3 /mnt/project-files/valuation/book_sync.py), or say only that the book cannot be checked right now.')
     return None
 
