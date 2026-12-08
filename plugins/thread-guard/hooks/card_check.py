@@ -58,9 +58,17 @@ in this session; it logs to valuation/data/rule_overrides.jsonl and lets exactly
 Test a draft before posting:
     python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py draft MSG.md "Label 1" "Label 2" [--valuation]
 Model cards from supervisor.json: `python3 valuation/judgment_check.py cards D SYM` prints a message in this form.
+CLOUD THREADS (2026-12-08, "Enforce tracing releases to every driver": three cards refused with "No context message" after a
+correct one went out): a cloud thread runs Claude Code as a tool server (`claude mcp serve --session-tunnel`) and writes
+no session transcript, so transcript_path names a file that does not exist and every card looked message-less. The same
+script therefore also runs as a PostToolUse hook (every tool) and keeps its own log of what it needs, in the transcript's
+format: messages, cards, close_decision calls, allow-next / allow-ungated runs, and the round references of other calls.
+    STATE_DIR/<session id>.jsonl   (STATE_DIR = $CARD_CHECK_STATE_DIR or /tmp/thread-guard-cards)
+PostToolUse fires only for calls that went out, so a refused card or failed post is never logged. The checks read the
+real transcript when it exists and is not empty, and this log otherwise.
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_card_check.py
 """
-import datetime as dt, glob, json, os, re, sys
+import datetime as dt, glob, json, os, re, sys, uuid
 
 CARD_TOOL = 'mcp__hearthbot__request_decision'
 MSG_TOOLS = ('mcp__hearthbot__post_message', 'mcp__hearthbot__edit_message')
@@ -89,6 +97,7 @@ VAL = os.environ.get('CARD_CHECK_VAL_DIR', '/mnt/project-files/valuation')
 SYM = r'[A-Z][A-Z0-9]{0,6}(?:\.[A-Z])?'
 ROUND_REF = re.compile(r'\b(20\d\d-\d\d-\d\d)(?:/|[ \t]+)(' + SYM + r')\b')
 DRV_REF = re.compile(r'driver_models/(' + SYM + r')(/quarterly)?\b|\b(q?)drv\.py[ \t]+[\w-]+[ \t]+(' + SYM + r')\b')
+STATE_DIR = os.environ.get('CARD_CHECK_STATE_DIR', '/tmp/thread-guard-cards')
 LOG = os.environ.get('CARD_CHECK_LOG', '/mnt/project-files/valuation/data/rule_overrides.jsonl')
 # a line that opens an option section: optional quote/bullet/number/heading/bold/"Option X:", then the label
 PREFIX = (r'^[ \t>]*(?:[-*+•]|\d+[.)])?[ \t]*(?:#{1,6}[ \t]*)?(?:\*\*|__|\*)?[ \t]*'
@@ -439,6 +448,51 @@ def is_repost(path, inp):
     return bool(ids & withdrawn)
 
 
+# ---------- own log (cloud threads have no transcript on disk) ----------
+
+def state_path(ev):
+    sid = str(ev.get('session_id') or os.environ.get('CLAUDE_CODE_SESSION_ID') or 'session')
+    return os.path.join(STATE_DIR, re.sub(r'[^\w.-]', '_', sid) + '.jsonl')
+
+
+def transcript(ev):
+    """The session transcript when it is on disk and not empty, else this hook's own log of the session."""
+    tp = str(ev.get('transcript_path') or '')
+    try:
+        if tp and os.path.getsize(tp) > 0: return tp
+    except OSError:
+        pass
+    return state_path(ev)
+
+
+def record(ev):
+    """PostToolUse: log the parts of a call that went out which the card checks read, as a tool_use + tool_result pair."""
+    name, inp = str(ev.get('tool_name') or ''), ev.get('tool_input') or {}
+    if not isinstance(inp, dict): return
+    if name in MSG_TOOLS + (CARD_TOOL, CLOSE_TOOL):
+        keep = inp
+    elif name == 'Bash' and (ALLOW_CMD.search(str(inp.get('command', ''))) or UNGATED_CMD.search(str(inp.get('command', '')))):
+        keep = {'command': str(inp['command'])}
+    else:
+        t = json.dumps(inp).replace('\\/', '/')
+        refs = [m.group(0) for m in ROUND_REF.finditer(t)] + [m.group(0) for m in DRV_REF.finditer(t)]
+        if not refs: return
+        keep = {'refs': '\n'.join(refs)}
+    uid = str(ev.get('tool_use_id') or 'tg_' + uuid.uuid4().hex)
+    resp = ev.get('tool_response')
+    content = resp if isinstance(resp, str) else json.dumps(resp)
+    rows = [{'type': 'assistant', 'message': {'role': 'assistant', 'content': [
+                {'type': 'tool_use', 'id': uid, 'name': name, 'input': keep}]}},
+            {'type': 'user', 'message': {'role': 'user', 'content': [
+                {'type': 'tool_result', 'tool_use_id': uid, 'content': content, 'is_error': False}]}}]
+    try:
+        os.makedirs(STATE_DIR, exist_ok=True)
+        with open(state_path(ev), 'a', encoding='utf-8') as f:
+            for r in rows: f.write(json.dumps(r) + '\n')
+    except OSError:
+        pass
+
+
 def deny(reason):
     print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
                                              'permissionDecisionReason': reason}}))
@@ -447,16 +501,19 @@ def deny(reason):
 def hook():
     try: ev = json.load(sys.stdin)
     except ValueError: return
+    if ev.get('hook_event_name') == 'PostToolUse':
+        return record(ev)
     if ev.get('tool_name') != CARD_TOOL: return
     inp = ev.get('tool_input') or {}
+    path = transcript(ev)
     labels = [str(o.get('label', '')) for o in inp.get('options') or [] if isinstance(o, dict)]
-    if is_repost(ev.get('transcript_path') or '', inp):
+    if is_repost(path, inp):
         deny('CARD REFUSED (project rule 5, Kilian 11-19: "why are you closing and reopening every card" ... "if '
              'there are multiple cards just wait until i respond to all of them"). This card repeats one you withdrew. '
              'Do not re-post cards: leave the set as first posted and wait until Kilian has answered all of them.')
         return
-    msg, allow = scan(ev.get('transcript_path') or '')
-    rounds, ungated = scan_gate(ev.get('transcript_path') or '')
+    msg, allow = scan(path)
+    rounds, ungated = scan_gate(path)
     card_text = ' '.join([str(inp.get('question', '')), str(inp.get('reason', ''))] + labels +
                          [str(o.get('consequence', '')) for o in inp.get('options') or [] if isinstance(o, dict)])
     G = [] if ungated is not None and len(ungated.strip()) >= 20 else \
