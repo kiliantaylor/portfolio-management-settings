@@ -58,6 +58,11 @@ in this session; it logs to valuation/data/rule_overrides.jsonl and lets exactly
 Test a draft before posting:
     python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py draft MSG.md "Label 1" "Label 2" [--valuation]
 Model cards from supervisor.json: `python3 valuation/judgment_check.py cards D SYM` prints a message in this form.
+CLOUD THREADS (2026-12-08, "Enforce tracing releases to every driver": three cards refused with "No context message" after a
+correct one went out): a cloud thread runs Claude Code as a tool server (`claude mcp serve --session-tunnel`) and writes
+no session transcript, so transcript_path names a file that does not exist and every card looked message-less.
+0.2.25 kept a card-only log here; since 0.2.26 session_log.py keeps one stand-in transcript for every check (all calls,
+refusals, and the wake the session logs itself), and run.py points transcript_path at it when the transcript is missing.
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_card_check.py
 """
 import datetime as dt, glob, json, os, re, sys
@@ -439,6 +444,15 @@ def is_repost(path, inp):
     return bool(ids & withdrawn)
 
 
+# ---------- cloud threads: no transcript on disk ----------
+
+def transcript(ev):
+    """The session transcript when it is on disk and not empty, else session_log.py's stand-in for it."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import session_log
+    return session_log.transcript(ev)
+
+
 def deny(reason):
     print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
                                              'permissionDecisionReason': reason}}))
@@ -449,14 +463,15 @@ def hook():
     except ValueError: return
     if ev.get('tool_name') != CARD_TOOL: return
     inp = ev.get('tool_input') or {}
+    path = transcript(ev)
     labels = [str(o.get('label', '')) for o in inp.get('options') or [] if isinstance(o, dict)]
-    if is_repost(ev.get('transcript_path') or '', inp):
+    if is_repost(path, inp):
         deny('CARD REFUSED (project rule 5, Kilian 11-19: "why are you closing and reopening every card" ... "if '
              'there are multiple cards just wait until i respond to all of them"). This card repeats one you withdrew. '
              'Do not re-post cards: leave the set as first posted and wait until Kilian has answered all of them.')
         return
-    msg, allow = scan(ev.get('transcript_path') or '')
-    rounds, ungated = scan_gate(ev.get('transcript_path') or '')
+    msg, allow = scan(path)
+    rounds, ungated = scan_gate(path)
     card_text = ' '.join([str(inp.get('question', '')), str(inp.get('reason', ''))] + labels +
                          [str(o.get('consequence', '')) for o in inp.get('options') or [] if isinstance(o, dict)])
     G = [] if ungated is not None and len(ungated.strip()) >= 20 else \

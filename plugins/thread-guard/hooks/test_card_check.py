@@ -91,6 +91,7 @@ def main():
     r = run([allow, res('b1')], card()); R.append(check('allow-next lets one card through', r, False, reason=r))
     r = run([allow, res('b1'), card(uid='c0'), res('c0')], card()); R.append(check('allow-next is used up by one card', r, True, 'No context', r))
     r = run([msg(GOOD)], card()); R.append(check('message without result yet (same batch) still counts', r, False, reason=r))
+    R += cloud_tests()
     R += process_tests()
     R += gate_tests()
     R += street_tests()
@@ -99,6 +100,62 @@ def main():
     shutil.rmtree(VAL, ignore_errors=True)
     print(f'{sum(R)}/{len(R)} passed')
     sys.exit(0 if all(R) else 1)
+
+
+def hook_ev(ev, state, script=None):
+    """Run the hook as hooks.json does: PreToolUse through run.py, PostToolUse through session_log.py (logs in `state`)."""
+    env = dict(os.environ, CARD_CHECK_VAL_DIR=VAL, CARD_CHECK_LOG=os.path.join(VAL, 'overrides.jsonl'), THREAD_GUARD_LOG_DIR=state)
+    env.pop('CLAUDE_CODE_PROJECTS_SESSION', None)
+    d = os.path.dirname(HOOK)
+    cmd = [sys.executable, os.path.join(d, 'session_log.py')] if ev.get('hook_event_name') != 'PreToolUse' else \
+          [sys.executable, os.path.join(d, 'run.py'), 'card_check.py']
+    out = subprocess.run(cmd, input=json.dumps(ev), capture_output=True, text=True, env=env).stdout
+    return json.loads(out)['hookSpecificOutput']['permissionDecisionReason'] if out.strip() else None
+
+
+def cloud_tests():
+    """2026-12-08: cloud threads write no transcript (transcript_path names a missing file); session_log.py's
+    PostToolUse log stands in for it (0.2.26; 0.2.25 had a card-only log)."""
+    R, state = [], tempfile.mkdtemp(prefix='cardcheck_state_')
+    gone = os.path.join(state, 'no-such-transcript.jsonl')
+
+    def post(name, inp, sid='s1', resp='ok', uid=None):
+        ev = {'hook_event_name': 'PostToolUse', 'session_id': sid, 'transcript_path': gone, 'tool_name': name,
+              'tool_input': inp, 'tool_response': resp}
+        if uid: ev['tool_use_id'] = uid
+        return hook_ev(ev, state)
+
+    def pre(c, sid='s1'):
+        return hook_ev({'hook_event_name': 'PreToolUse', 'session_id': sid, 'transcript_path': gone,
+                        'tool_name': c['name'], 'tool_input': c['input']}, state)
+
+    r = pre(card()); R.append(check('cloud: no transcript, nothing logged -> refused', r, True, 'No context message', r))
+    post('mcp__hearthbot__post_message', {'text': GOOD}, uid='m1')
+    r = pre(card()); R.append(check('cloud: logged context message lets the card through (the 12-08 refusal)', r, False, reason=r))
+    r = pre(card(), sid='s2'); R.append(check('cloud: another session\'s message does not count', r, True, 'No context message', r))
+    post('mcp__hearthbot__request_decision', card()['input'], resp='{"message_id": "cmsg_01AAAAAAAAAAAAAAAA"}')
+    r = pre(card(['Other', 'Labels'])); R.append(check('cloud: message used by a card that went out', r, True, 'No context message', r))
+    post('mcp__hearthbot__close_decision', {'message_id': 'cmsg_01AAAAAAAAAAAAAAAA'})
+    post('mcp__hearthbot__post_message', {'text': GOOD})
+    r = pre(card()); R.append(check('cloud: re-post of a withdrawn card refused', r, True, 'repeats one you withdrew', r))
+    post('Bash', {'command': 'ls /tmp'}); post('Read', {'file_path': '/x/README.md'})
+    n = sum(1 for _ in open(os.path.join(state, 's1.jsonl')))
+    post('Bash', {'command': 'python3 card_check.py allow-next --why "Kilian 12-08 asked for a bare card in words"'})
+    r = pre(card(['A b', 'C d'], q='Bare?')); R.append(check('cloud: logged allow-next lets one card through', r, False, reason=r))
+    m = sum(1 for _ in open(os.path.join(state, 's1.jsonl')))
+    R.append(check('cloud: each call logs one tool_use + result pair', 'x' if m != n + 2 else None, False, reason=f'{n} -> {m} lines'))
+    tp = os.path.join(state, 'real.jsonl')
+    with open(tp, 'w') as f:
+        f.write(json.dumps({'type': 'assistant', 'message': {'content': [card(uid='cx')]}}) + '\n')
+        f.write(json.dumps({'type': 'user', 'message': {'content': [res('cx')]}}) + '\n')
+    r = hook_ev({'hook_event_name': 'PreToolUse', 'session_id': 's1', 'transcript_path': tp, 'tool_name': CARD,
+                 'tool_input': card(['E f', 'G h'], q='Real?')['input']}, state)
+    R.append(check('a transcript on disk is still read first', r, True, 'No context message', r))
+    shutil.rmtree(state, ignore_errors=True)
+    return R
+
+
+CARD = 'mcp__hearthbot__request_decision'
 
 
 def gate_tests():

@@ -8,7 +8,7 @@ the nightly routines/usage_report.py writes /mnt/project-files/usage/lessons.md 
 bullet lines, up to LESSONS_MAX characters, are added below the primer.
 Tests: python3 plugins/thread-guard/hooks/test_rules_primer.py
 """
-import json, sys
+import json, os, sys
 
 PRIMER_MAX = 1700
 LESSONS_MAX = 700
@@ -34,6 +34,17 @@ PRIMER = '\n'.join([
 ])
 
 
+WAKE = ("- No transcript on disk here, so thread-guard cannot see your wakes: make the FIRST call of every turn (before "
+        "any reply, card or no_reply_needed) log the wake, alone in its batch:\n"
+        "  python3 " + os.path.join(os.path.dirname(os.path.abspath(__file__)), 'session_log.py') + " wake <<'WAKE_END'\n"
+        "  <the wake's <message ...>...</message>, <relay ...>, <cited ...>...</cited> lines, verbatim>\n  WAKE_END")
+
+
+def no_transcript():
+    """Cloud project threads run Claude Code as a tool server with no session transcript (2026-12-08)."""
+    return os.environ.get('CLAUDE_CODE_PROJECTS_SESSION') == '1' and os.environ.get('CLAUDE_CODE_MCP_SERVE_CHILD') == '1'
+
+
 def lessons(path=LESSONS):
     """The '- ' lines of the token lessons file, whole lines only, up to LESSONS_MAX characters."""
     try: lines = [l.rstrip() for l in open(path, encoding='utf-8') if l.startswith('- ')]
@@ -50,7 +61,8 @@ def main():
     except ValueError: pass
     extra = lessons()
     print(json.dumps({'hookSpecificOutput': {'hookEventName': 'SessionStart',
-                                             'additionalContext': PRIMER + ('\n' + extra if extra else '')}}))
+                                             'additionalContext': PRIMER + ('\n' + WAKE if no_transcript() else '') +
+                                                                  ('\n' + extra if extra else '')}}))
 
 
 if __name__ == '__main__':

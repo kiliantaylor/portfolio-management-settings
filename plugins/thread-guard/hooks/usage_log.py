@@ -11,6 +11,9 @@ per tool: calls and result characters; hook refusals by check name; the biggest 
 whole-mount searches. routines/usage_report.py in the project folder turns these into usage/report.md and usage/lessons.md,
 and rules_primer.py puts the lessons in front of every new session.
 
+No transcript on disk (cloud threads, 12-08): run.py points transcript_path at session_log.py's own log, and session_log
+also calls write() every 2 min from PostToolUse (Stop may not fire there). That log has calls, result sizes and refusals
+but no token counts, so the summary carries source "thread-guard-log" and an empty models block.
 Writes only where the project folder is mounted (valuation/RULES.md exists); prints nothing; never blocks (fails silent).
 Tests: python3 plugins/thread-guard/hooks/test_usage_log.py
 """
@@ -19,6 +22,7 @@ import glob, json, os, re, sys
 ROOT = os.environ.get('USAGE_ROOT', '/mnt/project-files')
 REFUSAL = re.compile(r'^(?:PreToolUse|PostToolUse|Stop)?:?\S*\s*hook (?:error|blocking error)[^:]*:\s*(.*)', re.S)
 MOUNT_SEARCH = re.compile(r'\b(?:grep\s+-\w*[rR]|rg\b|find\b|du\b|ls\s+-\w*R)[^|;&]*\s/mnt/(?:attach/)?project-files/?(?:\s|$|["\'])')
+OWN_LOG_DIR = os.environ.get('THREAD_GUARD_LOG_DIR', '/tmp/thread-guard-log')  # session_log.py, when no transcript
 BIG = 20000  # characters: a tool result this size is ~5k tokens carried through every later call of the session
 
 
@@ -103,13 +107,14 @@ def scan(path, acc, agent=False):
                     if x.get('type') != 'tool_result': continue
                     name, inp = uses.get(x.get('tool_use_id'), ('?', {}))
                     body = text_of(x.get('content'))
+                    size = x.get('chars') if isinstance(x.get('chars'), int) else len(body)  # session_log keeps the full size
                     s = acc['tools'].setdefault(name, {'calls': 0, 'chars': 0, 'errors': 0})
-                    s['calls'] += 1; s['chars'] += len(body); s['errors'] += bool(x.get('is_error'))
+                    s['calls'] += 1; s['chars'] += size; s['errors'] += bool(x.get('is_error'))
                     if x.get('is_error'):
                         k = refusal_key(body)
                         if k: acc['refusals'][k] = acc['refusals'].get(k, 0) + 1
-                    if len(body) >= BIG:
-                        acc['big'].append({'tool': name, 'key': tool_key(name, inp), 'chars': len(body), 'agent': agent})
+                    if size >= BIG:
+                        acc['big'].append({'tool': name, 'key': tool_key(name, inp), 'chars': size, 'agent': agent})
 
 
 def summarize(transcript, session_id):
@@ -135,18 +140,28 @@ def out_path(acc, root=ROOT):
     return os.path.join(root, 'usage', 'sessions', day, f"{acc['session']}.json")
 
 
-def main():
-    d = json.load(sys.stdin)
+def write(d):
+    """Write the session's summary from hook input d (its transcript_path: the transcript, or thread-guard's own log)."""
     if not os.path.exists(os.path.join(ROOT, 'valuation', 'RULES.md')): return
     tp, sid = d.get('transcript_path') or '', d.get('session_id') or ''
     if not tp or not sid or '/subagents/' in tp: return
     acc = summarize(tp, sid)
-    if not acc['models']: return
+    if os.path.dirname(os.path.abspath(tp)) == os.path.abspath(OWN_LOG_DIR):
+        # no transcript on disk (cloud threads, 12-08): hooks see calls and results but no token counts
+        acc['source'] = 'thread-guard-log'
+        acc['token_counts'] = 'not available: no session transcript on disk; calls, result sizes and refusals only'
+        acc['main_calls'] = sum(s['calls'] for s in acc['tools'].values())
+        if not acc['tools']: return
+    elif not acc['models']: return
     p = out_path(acc)
     os.makedirs(os.path.dirname(p), exist_ok=True)
     tmp = p + '.tmp'
     with open(tmp, 'w') as f: json.dump(acc, f, indent=1)
     os.replace(tmp, p)
+
+
+def main():
+    write(json.load(sys.stdin))
 
 
 if __name__ == '__main__':
