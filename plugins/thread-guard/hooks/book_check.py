@@ -26,6 +26,15 @@ MESSAGES = ('mcp__hearthbot__post_message', 'mcp__hearthbot__edit_message', 'mcp
             'mcp__hearthbot__post_widget')
 STAMP_MAX_AGE = 600  # seconds; threads with GitHub rewrite the stamp at most every 60 s (book_sync.TTL) while they run
 UNREACHABLE = ('cannot read the page fills on GitHub', 'timed out reading the page fills')
+# the sentence the refusal itself tells you to send ("say only that the book cannot be checked right now") must pass
+# (2026-12-08: the coordinator's "I can't check the book right now" was refused by this hook)
+CANT_CHECK = re.compile(r"[^.!?;\n]*\b(?:can't|cannot|can\s+not|could\s+not|couldn't|unable\s+to)\s+(?:be\s+)?(?:check|checked|confirm|"
+                        r"confirmed|verify|verified|read)\b[^.!?;\n]*\bbook\b[^.!?;\n]*[.!?]?"
+                        r"|[^.!?;\n]*\bbook\b[^.!?;\n]*\b(?:can't|cannot|can\s+not|could\s+not|couldn't)\s+(?:be\s+)?(?:checked|confirmed|"
+                        r"verified|read)\b[^.!?;\n]*[.!?]?", re.I)
+ATTACH = ('If this session has the add_repo tool (mcp__claude-code-remote__add_repo), attach '
+          'kiliantaylor/portfolio-management-settings with push access now and send again: book_sync then reads the fills '
+          'itself. Otherwise post without book content, or ')
 BOOK_WORDS = re.compile(r'\b(book|held|holding|holdings|shares?|buy|buys|sell|sells|trim|trims|add|adds|position|positions|fills?)\b', re.I)
 
 
@@ -73,6 +82,16 @@ def text_of(inp):
     return json.dumps(inp, ensure_ascii=False)
 
 
+def _plain(inp):
+    """The message's own strings joined by newlines (json.dumps would glue sentences to keys and quotes)."""
+    out = []
+    def walk(x):
+        if isinstance(x, str): out.append(x)
+        elif isinstance(x, dict): [walk(v) for v in x.values()]
+        elif isinstance(x, list): [walk(v) for v in x]
+    walk(inp); return '\n'.join(out)
+
+
 def check(tool, inp, session, sync_fn=sync):
     if tool != 'Bash' and tool not in MESSAGES: return None
     if not os.path.exists(os.path.join(VAL, 'book_sync.py')): return None
@@ -93,12 +112,12 @@ def check(tool, inp, session, sync_fn=sync):
                 + (f'; removed fill ids: {gone}' if gone else '') + '. Re-read the book (book.load() / trades.json) and redo '
                 'anything sized, counted or written on the old book before you run or say it.')
     if stale and tool in MESSAGES:
-        txt = text_of(inp)
+        txt = CANT_CHECK.sub(' ', _plain(inp))
         names = [s for s in held(T) if re.search(r'(?<![A-Za-z0-9])' + re.escape(s) + r'(?![A-Za-z0-9])', txt)]
         if names or BOOK_WORDS.search(txt):
             return (f'{stale} (RULES 32). This message names {", ".join(names) or "the book"}, which cannot be confirmed '
-                    'current. Fix the fill source first (python3 /mnt/project-files/valuation/book_sync.py) or say only that the '
-                    'book cannot be checked right now.')
+                    'current. ' + (ATTACH if any(u in stale for u in UNREACHABLE) else '') + 'fix the fill source first '
+                    '(python3 /mnt/project-files/valuation/book_sync.py), or say only that the book cannot be checked right now.')
     return None
 
 

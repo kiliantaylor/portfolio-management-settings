@@ -55,6 +55,12 @@ BAD = {
                  '\u25cb Start the update round on today\u2019s close (4:25pm ET)', "I'll start the round after the close.",
                  'It goes live at the nightly.', "I'll rebuild the Sheet tomorrow.", "We'll wait for the close to run it.",
                  'The new target goes live tonight.', 'The fix lands with the next nightly.', 'I will publish it this evening.'],
+    # no-park: the 2026-12-08 T thread lines and other ways of leaving found work for a later round (Kilian 12-08)
+    'no-park': ['One open point: the slower fiber pace may argue for a lower 2027 fiber take rate than the 5.5% now in the model.',
+                "I haven\u2019t sized that yet; it\u2019s logged for T\u2019s next update.", 'It is logged for the next update.',
+                'I will look at the take rate at the next run.', 'Noted for a later pass.', 'We can revisit the margin later.',
+                'The capex line is not modeled yet.', 'Leaving the buyback as a follow-up.', 'That still needs to be sized.',
+                '\u25cb Size the 2027 take rate at T\u2019s next update', "I didn't check the peer set."],
     # unopenable (RULES 40): the GOOGL review thread lines and other ways of saying a page did not open, with no ladder logged
     'unopenable': ["The Goldman, Benzinga and Beth Kindig pages wouldn't open.", 'The Benzinga article failed to load.',
                    'The I/O Fund post is paywalled.', 'The Goldman note returns a real 404.', 'Medium blocked the fetch of that piece.',
@@ -85,6 +91,11 @@ GOOD = ['Research target (12m) 120, upside 140, downside 80.', 'Target 120 (+4% 
         'Starting the CRDO round now.', 'I started it at 10:38am ET.', 'Credo reports tomorrow after the close.',
         "I'll run the post-print update once Credo reports after the close.", 'The nightly re-marks the close.',
         'The live job runs next at 1pm ET.', 'Run the gate',
+        # no-park: work under way now, a handoff to a new thread, code behavior at a next run, outside events, quotes
+        "I haven't sized that yet; sizing it now.", "I haven't sized that yet, so I asked the coordinator for a new thread.",
+        "The guided-quarter cap applies at each name's next run.", "The gate refuses at each name's next update.",
+        'I sized it: 5.1% take rate, target 27.40.', 'Kilian said "logged for the next update" is not allowed.',
+        'We never leave work logged for the next update.', 'I will rerun it once AT&T reports in January.', 'The next print is Jan 28.',
         # unopenable: pages that opened, non-page blocks, the rule itself
         'Every page opened.', 'The Benzinga article opened via its node URL.', 'The PR is blocked on review.',
         'Never say a page would not open unless source_ladder.py shows every route failed (RULES 40).',

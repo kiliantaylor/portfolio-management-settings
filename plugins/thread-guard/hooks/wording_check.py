@@ -49,6 +49,13 @@ space"). Each rule below was a standing memory rule; the hook refuses the call a
                    print, once the 10-Q files), schedules of automated jobs, and any timing Kilian himself asked for in this
                    thread (his message names the time).
 
+  no-park          leaving work we found for later instead of doing it: "logged for T's next update", "at the next run",
+                   "for a later pass", "as a follow-up", "I haven't sized that yet", "one open point". Found work is done in the
+                   same turn, or handed to the coordinator for a new thread when it is outside this thread's ask (Kilian
+                   2026-12-08 "this falls under pushing work back for no reason never say this and do it now"; RULES 33).
+                   Passes: work under way now ("sizing it now"), a handoff to a new thread or the coordinator, waiting on
+                   outside data (the next print, once the 10-Q files), quoted text, and a later time Kilian named himself.
+
   unopenable       saying a page, link or source would not open, failed to load, is paywalled, 404s or timed out, unless
                    valuation/source_ladder.py logged every route for that linked page and each logged search and fetch is in
                    this thread's own tool calls (RULES 40). A route that opened a copy must be linked in the same sentence.
@@ -249,7 +256,7 @@ def kilian_timing(path):
     for m in KILIAN_MSG.finditer(raw):
         body = _norm(m.group(1) or m.group(2) or '').replace('\\n', '\n')
         for sent in re.split(r'(?<=[.!?;])\s+|\n', body):
-            if DEFER.search(sent) and not NEGATED.search(sent): return True
+            if (DEFER.search(sent) or LATER.search(sent)) and not NEGATED.search(sent): return True
     return False
 
 
@@ -265,6 +272,63 @@ def deferrals(raw):
         w = SELF_WORK.search(sent)
         if not w: continue
         if PAST.search(sent) and not re.search(r"\b(?:will|'ll|has to|have to|must|needs? to|going to)\b", sent, I): continue
+        out.append(sent.strip()[:140])
+    return out
+
+
+# no-park (Kilian 2026-12-08, on "I haven't sized that yet; it's logged for T's next update": "this falls under pushing work
+# back for no reason never say this and do it now"; RULES 33). no-defer knows only clock and calendar words; this catches work
+# parked on a later round of our own ("next update / run / pass"), a follow-up, or admitted as not done yet.
+LATER = re.compile(
+    r"\b(?:the\s+|a\s+|its\s+|their\s+|each\s+(?:name's\s+)?|every\s+|[A-Z]{1,5}'s\s+|this\s+name's\s+)?"
+    r"(?:next|following|later|future|subsequent|another)\s+(?:model\s+|update\s+|driver\s+)?(?:update|run|round|refresh|rebuild|"
+    r"pass|review|revisit|iteration|cycle|version|session|time|look|step|go|build|cut)s?\b"
+    r"|\bfor\s+later\b|\b(?:in|as|for)\s+(?:a\s+)?follow[- ]?ups?\b|\bfollow[- ]?up\s+(?:item|pass|round|update|work|task)s?\b"
+    r"|\bdown\s+the\s+road\b|\bcome\s+back\s+to\b|\brevisit(?:ed|ing)?\b(?:\s+\w+){0,3}\s+later\b|\blater\s+on\b", I)
+PARK = re.compile(
+    r"\b(?:log|logs|logged|logging|note|notes|noted|park|parks|parked|flag|flags|flagged|track|tracks|tracked|leave|leaves|left|"
+    r"save|saved|keep|kept|hold|holds|held|carry|carries|carried|add|added|put|queue|queued|defer|deferred|revisit|revisits|"
+    r"leaving|noting|parking|flagging|tracking|saving|keeping|holding|carrying|adding|putting|queuing|deferring|revisiting|"
+    r"handling|tabling|pushing|moving|bumping|logging|addressing|"
+    r"revisited|address|addressed|handle|handled|size|sized|sizing|look|looks|fold|folded|pick|picked|table|tabled|push|pushed|"
+    r"move|moved|bump|bumped|consider|considered|check|checked|test|tested|model|modeled|modelled|fix|fixed|"
+    r"is|it's|that's|this's|goes|go|will|'ll|can|should|would|could|may|might)\b", I)
+_DONE_V = (r"(?:sized|quantified|checked|tested|modeled|modelled|run|ran|estimated|measured|looked\s+(?:at|into)|worked\s+(?:out|"
+           r"through)|done|built|priced|scored|computed|valued|calculated|verified|confirmed|traced|reconciled|fixed|applied|"
+           r"folded|booked|studied|backtested|explored|dug\s+into|gotten\s+to|got\s+to)")
+UNDONE = re.compile(
+    r"\b(?:haven't|have\s+not|hasn't|has\s+not|didn't|did\s+not|not|isn't|is\s+not|aren't|are\s+not|wasn't|weren't)\s+(?:been\s+|yet\s+)?"
+    + _DONE_V + r"\b(?:\s+\w+){0,5}?\s+yet\b"
+    r"|\b(?:not|un)\s*-?\s*(?:yet\s+)?" + _DONE_V + r"\s+yet\b"
+    r"|\b(?:still|yet)\s+(?:to\s+be|needs?\s+to\s+be|has\s+to\s+be)\s+" + _DONE_V + r"\b"
+    r"|\b(?:one|an|the|other|remaining)\s+open\s+(?:point|item|question|thread)s?\b|\bunsized\b|\bTBD\b|\bleft\s+open\b"
+    r"|\b(?:I|we)\s+(?:haven't|have\s+not|didn't|did\s+not)\s+(?:yet\s+)?" + _DONE_V + r"\b"
+    r"|\b(?:I|we)\s+(?:didn't|did\s+not)\s+(?:yet\s+)?(?:size|check|test|model|run|estimate|measure|look\s+(?:at|into)|price|"
+    r"compute|value|calculate|verify|confirm|trace|reconcile|quantify|backtest)\b", I)
+UNDER_WAY = re.compile(
+    r"\b\w+ing\b(?:\s+[\w'.%$-]+){0,5}?\s+(?:it\s+)?now\b|\b(?:I'm|I\s+am|we're|we\s+are)\b[^.;]{0,60}\bnow\b|^\s*now\b"
+    r"|\b(?:right\s+away|at\s+once|in\s+this\s+turn|under\s*way|in\s+progress|already\s+(?:started|running)|"
+    r"starting\s+(?:it|this|that|on)|doing\s+(?:it|this|that))\b"
+    r"|\b(?:new\s+thread|own\s+thread|separate\s+thread|the\s+coordinator|message_coordinator|handed?\s+(?:it|this|that)?\s*(?:off|over)?\s*to)\b", I)
+
+
+def parked(raw):
+    """Sentences that leave work we found for a later round of our own (next update, a follow-up, for later) or admit it is not
+    done yet. A sentence passes when it or the next one says the work is under way now or handed to a new thread / the
+    coordinator, when it waits on outside data, or when the words are quoted."""
+    out = []
+    t = re.sub(r'```.*?```', ' ', _norm(raw), flags=re.S)
+    t = re.sub(r'`[^`\n]*`', ' ', t); t = re.sub(r'\]\([^)\s]*\)', ']', t); t = re.sub(r'https?://\S+', ' ', t)
+    t = re.sub(r'"[^"\n]{0,300}"', ' ', t)
+    sents = [x for x in re.split(r'(?<=[.!?;:])\s+|\n', t)]
+    for i, sent in enumerate(sents):
+        if not sent.strip(): continue
+        hit = (LATER.search(sent) and PARK.search(sent)) or UNDONE.search(sent)
+        if not hit: continue
+        nxt = sents[i + 1] if i + 1 < len(sents) else ''
+        if UNDER_WAY.search(sent) or UNDER_WAY.search(nxt): continue
+        if EVENT_WAIT.search(sent): continue
+        if re.search(r"\b(?:never|don't|do\s+not|no)\b[^.]{0,40}\b(?:log|logged|park|parked|leave|left|defer|push)", sent, I): continue
         out.append(sent.strip()[:140])
     return out
 
@@ -674,6 +738,12 @@ def problems(text, tool='', table=None, path=None):
     if df: P.append(f'no-defer: found {", ".join(repr(h) for h in df[:3])}; approved work goes ahead now, never scheduled for later '
                     '(after the close, at the nightly, tonight, tomorrow, a clock time) unless Kilian named that time himself. '
                     'Start it in this turn and say so (RULES 33, Kilian 2026-12-02 "work goes ahead immediately")')
+    pk = parked(text) if not (path and kilian_timing(path)) else []
+    if pk: P.append(f'no-park: found {", ".join(repr(h) for h in pk[:3])}; work you found is done now, never logged for a next '
+                    'update, a later pass or a follow-up, and never left as "not sized yet" or an open point (Kilian 2026-12-08 '
+                    '"this falls under pushing work back for no reason never say this and do it now"). Do it in this turn and '
+                    'report the result. If it is new work outside this thread\'s ask, hand it to the coordinator with '
+                    'message_coordinator for a new thread and say that you did (RULES 33)')
     un = unopenable_claims(text, path)
     if un: P.append(f'unopenable: found {"; ".join(un[:3])}. Never say a page would not open unless every route was tried and '
                     'failed: python3 /mnt/project-files/valuation/source_ladder.py exhaust URL (direct, browser, canonical/node URL, '
