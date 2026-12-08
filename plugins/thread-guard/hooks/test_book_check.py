@@ -38,6 +38,13 @@ stamp(30, fills=['c']); assert m.check(POST, MSG, 's1', STALE) is None  # its pa
 r = m.check(POST, MSG, 's1', lambda: 'BOOK-STALE: book_sync.py timed out reading the page fills'); assert r is None
 stamp(m.STAMP_MAX_AGE + 5)                                              # truly stale: refused, age named
 r = m.check(POST, MSG, 's1', STALE); assert r and 'BOOK-STALE' in r and 'min old' in r and 'NFLX' in r, r
+assert 'add_repo' in r, r                                                # names the route that ends the hold
+# the sentence the refusal itself prescribes passes (2026-12-08 coordinator refusal); naming a held name beside it does not
+for ok in ("I can't check the book right now.", 'The book cannot be checked right now; the PR is merged.',
+           "I couldn't confirm the book is current, so no share counts here."):
+    assert m.check(POST, {'text': ok}, 's1', STALE) is None, ok
+r = m.check(POST, {'text': "I can't check the book right now. Sell 23 NFLX."}, 's1', STALE); assert r and 'NFLX' in r, r
+r = m.check(POST, {'text': 'The book cannot be checked right now; the T update is done.'}, 's1', STALE); assert r and 'T' in r, r
 stamp(30, sha='0' * 64)                                                 # trades.json edited after the stamp
 r = m.check(POST, MSG, 's1', STALE); assert r and 'changed after' in r, r
 stamp(30, fills=['c', 'zz'])                                            # a page fill the book lacks

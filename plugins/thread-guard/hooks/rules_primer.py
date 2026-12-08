@@ -23,7 +23,8 @@ PRIMER = '\n'.join([
     "- Sizing dry runs: sizing_dry.py (37). Backtests: no fees; tax at review_settings rates (36).",
     "- Wording: research target (12m), upside/downside, times in ET, no fees, no lint, no close enough; "
     "upside vs last price labelled; a method value names its source (10, 30).",
-    "- No yes/no permission questions, no unenforced promises, no deferring approved work (30, 33).",
+    "- No yes/no permission questions, no unenforced promises, no deferring approved work (30, 33). Found work is done now, "
+    "never 'logged for the next update' or 'not sized yet'; outside the ask, hand it to the coordinator for a new thread (33).",
     "- Say each state-changing step in chat just before it runs (31). Stop means stop (41).",
     "- Cards: post the context message alone first (its own step), a line-start section per option label with reasoning "
     "and a link (valuation: a % or price; revenue/EPS: Street figure per FY), then request_decision (4, 25).",
