@@ -102,15 +102,20 @@ def main():
     sys.exit(0 if all(R) else 1)
 
 
-def hook_ev(ev, state):
-    env = dict(os.environ, CARD_CHECK_VAL_DIR=VAL, CARD_CHECK_LOG=os.path.join(VAL, 'overrides.jsonl'), CARD_CHECK_STATE_DIR=state)
-    out = subprocess.run([sys.executable, HOOK], input=json.dumps(ev), capture_output=True, text=True, env=env).stdout
+def hook_ev(ev, state, script=None):
+    """Run the hook as hooks.json does: PreToolUse through run.py, PostToolUse through session_log.py (logs in `state`)."""
+    env = dict(os.environ, CARD_CHECK_VAL_DIR=VAL, CARD_CHECK_LOG=os.path.join(VAL, 'overrides.jsonl'), THREAD_GUARD_LOG_DIR=state)
+    env.pop('CLAUDE_CODE_PROJECTS_SESSION', None)
+    d = os.path.dirname(HOOK)
+    cmd = [sys.executable, os.path.join(d, 'session_log.py')] if ev.get('hook_event_name') != 'PreToolUse' else \
+          [sys.executable, os.path.join(d, 'run.py'), 'card_check.py']
+    out = subprocess.run(cmd, input=json.dumps(ev), capture_output=True, text=True, env=env).stdout
     return json.loads(out)['hookSpecificOutput']['permissionDecisionReason'] if out.strip() else None
 
 
 def cloud_tests():
-    """2026-12-08: cloud threads write no transcript (transcript_path names a missing file); the hook's own PostToolUse
-    log stands in for it."""
+    """2026-12-08: cloud threads write no transcript (transcript_path names a missing file); session_log.py's
+    PostToolUse log stands in for it (0.2.26; 0.2.25 had a card-only log)."""
     R, state = [], tempfile.mkdtemp(prefix='cardcheck_state_')
     gone = os.path.join(state, 'no-such-transcript.jsonl')
 
@@ -138,7 +143,7 @@ def cloud_tests():
     post('Bash', {'command': 'python3 card_check.py allow-next --why "Kilian 12-08 asked for a bare card in words"'})
     r = pre(card(['A b', 'C d'], q='Bare?')); R.append(check('cloud: logged allow-next lets one card through', r, False, reason=r))
     m = sum(1 for _ in open(os.path.join(state, 's1.jsonl')))
-    R.append(check('cloud: only the allow-next pair was logged after ls / Read', 'x' if m != n + 2 else None, False, reason=f'{n} -> {m} lines'))
+    R.append(check('cloud: each call logs one tool_use + result pair', 'x' if m != n + 2 else None, False, reason=f'{n} -> {m} lines'))
     tp = os.path.join(state, 'real.jsonl')
     with open(tp, 'w') as f:
         f.write(json.dumps({'type': 'assistant', 'message': {'content': [card(uid='cx')]}}) + '\n')

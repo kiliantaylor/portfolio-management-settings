@@ -60,15 +60,12 @@ Test a draft before posting:
 Model cards from supervisor.json: `python3 valuation/judgment_check.py cards D SYM` prints a message in this form.
 CLOUD THREADS (2026-12-08, "Enforce tracing releases to every driver": three cards refused with "No context message" after a
 correct one went out): a cloud thread runs Claude Code as a tool server (`claude mcp serve --session-tunnel`) and writes
-no session transcript, so transcript_path names a file that does not exist and every card looked message-less. The same
-script therefore also runs as a PostToolUse hook (every tool) and keeps its own log of what it needs, in the transcript's
-format: messages, cards, close_decision calls, allow-next / allow-ungated runs, and the round references of other calls.
-    STATE_DIR/<session id>.jsonl   (STATE_DIR = $CARD_CHECK_STATE_DIR or /tmp/thread-guard-cards)
-PostToolUse fires only for calls that went out, so a refused card or failed post is never logged. The checks read the
-real transcript when it exists and is not empty, and this log otherwise.
+no session transcript, so transcript_path names a file that does not exist and every card looked message-less.
+0.2.25 kept a card-only log here; since 0.2.26 session_log.py keeps one stand-in transcript for every check (all calls,
+refusals, and the wake the session logs itself), and run.py points transcript_path at it when the transcript is missing.
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_card_check.py
 """
-import datetime as dt, glob, json, os, re, sys, uuid
+import datetime as dt, glob, json, os, re, sys
 
 CARD_TOOL = 'mcp__hearthbot__request_decision'
 MSG_TOOLS = ('mcp__hearthbot__post_message', 'mcp__hearthbot__edit_message')
@@ -97,7 +94,6 @@ VAL = os.environ.get('CARD_CHECK_VAL_DIR', '/mnt/project-files/valuation')
 SYM = r'[A-Z][A-Z0-9]{0,6}(?:\.[A-Z])?'
 ROUND_REF = re.compile(r'\b(20\d\d-\d\d-\d\d)(?:/|[ \t]+)(' + SYM + r')\b')
 DRV_REF = re.compile(r'driver_models/(' + SYM + r')(/quarterly)?\b|\b(q?)drv\.py[ \t]+[\w-]+[ \t]+(' + SYM + r')\b')
-STATE_DIR = os.environ.get('CARD_CHECK_STATE_DIR', '/tmp/thread-guard-cards')
 LOG = os.environ.get('CARD_CHECK_LOG', '/mnt/project-files/valuation/data/rule_overrides.jsonl')
 # a line that opens an option section: optional quote/bullet/number/heading/bold/"Option X:", then the label
 PREFIX = (r'^[ \t>]*(?:[-*+•]|\d+[.)])?[ \t]*(?:#{1,6}[ \t]*)?(?:\*\*|__|\*)?[ \t]*'
@@ -448,49 +444,13 @@ def is_repost(path, inp):
     return bool(ids & withdrawn)
 
 
-# ---------- own log (cloud threads have no transcript on disk) ----------
-
-def state_path(ev):
-    sid = str(ev.get('session_id') or os.environ.get('CLAUDE_CODE_SESSION_ID') or 'session')
-    return os.path.join(STATE_DIR, re.sub(r'[^\w.-]', '_', sid) + '.jsonl')
-
+# ---------- cloud threads: no transcript on disk ----------
 
 def transcript(ev):
-    """The session transcript when it is on disk and not empty, else this hook's own log of the session."""
-    tp = str(ev.get('transcript_path') or '')
-    try:
-        if tp and os.path.getsize(tp) > 0: return tp
-    except OSError:
-        pass
-    return state_path(ev)
-
-
-def record(ev):
-    """PostToolUse: log the parts of a call that went out which the card checks read, as a tool_use + tool_result pair."""
-    name, inp = str(ev.get('tool_name') or ''), ev.get('tool_input') or {}
-    if not isinstance(inp, dict): return
-    if name in MSG_TOOLS + (CARD_TOOL, CLOSE_TOOL):
-        keep = inp
-    elif name == 'Bash' and (ALLOW_CMD.search(str(inp.get('command', ''))) or UNGATED_CMD.search(str(inp.get('command', '')))):
-        keep = {'command': str(inp['command'])}
-    else:
-        t = json.dumps(inp).replace('\\/', '/')
-        refs = [m.group(0) for m in ROUND_REF.finditer(t)] + [m.group(0) for m in DRV_REF.finditer(t)]
-        if not refs: return
-        keep = {'refs': '\n'.join(refs)}
-    uid = str(ev.get('tool_use_id') or 'tg_' + uuid.uuid4().hex)
-    resp = ev.get('tool_response')
-    content = resp if isinstance(resp, str) else json.dumps(resp)
-    rows = [{'type': 'assistant', 'message': {'role': 'assistant', 'content': [
-                {'type': 'tool_use', 'id': uid, 'name': name, 'input': keep}]}},
-            {'type': 'user', 'message': {'role': 'user', 'content': [
-                {'type': 'tool_result', 'tool_use_id': uid, 'content': content, 'is_error': False}]}}]
-    try:
-        os.makedirs(STATE_DIR, exist_ok=True)
-        with open(state_path(ev), 'a', encoding='utf-8') as f:
-            for r in rows: f.write(json.dumps(r) + '\n')
-    except OSError:
-        pass
+    """The session transcript when it is on disk and not empty, else session_log.py's stand-in for it."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import session_log
+    return session_log.transcript(ev)
 
 
 def deny(reason):
@@ -501,8 +461,6 @@ def deny(reason):
 def hook():
     try: ev = json.load(sys.stdin)
     except ValueError: return
-    if ev.get('hook_event_name') == 'PostToolUse':
-        return record(ev)
     if ev.get('tool_name') != CARD_TOOL: return
     inp = ev.get('tool_input') or {}
     path = transcript(ev)

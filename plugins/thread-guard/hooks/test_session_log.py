@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""Tests for session_log.py + run.py: the stand-in transcript for cloud threads with no transcript on disk (2026-12-08)."""
+import datetime as dt, glob, json, os, shutil, subprocess, sys, tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+R = []
+
+
+def check(name, ok, detail=''):
+    R.append(bool(ok))
+    print(('PASS ' if ok else 'FAIL ') + name + ('' if ok else f'  -> {detail}'))
+
+
+def env(log, projects=True, **kw):
+    e = dict(os.environ, THREAD_GUARD_LOG_DIR=log, HOME=log, **kw)  # HOME: open_cards_stop keeps its block count there
+    for k in ('CLAUDE_CODE_PROJECTS_SESSION', 'THREAD_GUARD_WAKE_LOG'): e.pop(k, None)
+    if projects: e['CLAUDE_CODE_PROJECTS_SESSION'] = '1'
+    return e
+
+
+def run(cmd, ev, e):
+    p = subprocess.run([sys.executable] + cmd, input=json.dumps(ev), capture_output=True, text=True, env=e)
+    out = p.stdout.strip()
+    if not out: return None
+    for line in out.splitlines():
+        try: d = json.loads(line)
+        except ValueError: continue
+        h = d.get('hookSpecificOutput') or {}
+        if h.get('permissionDecision') == 'deny': return h['permissionDecisionReason']
+        if h.get('additionalContext'): return 'CONTEXT ' + h['additionalContext']
+    return None
+
+
+def sl(ev, e): return run([os.path.join(HERE, 'session_log.py')], ev, e)
+
+
+def chk(script, ev, e): return run([os.path.join(HERE, 'run.py'), script], ev, e)
+
+
+def ev(kind, tool, inp, pid='p1', sid='s1', resp='ok', **kw):
+    d = {'hook_event_name': kind, 'session_id': sid, 'prompt_id': pid, 'transcript_path': '', 'tool_name': tool,
+         'tool_input': inp, 'tool_use_id': 'tu_' + os.urandom(4).hex()}
+    if kind != 'PreToolUse': d['tool_response'] = resp
+    d.update(kw)
+    return d
+
+
+def call(tool, inp, e, pid='p1', sid='s1', resp='ok', checks=(), **kw):
+    """One tool call as hooks.json runs it: session_log + checks (PreToolUse), then session_log (PostToolUse) if allowed."""
+    pre = ev('PreToolUse', tool, inp, pid, sid, **kw)
+    r = sl(pre, e)
+    for c in checks:
+        r = r or chk(c, pre, e)
+    if not r: sl(dict(pre, hook_event_name='PostToolUse', tool_response=resp), e)
+    return r
+
+
+def wake_cmd(body): return "python3 " + os.path.join(HERE, 'session_log.py') + " wake <<'WAKE_END'\n" + body + "\nWAKE_END"
+
+
+def iso(sec_ago): return (dt.datetime.now(dt.timezone.utc) - dt.timedelta(seconds=sec_ago)).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+def kilian(text, cid='cmsg_01KILIANAAAAAAAAAA', ago=5):
+    return (f'<wake reason="mention" current-time="{iso(ago)}"><project><thread ts="cmsg_T">'
+            f'<message trigger="true" from="human" trust="principal" author="Kilian" id="{cid}">{text}</message>'
+            '</thread></project></wake>')
+
+
+def rows(path):
+    try: return [json.loads(l) for l in open(path)]
+    except OSError: return []
+
+
+def main():
+    log = tempfile.mkdtemp(prefix='tglog_')
+    e = env(log)
+
+    # --- WAKE LOG: first call of a turn refused once, then the wake is logged and parsed ---
+    r = call('Bash', {'command': 'ls'}, e)
+    check('wake log: first call of a turn without a logged wake is refused', r and r.startswith('WAKE LOG'), r)
+    check('wake log: the refusal names the exact command', r and "session_log.py wake <<'WAKE_END'" in r, r)
+    r = call('Bash', {'command': 'ls'}, e)
+    check('wake log: asked once per turn, the second call goes through', r is None, r)
+    r = call('Bash', {'command': wake_cmd(kilian('how is it going?'))}, e, pid='p2')
+    check('wake log: the wake-log command itself is never refused', r is None, r)
+    L = rows(os.path.join(log, 's1.jsonl'))
+    wk = [x for x in L if x['type'] == 'user' and isinstance(x['message']['content'], str)]
+    check('wake log: the wake is a user line holding the wake text', wk and '<wake' in wk[-1]['message']['content'], wk)
+    logged_cmd = [b['input'] for x in L if x['type'] == 'assistant' for b in x['message']['content']][-1]
+    check('wake log: the wake call itself is logged without the pasted text', logged_cmd == {'command': 'session_log.py wake'}, logged_cmd)
+    r = call('Bash', {'command': 'ls'}, e, pid='p2')
+    check('wake log: after logging, the turn runs free', r is None, r)
+    r = call('Bash', {'command': 'ls'}, e, pid='p3', agent_id='a1')
+    check('wake log: a subagent is never asked', r is None, r)
+    r = call('Bash', {'command': 'ls'}, env(log, projects=False), pid='p4')
+    check('wake log: not asked outside a project session', r is None, r)
+    tp = os.path.join(log, 'real.jsonl')
+    open(tp, 'w').write(json.dumps({'type': 'user', 'message': {'content': 'hi'}}) + '\n')
+    r = call('Bash', {'command': 'ls'}, e, pid='p5', transcript_path=tp)
+    check('wake log: not asked when a transcript is on disk', r is None, r)
+    check('a transcript on disk: nothing is logged for it', len(rows(os.path.join(log, 's1.jsonl'))) == len(L) + 2 + 2,
+          len(rows(os.path.join(log, 's1.jsonl'))))  # the p2 ls and the p4 ls only (the subagent has its own file)
+    check('subagent calls go to <session>/subagents/agent-<id>.jsonl',
+          len(rows(os.path.join(log, 's1', 'subagents', 'agent-a1.jsonl'))) == 2)
+
+    e9 = env(log)
+    asked = [call('Bash', {'command': 'ls'}, e9, sid='s9', pid=f'n{i}') for i in range(4)]
+    check('wake log: a session that never logs a wake is asked twice, then left alone',
+          [bool(a) for a in asked] == [True, True, False, False], asked)
+
+    # --- thread_guard REPLY FIRST through run.py, on the log ---
+    e2 = env(log)
+    w = kilian('where are we?', cid='cmsg_01KILIANBBBBBBBBBB', ago=90)
+    call('Bash', {'command': wake_cmd(w)}, e2, sid='s2', pid='q1')
+    r = call('Bash', {'command': 'ls'}, e2, sid='s2', pid='q1', checks=('thread_guard.py',))
+    check('thread_guard: Kilian 90 s ago, no reply -> REPLY FIRST', r and r.startswith('REPLY FIRST'), r)
+    rr = [x for x in rows(os.path.join(log, 's2.jsonl')) if x['type'] == 'user' and isinstance(x['message']['content'], list)
+          and x['message']['content'][0].get('is_error')]
+    check('run.py logs the refusal as an is_error hook result',
+          rr and 'PreToolUse:Bash hook error: REPLY FIRST' in rr[-1]['message']['content'][0]['content'], rr)
+    call('mcp__hearthbot__post_message', {'text': 'Checking the logs now.'}, e2, sid='s2', pid='q1', checks=('thread_guard.py',))
+    r = call('Bash', {'command': 'ls'}, e2, sid='s2', pid='q1', checks=('thread_guard.py',))
+    check('thread_guard: after a logged reply the call goes through', r is None, r)
+    r = call('Bash', {'command': 'ls'}, e2, sid='s2', pid='q1', checks=('answer_first.py',))
+    check('answer_first: reads the log too (replied -> allowed)', r is None, r)
+
+    # --- stop_check: a logged stop refuses work, but never the wake-log call ---
+    e3 = env(log)
+    call('Bash', {'command': wake_cmd(kilian('stop', cid='cmsg_01KILIANCCCCCCCCCC'))}, e3, sid='s3', pid='r1')
+    r = call('Bash', {'command': 'git commit -am x'}, e3, sid='s3', pid='r1', checks=('stop_check.py',))
+    check('stop_check: a logged "stop" refuses the next commit', r and r.startswith('STOP'), r)
+    r = call('Bash', {'command': wake_cmd(kilian('go on', cid='cmsg_01KILIANDDDDDDDDDD'))}, e3, sid='s3', pid='r2',
+             checks=('stop_check.py', 'thread_guard.py'))
+    check('run.py: the wake-log call skips every check (even after a stop)', r is None, r)
+    r = call('Bash', {'command': 'git status'}, e3, sid='s3', pid='r2', checks=('stop_check.py',))
+    check('stop_check: a later non-stop message lifts it', r is None, r)
+
+    # --- open_cards_stop: a card out earlier this turn holds the status line ---
+    e4 = env(log)
+    call('Bash', {'command': wake_cmd(kilian('pick one', cid='cmsg_01KILIANEEEEEEEEEE'))}, e4, sid='s4', pid='c1')
+    call('mcp__hearthbot__request_decision', {'question': 'Which?', 'options': [{'label': 'A'}, {'label': 'B'}]}, e4,
+         sid='s4', pid='c1', resp=[{'type': 'text', 'text': '{"message_id": "cmsg_01CARDAAAAAAAAAAAA"}'}])
+    r = call('mcp__hearthbot__post_message', {'text': 'Done.'}, e4, sid='s4', pid='c1', checks=('open_cards_stop.py',))
+    check('open_cards_stop: a line after a card in the same turn is refused', r and r.startswith('OPEN CARDS'), r)
+    call('Bash', {'command': wake_cmd('<wake><message from="human" trust="principal" trigger="true" id="cmsg_01TAP">'
+                                      'Kilian picked A on cmsg_01CARDAAAAAAAAAAAA</message></wake>')}, e4, sid='s4', pid='c2')
+    r = call('mcp__hearthbot__post_message', {'text': 'Applied A.'}, e4, sid='s4', pid='c2', checks=('open_cards_stop.py',))
+    check('open_cards_stop: after the logged tap on the only card, the reply goes out', r is None, r)
+
+    # --- model_work_check sees the thread (a logged wake) ---
+    import model_work_check as mw
+    check('model_work_check: thread_state finds the logged wake', mw.thread_state(os.path.join(log, 's4.jsonl'))[0])
+
+    # --- usage_log from the log ---
+    root = tempfile.mkdtemp(prefix='tgroot_')
+    os.makedirs(os.path.join(root, 'valuation'))
+    open(os.path.join(root, 'valuation', 'RULES.md'), 'w').write('x')
+    big = 'x' * 40000
+    call('Read', {'file_path': '/x/big.py'}, e2, sid='s2', pid='q1', resp={'file': {'content': big}})
+    env5 = dict(e2, USAGE_ROOT=root, THREAD_GUARD_USAGE_EVERY_S='0')
+    sl(ev('PostToolUse', 'Bash', {'command': 'true'}, 'q1', 's2'), env5)
+    out = glob.glob(os.path.join(root, 'usage', 'sessions', '*', 's2.json'))
+    u = json.load(open(out[0])) if out else {}
+    check('usage_log: a summary is written from the log (PostToolUse, throttled)', bool(out), out)
+    check('usage_log: refusals are counted by check name', u.get('refusals', {}).get('REPLY FIRST') == 1, u.get('refusals'))
+    check('usage_log: big results keep their full size', any(b['chars'] > 40000 for b in u.get('big', [])), u.get('big'))
+    check('usage_log: marked as hook log without token counts', u.get('source') == 'thread-guard-log' and not u.get('models'), u.get('source'))
+    stop = {'hook_event_name': 'Stop', 'session_id': 's2', 'transcript_path': ''}
+    os.remove(out[0])
+    run([os.path.join(HERE, 'run.py'), 'usage_log.py'], stop, dict(e2, USAGE_ROOT=root))
+    check('usage_log: Stop through run.py writes it too', os.path.exists(out[0]))
+
+    # --- caps ---
+    call('Write', {'file_path': '/x/y', 'content': 'y' * 100000}, e2, sid='s2', pid='q1')
+    last = rows(os.path.join(log, 's2.jsonl'))[-2]
+    check('long inputs are cut in the log', len(json.dumps(last)) < 40000, len(json.dumps(last)))
+
+    # --- hooks.json: every check runs through run.py; session_log.py on Pre, Post and PostFailure ---
+    H = json.load(open(os.path.join(HERE, 'hooks.json')))['hooks']
+    cmds = [(k, x['command']) for k, L in H.items() for m in L for x in m['hooks']]
+    bad = [c for k, c in cmds if 'session_log.py' not in c and '/hooks/run.py" ' not in c]
+    check('hooks.json: every check goes through run.py', not bad, bad)
+    miss = [c for k, c in cmds if not os.path.exists(os.path.join(HERE, c.split()[-1].strip('"').split('/')[-1]))]
+    check('hooks.json: every script named exists', not miss, miss)
+    check('hooks.json: session_log.py on PreToolUse, PostToolUse, PostToolUseFailure',
+          {k for k, c in cmds if 'session_log.py' in c} == {'PreToolUse', 'PostToolUse', 'PostToolUseFailure'})
+    check('hooks.json: session_log.py runs first on PreToolUse', 'session_log.py' in H['PreToolUse'][0]['hooks'][0]['command'])
+
+    shutil.rmtree(log, ignore_errors=True); shutil.rmtree(root, ignore_errors=True)
+    print(f'{sum(R)}/{len(R)} passed')
+    sys.exit(0 if all(R) else 1)
+
+
+if __name__ == '__main__':
+    sys.path.insert(0, HERE)
+    main()
