@@ -11,6 +11,8 @@ LADDER = os.path.join(os.path.dirname(FIX), 'ladder.jsonl'); open(LADDER, 'w').c
 os.environ['LADDER_LOG'] = LADDER  # unopenable: source_ladder.py rows go to a temp log
 EDGAR = os.path.join(os.path.dirname(FIX), 'edgar.jsonl'); open(EDGAR, 'w').close()
 os.environ['EDGAR_LOG'] = EDGAR  # filing-claim: edgar_filings.py answers go to a temp log
+ABSENCE = os.path.join(os.path.dirname(FIX), 'absence.jsonl'); open(ABSENCE, 'w').close()
+os.environ['ABSENCE_LOG'] = ABSENCE  # absence: absence_search.py rows go to a temp log
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wording_check as W
 HOOK = W.__file__
@@ -66,6 +68,11 @@ BAD = {
                  'The backtest is ready to run whenever you are.', 'A study of the lag is in the doc, if useful.',
                  'I can run the OOS split on your go.', 'Test plan (awaiting your go): three windows.',
                  'Should you want it, the grid sweep is set up.'],
+    # absence (RULES 43): the 2026-12-09 Modine recap lines and other none-exists claims with no logged search
+    'absence': ["We never had our own target on this name (it has no runs), so there\u2019s no model figure to compare against.",
+                'There was no bid level to measure it against, so nothing was obviously wrong.', 'No price was reported for the Samsung talks.',
+                'The deal value was not disclosed.', 'MOD has no research target of our own.', "We don't have a model on Modine.",
+                'No bid was reported.', 'There is no target on record for MOD.', 'The terms were undisclosed.'],
     # unopenable (RULES 40): the GOOGL review thread lines and other ways of saying a page did not open, with no ladder logged
     'unopenable': ["The Goldman, Benzinga and Beth Kindig pages wouldn't open.", 'The Benzinga article failed to load.',
                    'The I/O Fund post is paywalled.', 'The Goldman note returns a real 404.', 'Medium blocked the fetch of that piece.',
@@ -105,6 +112,10 @@ GOOD = ['Research target (12m) 120, upside 140, downside 80.', 'Target 120 (+4% 
         'Test plan: running it now.', 'The test plan is in the doc; I asked the coordinator for a new thread to run it.',
         'I ran the test; results are in the doc.', 'If you want to read the doc, it is linked above.', 'The study finished: IC 0.06.',
         'Kilian said "if you want it run" should never be written.', 'Your call on the k rule: card below.',
+        # absence: no claim of absence, conditional or future, the rule itself, a figure stated
+        'No new target until Kilian says.', 'BE and TT get no update round.', 'No changes to the book today.', 'There is no print until Jan 28.',
+        'Samsung bid $7.5-8B per Seoul Economic Daily.', 'There was no reply from the coordinator.',
+        'Never say there was no bid unless absence_search ran (RULES 43).',
         # unopenable: pages that opened, non-page blocks, the rule itself
         'Every page opened.', 'The Benzinga article opened via its node URL.', 'The PR is blocked on review.',
         'Never say a page would not open unless source_ladder.py shows every route failed (RULES 40).',
@@ -153,6 +164,50 @@ def ladder_flow():
     out = run({'tool_name': 'mcp__hearthbot__post_message', 'transcript_path': tp,
                'tool_input': {'text': "The Goldman, Benzinga and Beth Kindig pages wouldn't open."}})
     assert out and 'unopenable' in out['hookSpecificOutput']['permissionDecisionReason'], out; n += 1
+    return n
+
+
+def absence_flow():
+    """absence end to end: refused with no search, refused while the search has unread hits, passes once cleared; a deal claim
+    also needs a figure search and a non-English search, each in this thread's own WebSearch calls."""
+    import importlib
+    sys.path.insert(0, W.VAL); A = importlib.import_module('absence_search')
+    n, d = 0, tempfile.mkdtemp()
+    val = os.path.join(d, 'valuation'); os.makedirs(os.path.join(val, 'data')); os.makedirs(os.path.join(val, 'runs', '2026-11-05', 'NVDA'))
+    json.dump({'MOD': {'symbol': 'MOD', 'round': '2026-11-05', 'research_target': 183.43}}, open(os.path.join(val, 'data', 'assumption_grades.json'), 'w'))
+    json.dump({'NVDA': 1}, open(os.path.join(val, 'runs', '2026-11-05', 'conviction.json'), 'w'))
+    git = lambda cmd, **k: type('R', (), dict(returncode=0, stdout='', stderr=''))()
+    tp = os.path.join(d, 't.jsonl'); open(tp, 'w').close()
+    def tx(*qs):
+        with open(tp, 'w') as f:
+            for i, q in enumerate(qs):
+                f.write(json.dumps({'message': {'content': [{'type': 'tool_use', 'id': f'u{i}', 'name': 'WebSearch', 'input': {'query': q}}]}}) + '\n')
+    tgt = "We never had our own target on MOD (it has no runs)."
+    P = W.absence_claims(tgt, tp); assert P and 'no store search' in P[0], P; n += 1
+    A.search('MOD', 'Modine', val=val, root=d, run=git)
+    P = W.absence_claims(tgt, tp); assert P and 'assumption_grades.json' in P[0], P; n += 1      # the Nov 5 target is found
+    P = W.absence_claims('We never had a target on this name.', tp); assert P and 'MOD' in P[0], P; n += 1   # "this name" = last searched
+    P = W.absence_claims("Modine never had a model of ours.", tp); assert P and 'hits' in P[0], P; n += 1    # company name maps to MOD
+    fail = lambda cmd, **k: type('R', (), dict(returncode=128, stdout='', stderr='fatal: detected dubious ownership'))()
+    A.search('ZZZ', val=val, root=d, run=fail)
+    P = W.absence_claims('ZZZ has no target of our own.', tp); assert P and 'dubious' in P[0], P; n += 1      # git failing is not a clean search
+    A.search('ZZZ', val=val, root=d, run=git)
+    assert W.absence_claims('ZZZ has no target of our own.', tp) == []; n += 1                             # clean search on every store
+    deal = 'There was no bid level for ZZZ to measure it against.'
+    P = W.absence_claims(deal, tp); assert P and 'figure' in P[0] and 'language' in P[0], P; n += 1
+    A.log_press('ZZZ', 'Samsung ZZZ acquisition billion', 'en', 'Bloomberg: talks, no figure')
+    A.log_press('ZZZ', '\uc0bc\uc131 ZZZ \uc778\uc218 \uc5b5', 'ko', 'none')
+    P = W.absence_claims(deal, tp); assert P and 'not in this thread' in P[0], P; n += 1                    # logged, never searched here
+    tx('Samsung ZZZ acquisition billion')
+    P = W.absence_claims(deal, tp); assert P and 'language' in P[0], P; n += 1
+    tx('Samsung ZZZ acquisition billion', '\uc0bc\uc131 ZZZ \uc778\uc218 \uc5b5')
+    assert W.absence_claims(deal, tp) == []; n += 1
+    try: A.clear('MOD', 'short'); raise AssertionError('short --why passed')
+    except ValueError: n += 1
+    A.clear('MOD', 'read assumption_grades.json: the Nov 5 target is the dropped-name round, claim reworded to cite it')
+    assert W.absence_claims('MOD has no research target of our own.', tp) == []; n += 1
+    out = run({'tool_name': 'mcp__hearthbot__post_message', 'tool_input': {'text': 'No price was reported for the QQQQ talks.'}})
+    assert out and 'absence' in out['hookSpecificOutput']['permissionDecisionReason'], out; n += 1         # coordinator posts too (no transcript)
     return n
 
 
@@ -251,6 +306,7 @@ def main():
                 'tool_input': {'question': 'Pick the k rule to test', 'options': [{'label': 'k 0.7', 'consequence': 'runs the test if you want it'}]}}) is None; n += 1
     n += ladder_flow()
     n += filing_flow()
+    n += absence_flow()
     print(f'OK {n} checks')
 
 
