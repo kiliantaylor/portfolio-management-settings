@@ -8,11 +8,23 @@ GOOD = """AMAT 2027 WFE growth is the main driver of semis-systems revenue: the 
 (TSMC, Samsung, Micron capex guides), which is why it is a judgment call and why it moves the research target (12m) the most.
 
 **Keep +12%**: built company by company from the three largest customers' stated 2027 capex plans; downside is that Samsung \
-has not guided 2027 yet. Research target 426.37 (0.0%). Source: https://investor.tsmc.com/english/quarterly-results
+has not guided 2027 yet. Pick if: Samsung's 2027 plan lands near its 2026 level. Research target 426.37 (0.0%). Source: https://investor.tsmc.com/english/quarterly-results
 **WFE >30%**: follows SEMI's Dec outlook and Lam's call comments on a 2027 step-up; it leans on one industry forecast that \
-has overshot before. Research target 457.26 (+7.2%). Sources: https://www.semi.org/en/news and https://investor.lamresearch.com
+has overshot before. Pick if: you trust SEMI's step-up over the customer plans. Research target 457.26 (+7.2%). Sources: https://www.semi.org/en/news and https://investor.lamresearch.com
 """
 LABELS = ['Keep +12%', 'WFE >30%']
+NOLINKS = GOOD.replace('Source: https://investor.tsmc.com/english/quarterly-results', '').replace(
+    'Sources: https://www.semi.org/en/news and https://investor.lamresearch.com', '')
+# Kilian 2026-12-09 (INTC cards): brief context on what the item is, one line per option on its logic
+SHORT = """AMAT 2027 WFE growth drives semis-systems revenue; booked +12% from the top customers' capex plans.
+
+**Keep +12%**: built from TSMC, Samsung and Micron capex plans. Pick if: customer plans hold. 426.37 (0.0%). https://investor.tsmc.com
+**WFE >30%**: SEMI's Dec outlook sees a step-up; one forecast that has overshot before. Pick if: SEMI is right this time. 457.26 (+7.2%)
+"""
+SHORT2 = SHORT + """
+**Keep 18x**: the five-year median multiple. Pick if: the cycle is mid-way. 426.37 (0.0%)
+**Peer 15x**: the median of the closest peers. Pick if: AMAT trades like peers. 380.10 (-10.9%)
+"""
 
 
 def card(labels=LABELS, q='Pick the 2027 WFE growth for AMAT', uid='c1'):
@@ -68,13 +80,15 @@ def main():
     r = run([msg(GOOD), res('m1'), card(uid='c0'), res('c0', err=True)], card())
     R.append(check('a refused earlier card does not use up the message', r, False, reason=r))
     r = run([msg(GOOD.replace('https://investor.tsmc.com/english/quarterly-results', 'the TSMC deck')), res('m1')], card())
-    R.append(check('option without link refused', r, True, 'option 1 "Keep +12%": no linked source', r))
+    R.append(check('short form: an option without its own link passes (Kilian 12-09)', r, False, reason=r))
+    r = run([msg(NOLINKS), res('m1')], card())
+    R.append(check('valuation message with no link at all refused', r, True, 'no source link anywhere', r))
     r = run([msg(GOOD.replace('**WFE >30%**', 'WFE above thirty')), res('m1')], card())
     R.append(check('option without its own section refused', r, True, 'option 2 "WFE >30%" has no section', r))
     r = run([msg(GOOD.split('\n\n', 1)[1]), res('m1')], card()); R.append(check('no context refused', r, True, 'context before', r))
     r = run([msg(GOOD.replace('Research target 426.37 (0.0%). ', '')), res('m1')], card())
     R.append(check('valuation option without sized number refused', r, True, 'no sized number', r))
-    short = GOOD.split('**WFE')[0] + '**WFE >30%**: SEMI says so. https://www.semi.org +7.2%\n'
+    short = GOOD.split('**WFE')[0] + '**WFE >30%**: SEMI says so. Pick if: SEMI. https://www.semi.org +7.2%\n'
     r = run([msg(short), res('m1')], card()); R.append(check('short reasoning allowed (no length floor, Kilian 2026-12-02)', r, False, None, r))
     empty = GOOD.split('**WFE')[0] + '**WFE >30%**: https://www.semi.org +7.2%\n'
     r = run([msg(empty), res('m1')], card()); R.append(check('no reasoning refused', r, True, 'option 2 "WFE >30%": no reasoning', r))
@@ -95,6 +109,7 @@ def main():
     R += process_tests()
     R += gate_tests()
     R += street_tests()
+    R += short_form_tests()
     R += named_round_tests()
     R += dollar_label_tests()
     shutil.rmtree(VAL, ignore_errors=True)
@@ -268,23 +283,48 @@ def process_tests():
     for name, t in [('strong word (research target)', PROC.replace('finished target', 'research target')),
                     ('covered ticker named', PROC.replace('--after-targets SYM', '--after-targets NVDA')),
                     ('$ price named', PROC.replace('rule 33\'s go-live path', 'a $412 target'))]:
-        r = run([msg(t), res('m1')], card(PLAB, q=pq)); R.append(check(f'process: {name} -> valuation form required', r, True, 'no linked source', r))
-    r = run([msg(GOOD.replace('https://investor.tsmc.com/english/quarterly-results', 'the TSMC deck') + '\nThe nightly check runs it.\n'), res('m1')], card())
-    R.append(check('process: a valuation card naming the nightly still needs sources', r, True, 'option 1 "Keep +12%": no linked source', r))
+        r = run([msg(t), res('m1')], card(PLAB, q=pq)); R.append(check(f'process: {name} -> valuation form required', r, True, 'no sized number', r))
+    r = run([msg(NOLINKS + '\nThe nightly check runs it.\n'), res('m1')], card())
+    R.append(check('process: a valuation card naming the nightly still needs a source', r, True, 'no source link anywhere', r))
     w = ('Pick the NVDA position weight after the trim: the book holds it at the cap and the trim rule fires on the next print, so '
          'this is a sizing call that changes live trades tomorrow and the page.\n\n**Hold 6%**: keeps the cap. ' + 'x' * 90 +
          '\n**Cut to 4%**: matches the vol target. ' + 'y' * 90 + '\n')
-    r = run([msg(w), res('m1')], card(['Hold 6%', 'Cut to 4%'], q='Set NVDA weight')); R.append(check('process: weight card naming a ticker is valuation', r, True, 'no linked source', r))
+    r = run([msg(w), res('m1')], card(['Hold 6%', 'Cut to 4%'], q='Set NVDA weight')); R.append(check('process: weight card naming a ticker is valuation', r, True, 'no sized number', r))
+    return R
+
+
+def short_form_tests():
+    """Kilian 2026-12-09 (INTC cards): brief context + one line per option; several short cards may share one message."""
+    R = []
+    r = run([msg(SHORT), res('m1')], card()); R.append(check('short: brief context + one line per option passes', r, False, reason=r))
+    ML = ['Keep 18x', 'Peer 15x']
+    r = run([msg(SHORT2), res('m1'), card(uid='c0'), res('c0')], card(ML, q='Pick the AMAT exit multiple'))
+    R.append(check('short: a second card shares the first card\'s message', r, False, reason=r))
+    r = run([msg(SHORT2), res('m1'), card(uid='c0'), res('c0'), card(ML, uid='c1'), res('c1')], card(ML, uid='c2', q='Pick the AMAT exit multiple'))
+    R.append(check('short: the same card again on a shared message refused', r, True, 'No context message', r))
+    r = run([msg(SHORT), res('m1'), card(uid='c0'), res('c0')], card(ML, q='Pick the AMAT exit multiple'))
+    R.append(check('short: shared message without this card\'s options refused', r, True, 'No context message', r))
+    r = run([msg(SHORT2.replace('380.10 (-10.9%)', 'lower')), res('m1'), card(uid='c0'), res('c0')], card(ML, q='Pick the AMAT exit multiple'))
+    R.append(check('short: shared message still needs sized options', r, True, 'No context message', r))
+    # Kilian 2026-12-09 (INTC DCAI card): reconcilable options, vague source phrases interpreted
+    r = run([msg(SHORT.replace('Pick if: SEMI is right this time. ', '')), res('m1')], card())
+    R.append(check('reconcile: an option with no "Pick if" refused', r, True, 'option 2 "WFE >30%": no "Pick if', r))
+    vg = SHORT.replace('a step-up;', 'a step-up, though Oregon will "take a while";')
+    r = run([msg(vg), res('m1')], card()); R.append(check('reconcile: vague quoted phrase left bare refused', r, True, 'vague source phrase "take a while"', r))
+    vg2 = SHORT.replace('a step-up;', 'a step-up, though Oregon will "take a while" (means about two quarters, so a delay into Q4 is possible);')
+    r = run([msg(vg2), res('m1')], card()); R.append(check('reconcile: vague phrase with its meaning passes', r, False, reason=r))
+    r = run([msg(SHORT.replace('top customers', "Intel's 'customers' later")), res('m1')], card())
+    R.append(check('reconcile: apostrophes and unquoted words are not vague quotes', r, False, reason=r))
     return R
 
 
 def street_tests():
-    """RULES.md 25 (Kilian 2026-11-24, APP FY2027 revenue ~10% above the Street with no Street figure on any card)."""
+    """RULES.md 25: the Street-per-year block on the message was retired 2026-12-09 (Kilian, INTC cards: "too much
+    information for each card"); the set's consensus rows are still checked by judgment_check.py (card-no-street)."""
     R = []
     rev = GOOD.replace('semis-systems revenue', 'semis-systems revenue for FY2027-28')
-    r = run([msg(rev), res('m1')], card()); R.append(check('street: revenue card naming FY2027-28 without a Street line refused', r, True, 'no Street figure for FY2027, FY2028', r))
+    r = run([msg(rev), res('m1')], card()); R.append(check('street: revenue card naming FY2027-28 needs no Street block now', r, False, reason=r))
     part = rev.replace('\n\n**Keep', '\n- Street FY2027 revenue ($M): 31,200 (Zacks, 2026-11-24); booked 32,100 (+2.9% vs Street)\n\n**Keep')
-    r = run([msg(part), res('m1')], card()); R.append(check('street: one year still missing refused', r, True, 'no Street figure for FY2028', r))
     full = part.replace('(+2.9% vs Street)', '(+2.9% vs Street)\n- Street FY2028 revenue ($M): no consensus published (checked 2026-11-24: Zacks, Nasdaq)')
     r = run([msg(full), res('m1')], card()); R.append(check('street: every year shown passes', r, False, reason=r))
     past = GOOD.replace('semis-systems revenue', 'semis-systems revenue (FY2024 actual 27,180)')
@@ -342,8 +382,8 @@ def dollar_label_tests():
            'the count from the last four quarters of filed customer adds, which is why it is a judgment call. '
            'Street FY2028 revenue ($M): 6,100 (Zacks, 2026-12-02); booked 6,180 (+1.3% vs Street).\n\n')
     sec = ('**$1M-customer growth**: builds revenue from the filed count of $1M+ customers and their net revenue retention. '
-           'Research target 210.00 (+1.2%). Source: https://investors.snowflake.com\n'
-           '**+5% capex**: adds hyperscaler capex read-through to consumption. Research target 214.00 (+3.1%). '
+           'Pick if: retention holds. Research target 210.00 (+1.2%). Source: https://investors.snowflake.com\n'
+           '**+5% capex**: adds hyperscaler capex read-through to consumption. Pick if: capex keeps rising. Research target 214.00 (+3.1%). '
            'Source: https://investors.snowflake.com/financials\n')
     q = 'Pick the SNOW FY2028 product revenue driver'
     r = run([msg(ctx + sec), res('m1')], card(labs, q=q)); R.append(check('$ label: section starting "$1M-customer growth" matches', r, False, reason=r))
