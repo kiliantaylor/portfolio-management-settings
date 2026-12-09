@@ -64,6 +64,14 @@ space"). Each rule below was a standing memory rule; the hook refuses the call a
                    coordinator's posts alike; decision cards (request_decision) are not checked. Passes: work under way now,
                    a handoff to a new thread or the coordinator, past tense, quoted text.
 
+  absence          saying we never had a target, model, forecast or runs on a name, or that no bid, deal value or price was
+                   reported, unless valuation/absence_search.py logged a search in this session covering valuation/data/*.json,
+                   runs/*/*.json and git history, with no hits or its hits read and cleared; a deal or price claim also needs a
+                   logged press search naming the figure and one in a language other than English, each in this thread's own
+                   WebSearch calls (Kilian 2026-12-09 on the Modine recap: "flatly not correct like concerningly so"; RULES 43).
+                   Applies to thread replies and the coordinator's posts alike. Passes: conditional or future sentences, quoted
+                   text, the rule itself.
+
   unopenable       saying a page, link or source would not open, failed to load, is paywalled, 404s or timed out, unless
                    valuation/source_ladder.py logged every route for that linked page and each logged search and fetch is in
                    this thread's own tool calls (RULES 40). A route that opened a copy must be linked in the same sentence.
@@ -459,6 +467,70 @@ def unopenable_claims(raw, path=None):
     return out
 
 
+# absence (RULES 43): "we never had a target", "it has no runs", "there was no bid level", "no price was reported" only on
+# valuation/absence_search.py's logged search of every store (data/*.json, runs/*/*.json, git history), clean or with its hits
+# read and cleared; a deal or price claim also needs a press search naming the figure and one in a non-English language, each
+# in this thread's own WebSearch calls (Kilian 2026-12-09, the Modine recap: "flatly not correct like concerningly so").
+AB_TGT = (r"(?:(?:research |price |our own |own |model )?targets?|(?:driver )?models?|forecasts?|runs?|research rounds?|estimates?|"
+          r"valuations? of our own|coverage|pre-?print (?:logs?|EPS)|predictions?)")
+AB_DEAL = (r"(?:bids?|offers?|deal (?:values?|prices?|terms|sizes?)|takeover (?:prices?|values?)|purchase prices?|prices?|valuations?|"
+           r"(?:dollar |reported )?(?:figures?|numbers?|amounts?)|terms|premiums?|per[- ]share (?:prices?|values?|offers?)|price tags?)")
+AB_HAVE = (r"(?:never\s+(?:had|have|has|built|set|made|ran|run|published|modell?ed|covered|forecast|priced)|not\s+ever\s+had|"
+           r"(?:have|had|has|there(?:'s| is| was| were| are| has been| have been))\s+(?:never\s+(?:been\s+)?)?(?:no|not\s+(?:been\s+)?(?:a|an|any))|"
+           r"(?:didn't|did not|don't|do not|doesn't|does not|hasn't|has not|haven't|have not)\s+(?:ever\s+)?(?:have|had|hold|carry|carried)\s+(?:a|an|any|our own)?|"
+           r"no\s+(?:record|trace|sign)\s+of|none\s+(?:exists?|on (?:file|record))|nothing\s+on\s+(?:file|record))")
+AB_REPORTED = (r"(?:was(?:n't| not)|were(?:n't| not)|has(?:n't| not) been|had(?:n't| not) been|is(?:n't| not)|are(?:n't| not)|never\s+(?:been\s+)?|not)\s*"
+               r"(?:reported|disclosed|made public|published|given|named|leaked|mentioned|public|out)|\bundisclosed\b|\bno\s+(?:one|outlet|report|press)\s+"
+               r"(?:reported|named|gave|put)")
+AB_TGT_RX = re.compile(rf"\b{AB_HAVE}\b[^.\n]{{0,60}}?\b{AB_TGT}\b|\bno\s+(?:own\s+|prior\s+|earlier\s+|previous\s+|existing\s+|past\s+)?"
+                       rf"{AB_TGT}\s+(?:of (?:our|its) own|on (?:this|the|that) name|for (?:this|that|the) name|on (?:file|record)|exists?|ever|"
+                       rf"before|at all|to compare)\b", I)
+AB_DEAL_RX = re.compile(rf"\b{AB_HAVE}\b[^.\n]{{0,60}}?\b{AB_DEAL}\b|\bno\s+(?:reported\s+|disclosed\s+|public\s+)?{AB_DEAL}\s*"
+                        rf"(?:levels?\s+|values?\s+)?(?:was\s+|were\s+|has been\s+|had been\s+)?(?:reported|disclosed|public|given|named|"
+                        rf"to (?:measure|compare|check|test))\b|\b{AB_DEAL}\b[^.\n]{{0,50}}?{AB_REPORTED}", I)
+AB_SKIP = re.compile(r"\b(?:until|unless|will|won't|would|should|could|if|once|when)\b|\babsence_search\b|\bRULES(?:\.md)?\s*43\b"
+                     r"|\b(?:the search|absence_search|it|the log) (?:found|shows?)\b", I)
+AB_TICKER = re.compile(r'(?<![\w$/.-])\$?([A-Z]{2,5})(?![\w/-])')
+
+
+def absence_claims(raw, path=None):
+    """Sentences that say a target/model never existed or a bid/price was never reported, with no complete
+    valuation/absence_search.py proof for the name in this session (RULES 43)."""
+    t = re.sub(r'```.*?```', ' ', _norm(raw or ''), flags=re.S)
+    t = re.sub(r'`[^`\n]*`', ' ', t); t = re.sub(r'"[^"\n]{0,300}"', ' ', t)
+    sents = [s for s in re.split(r'(?<=[.!?;])\s+(?=[A-Z(*\[`-])|\n', t) if s.strip()]
+    hits = []
+    for sent in sents:
+        prose = re.sub(r'\]\([^)\s]*\)', ']', URL_RX.sub(' ', sent))
+        if AB_SKIP.search(prose): continue
+        deal = bool(AB_DEAL_RX.search(prose))
+        if deal or AB_TGT_RX.search(prose): hits.append((sent, prose, deal))
+    if not hits: return []
+    try:
+        sys.path.insert(0, VAL); import absence_search as A
+    except Exception as e:
+        return [f'"{s.strip()[:100]}": cannot read the proof (valuation/absence_search.py: {type(e).__name__})' for s, *_ in hits]
+    _, Q = _tool_calls(path)
+    seen = lambda q: re.sub(r'\s+', ' ', q).strip().lower() in Q
+    R = A.all_rows()
+    known = {r['sym']: (r.get('name') or '') for r in R if r.get('sym')}
+    out = []
+    for sent, prose, deal in hits:
+        short = sent.strip()[:100]
+        syms = [s for s in dict.fromkeys(AB_TICKER.findall(prose)) if s not in AI_STOP and s not in F_STOP]
+        syms += [s for s, n in known.items() if n and s not in syms and re.search(rf"\b{re.escape(n.split()[0])}\b", prose, I)]
+        if not syms:  # "this name": the name this session searched last
+            st = [r for r in R if r.get('kind') == 'store']
+            if not st:
+                out.append(f'"{short}": no search logged in this session; run python3 /mnt/project-files/valuation/absence_search.py '
+                           'search SYM --name "Company" and name the ticker'); continue
+            syms = [st[-1]['sym']]
+        for s in syms:
+            why = A.refusal(s, deal=deal, seen=seen)
+            if why: out.append(f'"{short}": {why}')
+    return out
+
+
 # filing-claim (RULES 42): a filing exists / does not exist / could not be confirmed only on valuation/edgar_filings.py's logged answer.
 FORM_RX = (r"(?:NT\s?10-[QK]|8-K(?:/A)?|10-[QK](?:/A)?|10-KT|6-K|20-F|40-F|S-[1348](?:/A)?|F-[13]|DEF\s?14A|PRE\s?14A|"
            r"SC\s?13[DG](?:/A)?|13[DG]|Form\s+[345]|424B\d|S-8|11-K|SD|8-A12B)")
@@ -797,6 +869,12 @@ def problems(text, tool='', table=None, path=None):
                     'failed: python3 /mnt/project-files/valuation/source_ladder.py exhaust URL (direct, browser, canonical/node URL, '
                     'Wayback, archive.today), then log the fetch tool, a search for syndicated copies and the author\'s original or '
                     'companion post (RULES 40)')
+    ab = absence_claims(text, path)
+    if ab: P.append(f'absence: found {"; ".join(ab[:3])}. Never say we never had a target, model or forecast on a name, or that no '
+                    'bid, deal value or price was reported, from a narrow search: python3 /mnt/project-files/valuation/absence_search.py '
+                    'search SYM --name "Company" covers valuation/data, runs and git history; read every hit. For a deal or price, '
+                    'also WebSearch the figure and the home-market press in its language and log each with absence_search.py press '
+                    '(RULES 43; Kilian 2026-12-09 "flatly not correct like concerningly so")')
     fc = filing_claims(text)
     if fc: P.append(f'filing-claim: found {"; ".join(fc[:3])}. Whether a company filed an SEC form is answered only by '
                     'python3 /mnt/project-files/valuation/edgar_filings.py check SYM --form FORM [--item N.NN] --since DATE (SEC '
