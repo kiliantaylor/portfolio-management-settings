@@ -196,6 +196,27 @@ def problems(text, labels, valuation=None, process=False):
     return P
 
 
+def no_estimate(msg, labels, inp=None):
+    """RULES 46 (Kilian 2026-12-09, NFLX card B: "never leave an item like this unsized because there is no source for it yet, this
+    should fail loudly"): an option that leaves a known item out, at zero or flat because no source sizes it. Reads each option's
+    section of the context message and each option's consequence on the card, with valuation/estimate_check.py's phrases()."""
+    try:
+        ed = os.environ.get('ESTIMATE_CHECK_DIR', '/mnt/project-files/valuation')  # the live code, also when VAL is a test folder
+        if ed not in sys.path: sys.path.insert(0, ed)
+        import estimate_check
+    except Exception: return []
+    secs = [(str(o.get('label', '')), str(o.get('consequence', ''))) for o in (inp or {}).get('options') or [] if isinstance(o, dict)]
+    text = msg or ''
+    starts = sorted((m.start(), m.end(), i) for i, lab in enumerate(labels) for m in [_label_re(lab).search(text)] if m)
+    for k, (s, e, i) in enumerate(starts):
+        secs.append((labels[i], text[e:starts[k + 1][0] if k + 1 < len(starts) else len(text)]))
+    P = []
+    for lab, sec in secs:
+        for ph, s in estimate_check.phrases(sec):
+            P.append(f'option "{lab}" leaves an item out for lack of a source ("{ph}": {s[:160]}): estimate it with a reasoned, cited figure (RULES 46, no override)')
+    return list(dict.fromkeys(P))
+
+
 # ---------- transcript ----------
 
 def _entries(path):
@@ -482,6 +503,12 @@ def hook():
                 '(or driver_models gate.json) is clean, re-check the card\'s numbers and options against the fixed set, '
                 'then post the context message and the card. Only for a card no gate covers (e.g. a driver-set approval '
                 'before the build): python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py allow-ungated --why "<what the card is, why no gate>"\n')
+    NE = no_estimate(msg, labels, inp)  # RULES 46: no override, so it is checked before allow-next
+    if NE:
+        deny(gate_txt + 'CARD REFUSED (RULES 46, Kilian 2026-12-09 "you should be estimating ... this is the llm forecasting part"):\n- '
+             + '\n- '.join(NE) + '\nFix: estimate the item (deals and schedules, filed history, peers, management statements, outside '
+             'forecasts), size the option with judgment_check.py, then post the context message and the card again.')
+        return
     if allow is not None and len(allow.strip()) >= 20:
         if gate_txt: deny(gate_txt)
         return  # logged when allow-next ran
