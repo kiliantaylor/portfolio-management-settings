@@ -61,6 +61,11 @@ BAD = {
                 'I will look at the take rate at the next run.', 'Noted for a later pass.', 'We can revisit the margin later.',
                 'The capex line is not modeled yet.', 'Leaving the buyback as a follow-up.', 'That still needs to be sized.',
                 '\u25cb Size the 2027 take rate at T\u2019s next update', "I didn't check the peer set."],
+    # no-offer: the 2026-12-09 Itô design thread line, the coordinator's relay of it, and other conditional study offers
+    'no-offer': ['Test plan, if you want it run.', 'The doc has a test plan if you want it.', "Say the word and I'll test the k rule.",
+                 'The backtest is ready to run whenever you are.', 'A study of the lag is in the doc, if useful.',
+                 'I can run the OOS split on your go.', 'Test plan (awaiting your go): three windows.',
+                 'Should you want it, the grid sweep is set up.'],
     # unopenable (RULES 40): the GOOGL review thread lines and other ways of saying a page did not open, with no ladder logged
     'unopenable': ["The Goldman, Benzinga and Beth Kindig pages wouldn't open.", 'The Benzinga article failed to load.',
                    'The I/O Fund post is paywalled.', 'The Goldman note returns a real 404.', 'Medium blocked the fetch of that piece.',
@@ -96,6 +101,10 @@ GOOD = ['Research target (12m) 120, upside 140, downside 80.', 'Target 120 (+4% 
         "The guided-quarter cap applies at each name's next run.", "The gate refuses at each name's next update.",
         'I sized it: 5.1% take rate, target 27.40.', 'Kilian said "logged for the next update" is not allowed.',
         'We never leave work logged for the next update.', 'I will rerun it once AT&T reports in January.', 'The next print is Jan 28.',
+        # no-offer: a study under way, handed to a new thread, already run, Kilian's own action, the rule quoted
+        'Test plan: running it now.', 'The test plan is in the doc; I asked the coordinator for a new thread to run it.',
+        'I ran the test; results are in the doc.', 'If you want to read the doc, it is linked above.', 'The study finished: IC 0.06.',
+        'Kilian said "if you want it run" should never be written.', 'Your call on the k rule: card below.',
         # unopenable: pages that opened, non-page blocks, the rule itself
         'Every page opened.', 'The Benzinga article opened via its node URL.', 'The PR is blocked on review.',
         'Never say a page would not open unless source_ladder.py shows every route failed (RULES 40).',
@@ -235,6 +244,11 @@ def main():
     with open(dt_, 'w') as f:  # Kilian asked for the close: his timing passes
         f.write(json.dumps({'type': 'user', 'message': {'content': '<relay from="coordinator"><cited author="user" id="c3">run the CRDO round after the close today</cited></relay>'}}) + '\n')
     assert run(dev) is None; n += 1
+    # no-offer through the hook: a coordinator post (no transcript) is refused like a thread reply; a decision card is not checked
+    off = {'tool_name': 'mcp__hearthbot__post_message', 'tool_input': {'text': 'Ito sizing design is done. Test plan, if you want it run.'}}
+    out = run(off); assert out and 'no-offer' in out['hookSpecificOutput']['permissionDecisionReason'], out; n += 1
+    assert run({'tool_name': 'mcp__hearthbot__request_decision', 'transcript_path': tp,
+                'tool_input': {'question': 'Pick the k rule to test', 'options': [{'label': 'k 0.7', 'consequence': 'runs the test if you want it'}]}}) is None; n += 1
     n += ladder_flow()
     n += filing_flow()
     print(f'OK {n} checks')

@@ -56,6 +56,14 @@ space"). Each rule below was a standing memory rule; the hook refuses the call a
                    Passes: work under way now ("sizing it now"), a handoff to a new thread or the coordinator, waiting on
                    outside data (the next print, once the 10-Q files), quoted text, and a later time Kilian named himself.
 
+  no-offer         offering a study, test, backtest or test plan on condition of Kilian's wish instead of starting it: "Test
+                   plan, if you want it run", "the doc has a test plan if you want it", "say the word and I'll test it",
+                   "ready to run on your go". A study the thread designed or found is started in the same turn, or handed to
+                   the coordinator for a new thread (Kilian 2026-12-09 "this should have gone ahead automatically" / "why
+                   didn't this fall under the automatic study case"; RULES 33). Applies to thread replies and the
+                   coordinator's posts alike; decision cards (request_decision) are not checked. Passes: work under way now,
+                   a handoff to a new thread or the coordinator, past tense, quoted text.
+
   unopenable       saying a page, link or source would not open, failed to load, is paywalled, 404s or timed out, unless
                    valuation/source_ladder.py logged every route for that linked page and each logged search and fetch is in
                    this thread's own tool calls (RULES 40). A route that opened a copy must be linked in the same sentence.
@@ -332,6 +340,41 @@ def parked(raw):
         out.append(sent.strip()[:140])
     return out
 
+
+
+# no-offer (Kilian 2026-12-09, on the Itô design thread's "Test plan, if you want it run" and the coordinator's relay of it:
+# "this should have gone ahead automatically" / "why didn't this fall under the automatic study case"; RULES 33). obvious-question
+# needs an "I'll / we can" beside the "if you want"; this catches the bare conditional offer of a study, test or run.
+OFFER_COND = re.compile(
+    r"\bif (?:you(?:'d| would| do)? (?:want|like|prefer|wish)|(?:it's |that's |this is )?(?:wanted|desired|useful|helpful|"
+    r"of interest)|you(?:'re| are) interested)\b(?!\s+to\b)"
+    r"|\bshould you (?:want|wish|like)\b|\bon (?:request|your (?:go|ok|okay|word|say|signal|approval|green light))\b"
+    r"|\bsay the word\b|\bjust say (?:so|go|the word)\b|\bgive me the (?:go|word|nod|green light)\b|\bawaiting your (?:go|ok|okay|"
+    r"approval|sign-?off|call|word)\b|\bwhen(?:ever)? you(?:'re| are) ready\b|\b(?:your call|up to you)\b"
+    r"|\bready to (?:run|go|start|kick off|launch)\b[^.\n]{0,40}\bwhen(?:ever)? you\b", I)
+OFFER_WORK = re.compile(
+    r"\b(?:stud(?:y|ies)|tests?|test[- ]plans?|backtests?|back-tests?|experiments?|analys[ie]s|trials?|sweeps?|grid|deep[- ]dives?|"
+    r"investigations?|validations?|out[- ]of[- ]sample|OOS|probes?|run|runs|rerun|re-run|ran|running|tested|testing|"
+    r"study|studied|measure|measured|dig into|look into|try|tried|explore|kick off|start|build|built)\b", I)
+OFFER_DONE = re.compile(r"\b(?:I|we)\s+(?:ran|tested|studied|backtested|measured|built|finished|started)\b|\bresults?\s+(?:are|is)\s+in\b", I)
+
+
+def offers(raw):
+    """Sentences that offer a study, test or run on condition of Kilian's wish ("Test plan, if you want it run") instead of
+    starting it. Passes when the sentence or the next one says it is under way now or handed to a new thread / the coordinator,
+    when it reports work already done, or when the words are quoted."""
+    out = []
+    t = re.sub(r'```.*?```', ' ', _norm(raw), flags=re.S)
+    t = re.sub(r'`[^`\n]*`', ' ', t); t = re.sub(r'\]\([^)\s]*\)', ']', t); t = re.sub(r'https?://\S+', ' ', t)
+    t = re.sub(r'"[^"\n]{0,300}"', ' ', t)
+    sents = re.split(r'(?<=[.!?;])\s+|\n', t)
+    for i, sent in enumerate(sents):
+        if not sent.strip() or not OFFER_COND.search(sent) or not OFFER_WORK.search(sent): continue
+        nxt = sents[i + 1] if i + 1 < len(sents) else ''
+        if UNDER_WAY.search(sent) or UNDER_WAY.search(nxt) or OFFER_DONE.search(sent): continue
+        if re.search(r"\b(?:never|don't|do\s+not|no)\b[^.]{0,40}\b(?:offer|ask)", sent, I): continue
+        out.append(sent.strip()[:140])
+    return out
 
 # unopenable (RULES 40): never say a page, link or source would not open (failed to load, paywalled, 404s, blocked ...) unless
 # valuation/source_ladder.py shows every route tried and failed for that page, and the thread's own tool calls show the
@@ -744,6 +787,11 @@ def problems(text, tool='', table=None, path=None):
                     '"this falls under pushing work back for no reason never say this and do it now"). Do it in this turn and '
                     'report the result. If it is new work outside this thread\'s ask, hand it to the coordinator with '
                     'message_coordinator for a new thread and say that you did (RULES 33)')
+    of = offers(text) if tool != 'mcp__hearthbot__request_decision' else []
+    if of: P.append(f'no-offer: found {", ".join(repr(h) for h in of[:3])}; never offer a study, test or test plan "if you want it '
+                    'run": start it in this turn and say so, or hand it to the coordinator with message_coordinator for a new '
+                    'thread and say that you did (coordinator: start the thread). Kilian 2026-12-09 "this should have gone ahead '
+                    'automatically" (RULES 33)')
     un = unopenable_claims(text, path)
     if un: P.append(f'unopenable: found {"; ".join(un[:3])}. Never say a page would not open unless every route was tried and '
                     'failed: python3 /mnt/project-files/valuation/source_ladder.py exhaust URL (direct, browser, canonical/node URL, '
