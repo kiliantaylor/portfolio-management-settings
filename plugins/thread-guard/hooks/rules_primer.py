@@ -10,7 +10,7 @@ Tests: python3 plugins/thread-guard/hooks/test_rules_primer.py
 """
 import json, os, sys
 
-PRIMER_MAX = 1700
+PRIMER_MAX = 1800
 LESSONS_MAX = 700
 LESSONS = '/mnt/project-files/usage/lessons.md'
 V = '/mnt/project-files/valuation/'
@@ -19,6 +19,7 @@ PRIMER = '\n'.join([
     f"- Filed or not (SEC form, 8-K item): {V}edgar_filings.py check SYM --form F --since D; state YES/NO/FAILED (42).",
     f"- Page won't open: {V}source_ladder.py exhaust URL before saying so (40).",
     "- Filing figures: XBRL via secfacts.py; text only after secfacts.py untagged SYM URL (18).",
+    f"- SYM's history (target by day/at a trade, legs, Street, sizing, trades, 8-Ks): {V}name_history.py SYM --since D (43).",
     "- Book: book.load() / book_sync.trades(); trades quoted from the page's next-share table (32, 24).",
     "- Sizing dry runs: sizing_dry.py (37). Backtests: no fees; tax at review_settings rates (36).",
     "- Wording: research target (12m), upside/downside, times in ET, no fees, no lint, no close enough; "
