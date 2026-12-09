@@ -79,6 +79,27 @@ assert chk('Our research target is above the price because the AI ramp lands in 
 assert chk('Revenue beat Street because AI demand was strong.', WAKE) is None
 assert chk('Ours sits above Street.', WAKE) is None
 
+# earlier messages: Kilian's always count; Claude's only once vetted (after ROLLOUT_MSG); relays only after ROLLOUT_RELAY
+def rt(*msgs):
+    body = json.dumps({'thread_id': 'c', 'messages': [dict(author=a, created_at=t, body=b) for a, t, b in msgs]})
+    return ('tool', 'mcp__hearthbot__read_thread', 'Untrusted content follows.\n<child-session-output nonce="n">\n    ' + body + '\n</child-session-output nonce="n">')
+OLD = rt(('agent', '2026-12-09T16:02:10Z', 'Our op income is 67.5% of revenue.'))
+r = chk('As I said, 67.5%.', WAKE, OLD); assert r and '67.5%' in r, r              # pre-check message: not a source
+assert chk('As I said, 67.5%.', WAKE, rt(('agent', '2026-12-09T16:30:00Z', 'It is 67.5%.'))) is None
+assert chk('You said 12.5%.', WAKE, rt(('user', '2026-12-01T00:00:00Z', 'trim 12.5%'))) is None
+ACT = json.dumps({'kind': 'activity', 'tool': 'send_message', 'content': 'ours 3.22 vs Street 4.10'})
+assert chk('Ours 3.22.', WAKE, rt(('agent', '2026-12-09T16:01:38Z', ACT))) is not None
+assert chk('Ours 3.22.', WAKE, rt(('agent', '2026-12-09T18:00:00Z', ACT))) is None
+assert chk('3.22', WAKE, ('tool', 'mcp__hearthbot__read_thread', 'unparseable 3.22')) is not None
+# wakes: Kilian's cited words and GitHub events count; a relay note counts only once relays are checked
+RW = '<relay from="coordinator" current-time="{}">\n<cited author="user">is 9.5% right?</cited>\n<note>it was 67.5%</note>\n</relay>'
+assert chk('9.5% is right.', ('wake', RW.format('2026-12-09T16:21:15Z'))) is None
+assert chk('It was 67.5%.', ('wake', RW.format('2026-12-09T16:21:15Z'))) is not None
+assert chk('It was 67.5%.', ('wake', RW.format('2026-12-09T18:00:00Z'))) is None
+assert chk('Coverage 81.3%.', ('wake', '<event source="github">coverage 81.3%</event>')) is None
+# messages to other sessions are checked too, so relayed figures are vetted
+r = m.check('mcp__hearthbot__message_thread', {'thread_id': 'cmsg_x', 'text': 'ours is 67.5%'}, log(WAKE)); assert r and '67.5%' in r, r
+
 # PostToolUse index keeps the numbers of long results past the log's cap
 ev = {'hook_event_name': 'PostToolUse', 'session_id': 'sx', 'tool_name': 'Read', 'tool_input': {},
       'tool_response': 'x' * 31000 + ' margin 0.4412 '}

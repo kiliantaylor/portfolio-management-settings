@@ -6,7 +6,7 @@ The case: the AVGO pre-print thread quoted the guide-implied EPS on our basis as
 It took the engine's cash-flow SBC line ($2.76B) where our EBIT charges $2.10B, worked the figures out by hand, and then
 explained the gap to our 3.425 instead of rebuilding it.
 
-Two checks on post_message / edit_message / request_decision / post_widget:
+Two checks on post_message / edit_message / request_decision / post_widget and messages to other sessions:
 1. UNSOURCED FIGURE. Every figure in the message (a $ amount, a %, bps, a multiple like 21.5x, an amount in B/M/K/T, or
    any number with a decimal point) must match, at the rounding shown, a number that a tool printed in this session or
    that came in a wake (Kilian's own messages, relays). Scale is allowed for the unit (66.2% matches 0.662; $2.76B matches
@@ -15,6 +15,10 @@ Two checks on post_message / edit_message / request_decision / post_widget:
    (3+ significant digits) was itself printed earlier, so `python3 -c "print(3.33)"` proves nothing. Refusals (is_error
    results) are never a source. Not checked: plain integers (counts, dates, rule and PR numbers), times, versions,
    code spans and links. Approximate figures (~, about, roughly) get 3% leeway.
+   Earlier messages (read_thread, read_messages_by_id, read_project_chat): Kilian's count; Claude's only when sent after
+   this check began vetting them (ROLLOUT_MSG), relays between sessions after ROLLOUT_RELAY, and unparseable reads not at
+   all, so a wrong figure can't be re-quoted from an old message. Wakes: Kilian's messages and GitHub events count;
+   coordinator/thread notes only after ROLLOUT_RELAY. message_thread / message_coordinator / send_message are checked too.
 2. UNRECONCILED GAP. A sentence that explains why ours differs from another figure (ours/our EPS/we sit/the model ...
    above/below/gap/vs ... because/due to/driven by/the reason/accounts for) needs a RECONCILED run of
    valuation/reconcile.py in this session (since Kilian's last message, or one whose output holds a figure the sentence
@@ -26,7 +30,14 @@ Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hoo
 import bisect, json, os, re, sys
 
 MSG = ('mcp__hearthbot__post_message', 'mcp__hearthbot__edit_message', 'mcp__hearthbot__request_decision',
-       'mcp__hearthbot__post_widget')
+       'mcp__hearthbot__post_widget', 'mcp__hearthbot__message_thread', 'mcp__hearthbot__message_coordinator',
+       'mcp__claude-code-remote__send_message')
+# Claude's own earlier messages are a source only once this check vetted them (0.2.33 merged 16:20Z; relays between
+# sessions checked from 0.2.34, merged before ROLLOUT_RELAY). Kilian's own words always count.
+ROLLOUT_MSG = '2026-12-09T16:20:00Z'
+ROLLOUT_RELAY = '2026-12-09T17:00:00Z'
+READ_TOOLS = re.compile(r'^mcp__hearthbot__(?:read_thread|read_messages_by_id|read_project_chat|read_original_project_chat|'
+                        r'list_threads|list_original_project)$')
 SKIP_KEYS = {'id', 'opId', 'ref', 'url', 'container', 'kind', 'message_id', 'thread_id', 'engine', 'version', 'object',
              'answering', 'attached_outputs', 'emoji', 'user', 'type', 'recommended', 'widget', 'draft'}
 INDEX_DIR = os.environ.get('FIGURE_CHECK_DIR', '/tmp/thread-guard-figs')
@@ -148,6 +159,56 @@ def _text(c):
     return '' if c is None else json.dumps(c)
 
 
+KILIAN = re.compile(r'<message\b[^>]*\bfrom="human"[^>]*>(.*?)</message>|<cited\b[^>]*\bauthor="user"[^>]*>(.*?)</cited>', re.S)
+RELAY = re.compile(r'<relay\b[^>]*\bcurrent-time="([^"]+)"[^>]*>')
+NOTE = re.compile(r'<note>(.*?)</note>', re.S)
+EVENT = re.compile(r'<event\b[^>]*>(.*?)</event>', re.S)
+
+
+def wake_numbers(text):
+    """Numbers a wake can source: Kilian's own messages, external events (GitHub), and relay notes from other sessions
+    only once those were checked too. A plain prompt with no wake markup is the person's own text."""
+    if not re.search(r'<(?:wake|message|relay|cited|event)\b', text): return numbers(text)
+    out = set()
+    for m in KILIAN.finditer(text): out |= numbers(m.group(1) or m.group(2))
+    for m in EVENT.finditer(text): out |= numbers(m.group(1))
+    R = list(RELAY.finditer(text))
+    for i, m in enumerate(R):
+        if m.group(1) < ROLLOUT_RELAY: continue
+        seg = text[m.end():R[i + 1].start() if i + 1 < len(R) else len(text)]
+        for n in NOTE.finditer(seg): out |= numbers(n.group(1))
+    return out
+
+
+def _json_in(out):
+    dec = json.JSONDecoder()
+    for m in re.finditer(r'\{\s*"', out):
+        try:
+            x, _ = dec.raw_decode(out, m.start())
+        except ValueError:
+            continue
+        if isinstance(x, dict) and 'messages' in x: return x
+    return None
+
+
+def message_numbers(out):
+    """Numbers from read messages: Kilian's always; Claude's (and other sessions') only when sent after the check began
+    vetting them; anything that can't be parsed or dated counts for nothing."""
+    x = _json_in(out)
+    res = set()
+    for msg in (x or {}).get('messages') or []:
+        if not isinstance(msg, dict): continue
+        body, when, who = str(msg.get('body') or ''), str(msg.get('created_at') or ''), msg.get('author')
+        if who == 'user': res |= numbers(body); continue
+        try: act = json.loads(body) if body.startswith('{') else None
+        except ValueError: act = None
+        if isinstance(act, dict) and act.get('kind') == 'activity':
+            if when >= ROLLOUT_RELAY: res |= numbers(str(act.get('content') or ''))
+        elif when >= ROLLOUT_MSG:
+            res |= numbers(body)
+    return res
+
+
 def session(path, sid=None):
     """(Sources, reconciled runs [(after_last_wake, output)])."""
     S, uses, runs, wake_i, k = Sources(), {}, [], -1, 0
@@ -161,13 +222,13 @@ def session(path, sid=None):
             continue
         if e.get('type') != 'user': continue
         if isinstance(c, str):
-            S.add(numbers(c))
+            S.add(wake_numbers(c))
             if 'from="human"' in c or 'author="user"' in c or '<wake' in c: wake_i = k
             k += 1; continue
         for b in c if isinstance(c, list) else []:
             if not isinstance(b, dict): continue
             if b.get('type') == 'text':
-                S.add(numbers(b.get('text'))); wake_i = k; k += 1; continue
+                S.add(wake_numbers(str(b.get('text') or ''))); wake_i = k; k += 1; continue
             if b.get('type') != 'tool_result' or b.get('is_error'): continue
             out = _text(b.get('content'))
             name, inp = uses.get(b.get('tool_use_id'), ('', {}))
@@ -177,6 +238,8 @@ def session(path, sid=None):
                 S.done()
                 if not all(S.has(float(x), len(x.split('.')[1]), 'lit', False) for x in lits):
                     k += 1; continue
+            if READ_TOOLS.match(name):
+                S.add(message_numbers(out)); k += 1; continue
             S.add(numbers(out))
             if 'reconcile.py' in cmd and re.search(r'^RECONCILED\s*$', out, re.M) and 'NOT RECONCILED' not in out:
                 runs.append((k, out))
