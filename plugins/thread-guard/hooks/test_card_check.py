@@ -353,6 +353,9 @@ def dollar_label_tests():
     R.append(check('$ label: no section of its own is still refused', r, True, 'option 1 "$1M-customer growth" has no section', r))
     r = run([msg(ctx + sec.replace('**+5% capex**', '**5% capex**')), res('m1')], card(labs, q=q))
     R.append(check('+ label: section without the "+" still matches', r, False, reason=r))
+    # RULES 46 (Kilian 2026-12-09, NFLX card B): an option that drops a known item for lack of a source is refused, allow-next or not
+    r = run([msg(ctx + sec.replace('consumption.', 'consumption; no 2027 live-rights growth is counted because none is sized by a source.')), res('m1')], card(labs, q=q))
+    R.append(check('RULES 46: option leaving an item out for lack of a source is refused', r, True, 'RULES 46', r))
     return R
 
 
