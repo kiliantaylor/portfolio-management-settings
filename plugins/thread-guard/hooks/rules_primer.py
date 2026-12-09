@@ -29,8 +29,8 @@ PRIMER = '\n'.join([
     "- No yes/no permission questions, no unenforced promises, no deferring approved work (30, 33). Found work is done now, "
     "never 'next update' or 'not sized yet'; outside the ask: coordinator, new thread (33).",
     "- Say each state-changing step in chat before it runs (31). Stop means stop (41).",
-    "- Cards: context message alone first, a line-start section per option label (reasoning + link; valuation: % or "
-    "price; revenue/EPS: Street per FY), then request_decision (4, 25).",
+    "- Cards: message first, brief item context + one line per option label on its logic (valuation: % or "
+    "price), may be shared; then request_decision (4).",
     "- A no-book accuracy study (no trades or weights through time): name it analyze_*.py (36).",
     "- Tokens: grep -n then Read offset/limit; cap output (head or a file); batch independent calls; status every 2-3 min; "
     "new work, new thread.",

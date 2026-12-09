@@ -3,29 +3,32 @@
 
 Rule (Kilian 2026-11-10, "when you give me cards relevant to valuations i need you to give full context as well as the
 sources + reasoning supporting each"; 2026-11-13 "enforce the every card needs reasoning laid out rule in code"):
-every decision card follows a message in the thread that gives the full context, and for EACH option its reasoning and
-linked sources (and, for a valuation card, its engine-sized effect). A card holds one short line per option, so the
-message is where the reasoning lives.
+every decision card follows a message in the thread that gives the context, and for EACH option its reasoning (and, for
+a valuation card, its engine-sized effect). A card holds one short line per option, so the message is where the reasoning lives.
+SHORT FORM (Kilian 2026-12-09, INTC cards: "this is too much information for each card, i only need brief context for what
+the item is and justification for the logic behind each option unless you think there is important extra information"):
+brief context on what the item is, then one line per option justifying its logic. No Street-per-year block and no source
+list per option are required; one short source link per option is fine, and extra detail goes in only when it matters.
+Several short cards may share one context message: a message an earlier card already used still counts for a later card
+when it has a section for each of the later card's options (and the later card is not the same card again).
 
 What this hook refuses (the card is never posted; the session gets the list of problems):
-  1. no post_message since the last card that went out (the context message must come FIRST, in an earlier step, not
-     in the same parallel batch as the card),
+  1. no context message: none since the last card that went out, and the last one (shared with earlier cards) has no
+     section for this card's options (the message must come FIRST, in an earlier step, not in the same batch as the card),
   2. no context part (no words before the first option). No length floor: Kilian never set one (2026-12-02: a 120-char
      floor refused a full context message; "i never asked for that fix it"),
   3. an option of the card with no section of its own in the message. A section starts on its own line with the
      option's label, e.g. "**Keep 0.33**: ...", "1. Keep 0.33 - ...", "### Option A: Keep 0.33", "- Keep 0.33: ...",
   4. a section with no reasoning (no words besides links and the label); no length floor,
-  5. a section with no source link (http/https URL, or a Markdown link to a project file). Only when no outside source
-     can exist (e.g. a pure workflow choice) may the section say "No source: <why>" with a reason,
+  5. a valuation message with no source link at all (http/https URL, or a Markdown link to a project file), unless it
+     says "No source: <why>"; since 2026-12-09 a link per option is no longer required (short form),
   6. on a valuation card (is_valuation(): a STRONG valuation word, or a weaker one like target/weight/exit with no
      PROCESS word, or with a covered ticker or $ price named), a section with no sized number (a % or a price).
      A code/process card (about a hook, check, override, nightly, PR, thread, workflow... and not a valuation card) still
      needs 1-4, but no source line (5) and no sized number, since neither exists for it (2026-12-01).
-  7. STREET FIGURE (RULES.md 25, Kilian 2026-11-24, after APP's FY2027 revenue ran ~10% above the Street and no card showed
-     it): a valuation message that talks about revenue / sales / EPS and names fiscal years (FY2027, FY27, FY2027-29) needs a
-     line with "Street" or "consensus" naming each of those years with its figure, or saying none is published (years
-     before the current calendar year are actuals and are skipped).
-     `judgment_check.py cards` prints those lines (consensus_gap.py).
+  7. (retired 2026-12-09, short form) the Street-per-fiscal-year block on the message. The set must still carry a
+     consensus row for each year a card moves (judgment_check.py card-no-street, RULES.md 25); street_missing() stays
+     for callers that want it.
 The text is checked for form only; whether the reasoning is right and the links show what it says is still on the
 session (and the gate text agent for model cards).
 
@@ -162,15 +165,14 @@ def problems(text, labels, valuation=None, process=False):
         m = _label_re(lab).search(text)
         if not m:
             P.append(f'option {i + 1} "{lab}" has no section of its own: start a line with the label, '
-                     f'e.g. "**{lab}**: <reasoning> <source link>"')
+                     f'e.g. "**{lab}**: <one line on its logic>"')
         else:
             starts.append((m.start(), m.end(), i))
     starts.sort()
     first = starts[0][0] if starts else len(text)
     ctx = URL.sub('', text[:first]).strip()
     if not WORDS.search(ctx):
-        P.append(f'no context before the first option: say what the item is, how it '
-                 f'enters the model or the work, what is booked now and on what evidence, and why it is a call')
+        P.append('no context before the first option: say briefly what the item is and what is booked now')
     if valuation is None:
         valuation = is_valuation(text)
     process = process or not valuation and bool(PROCESS.search(text))
@@ -179,20 +181,14 @@ def problems(text, labels, valuation=None, process=False):
         sec, lab = text[e:end], labels[i]
         prose = MDLINK.sub(lambda m: m.group(0).split('](')[0], sec)
         prose = re.sub(r'\s+', ' ', URL.sub('', prose)).strip()
-        nos = NOSRC.search(sec)
         if not WORDS.search(prose[len(lab):] if prose.lower().startswith(lab.lower()) else prose):
-            P.append(f'option {i + 1} "{lab}": no reasoning: why for and against it')
-        if not process and not (URL.search(sec) or MDLINK.search(sec)):  # a code/process card has no outside source
-            if not nos or not WORDS.search(nos.group(1)):
-                P.append(f'option {i + 1} "{lab}": no linked source (a URL, or "No source: <why none can exist>")')
+            P.append(f'option {i + 1} "{lab}": no reasoning: one line on the logic behind it')
         if valuation and not SIZED.search(sec):
             P.append(f'option {i + 1} "{lab}": valuation card but no sized number (its research target (12m) or % effect)')
-    if valuation:
-        miss = street_missing(text)
-        if miss:
-            P.append('no Street figure for ' + ', '.join(f'FY{y}' for y in miss) + ' (RULES.md 25, Kilian 2026-11-24): a revenue / EPS card '
-                     'shows the consensus for each year it names, e.g. "Street FY2027 revenue ($M): 10,470 (Zacks, 2026-11-24); booked 11,494 '
-                     '(+9.8% vs Street)", or "no consensus published"; `python3 /mnt/project-files/valuation/judgment_check.py cards D SYM` prints them')
+    if valuation and not process and starts and not (URL.search(text) or MDLINK.search(text)):
+        nos = NOSRC.search(text)  # short form (2026-12-09): one link for the evidence, not one per option
+        if not nos or not WORDS.search(nos.group(1)):
+            P.append('no source link anywhere in the message: give one short link for the evidence (or "No source: <why none can exist>")')
     return P
 
 
@@ -258,6 +254,25 @@ def scan(path):
         elif n == 'Bash' and ALLOW_CMD.search(inp.get('command', '')) and ok(u):
             allow = _why(inp.get('command', ''))
     return msg, allow
+
+
+def scan_shared(path):
+    """No message since the last card: the last context message before it (several short cards may share one, Kilian
+    2026-12-09) and the label sets of the cards that already went out on it -> (text, [frozenset(labels)]) or (None, [])."""
+    uses, results = [], {}
+    for e in _entries(path):
+        for b in _blocks(e):
+            if b.get('type') == 'tool_use': uses.append(b)
+            elif b.get('type') == 'tool_result': results[b.get('tool_use_id')] = b
+    ok = lambda u: u.get('id') in results and not results[u['id']].get('is_error')
+    k = max((j for j, u in enumerate(uses) if u.get('name') in MSG_TOOLS and ok(u) and (u.get('input') or {}).get('text')), default=-1)
+    if k < 0: return None, []
+    used = [_labelset((u.get('input') or {}).get('options') or []) for u in uses[k + 1:] if u.get('name') == CARD_TOOL and ok(u)]
+    return uses[k]['input']['text'], used
+
+
+def _labelset(options):
+    return frozenset(str(o.get('label', '')).strip().lower() for o in options if isinstance(o, dict))
 
 
 def scan_gate(path):
@@ -495,6 +510,11 @@ def hook():
     rounds, ungated = scan_gate(path)
     card_text = ' '.join([str(inp.get('question', '')), str(inp.get('reason', ''))] + labels +
                          [str(o.get('consequence', '')) for o in inp.get('options') or [] if isinstance(o, dict)])
+    if msg is None:  # several short cards may share one context message (Kilian 2026-12-09); gate and RULES 46 read it too
+        shared, used = scan_shared(path)
+        if shared is not None and _labelset(inp.get('options') or []) not in used and \
+                not problems(shared, labels, valuation=is_valuation(card_text + ' ' + shared)):
+            msg = shared
     G = [] if ungated is not None and len(ungated.strip()) >= 20 else \
         gate_problems(rounds, card_text + ' ' + (msg or ''), is_valuation(card_text + ' ' + (msg or '')))
     gate_txt = ('' if not G else
@@ -513,12 +533,14 @@ def hook():
         if gate_txt: deny(gate_txt)
         return  # logged when allow-next ran
     head = ('CARD REFUSED (project rule, Kilian 11-10/11-13: every card comes with its reasoning laid out). ')
-    how = ('\nFix: post a message FIRST (its own step, not in the same batch as the card) with the context, then one '
-           'section per option starting on its own line with the option label, each with its reasoning, linked '
-           'sources and, for a valuation card, its sized research target (12m) / % effect. Then post the card again. '
+    how = ('\nFix: post a message FIRST (its own step, not in the same batch as the card) with brief context on what the item '
+           'is, then one line per option starting with the option label, giving the logic behind it and, for a valuation '
+           'card, its sized research target (12m) / % effect (a short source link is fine). Several cards may share one '
+           'message. Then post the card again. '
            'Check a draft with: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py draft MSG.md "' + '" "'.join(labels) + '"')
     if msg is None:
-        deny(gate_txt + head + 'No context message was posted since the last card.' + how)
+        deny(gate_txt + head + 'No context message was posted since the last card (an earlier card\'s message counts '
+             'only when it has a section for each option of this card).' + how)
         return
     P = problems(msg, labels, valuation=is_valuation(card_text + ' ' + msg))
     if P:
