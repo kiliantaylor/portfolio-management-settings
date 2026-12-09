@@ -1,0 +1,88 @@
+"""Tests for figure_check.py: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_figure_check.py"""
+import json, os, sys, tempfile
+os.environ['FIGURE_CHECK_DIR'] = tempfile.mkdtemp()
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import figure_check as m
+
+POST = 'mcp__hearthbot__post_message'
+n = [0]
+
+
+def log(*rows):
+    """rows: ('wake', text) | ('bash', command, output) | ('tool', name, output) | ('err', output)"""
+    p = tempfile.mktemp(suffix='.jsonl')
+    with open(p, 'w') as f:
+        for r in rows:
+            if r[0] == 'wake':
+                f.write(json.dumps({'type': 'user', 'message': {'role': 'user', 'content': '<wake>' + r[1] + '</wake>'}}) + '\n'); continue
+            n[0] += 1; uid = f't{n[0]}'
+            name, inp, out, err = (('Bash', {'command': r[1]}, r[2], False) if r[0] == 'bash' else
+                                   (r[1], {}, r[2], False) if r[0] == 'tool' else ('Bash', {'command': 'x'}, r[1], True))
+            f.write(json.dumps({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': uid, 'name': name, 'input': inp}]}}) + '\n')
+            f.write(json.dumps({'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': uid, 'content': out, 'is_error': err}]}}) + '\n')
+    return p
+
+
+def chk(text, *rows, tool=POST):
+    return m.check(tool, {'text': text} if tool != 'mcp__hearthbot__request_decision' else text, log(*rows))
+
+
+ENGINE = ('bash', 'python3 -c "import json; print(json.load(open(\'model_engine.json\'))[\'q\'][3])"',
+          "{'ebit': 20744.0, 'sbc': 2759.68, 'sbc_ebit': 2100.0, 'rev': 34500.0, 'ebit_pre_sbc': 22844.0, 'eps': 3.425}")
+WAKE = ('wake', '<message from="human" trust="principal">is our op income well-substantiated?</message>')
+
+# figures read straight from a tool pass, at any rounding and unit scale
+assert chk('Ours is 3.425, SBC $2.10B charged in EBIT, $2.76B on the cash-flow line.', WAKE, ENGINE) is None
+assert chk('Op income before SBC is $22.84B, or $22,844M.', WAKE, ENGINE) is None
+# the AVGO errors: 67.5% and $3.33 were worked out by hand, no tool printed them
+r = chk('Our op income before SBC is 67.5% of revenue and the guide implies $3.33.', WAKE, ENGINE)
+assert r and 'UNSOURCED FIGURE' in r and '67.5%' in r and '$3.33' in r, r
+# computed by code from the fields -> passes (66.2% from 0.66214...)
+CALC = ('bash', 'python3 -c "e=json.load(open(\'model_engine.json\'))[\'q\'][3]; print(e[\'ebit_pre_sbc\']/e[\'rev\'])"', '0.6621449275362319')
+assert chk('That is 66.2% of revenue.', WAKE, ENGINE, CALC) is None
+# typed literals: only count when each typed decimal was itself printed
+assert chk('Margin 66.2%.', WAKE, ENGINE, ('bash', 'python3 -c "print(22844.0/34500.0)"', '0.6621449275362319')) is None
+r = chk('Guide-implied EPS is 3.33.', WAKE, ENGINE, ('bash', 'python3 -c "print((22770-2759.68)/6009.13)"', '3.33'))
+assert r and '3.33' in r, r                                  # 6009.13 was never printed
+r = chk('It is 3.33.', WAKE, ('bash', 'python3 -c "print(3.33)"', '3.33')); assert r and '3.33' in r, r
+# refusals are never a source
+r = chk('It is 67.5%.', WAKE, ('err', 'UNSOURCED FIGURE (RULES 45): 67.5% matches no number')); assert r and '67.5%' in r, r
+# Kilian's own figures pass
+assert chk('Yes, a 12.5% trim of NFLX.', ('wake', '<message from="human">trim NFLX by 12.5%?</message>')) is None
+# not checked: counts, dates, rule/PR numbers, versions, times, code, links, durations
+assert chk('3 of 1,240 tests failed (RULES 45, PR #97, thread-guard 0.2.33) at 16:04 ET on 2026-12-09; FY26 Q4; '
+           'see [doc](https://x.com/a/1.5) and `head -40 f.py`, a 4.5 min call, 12m target.', WAKE) is None
+# approximate figures get 3% leeway
+assert chk('about 66% of revenue', WAKE, CALC) is None
+assert chk('~68%', WAKE, CALC) is None                        # 66.2 within 3% of 68
+assert chk('~70%', WAKE, CALC) is not None
+# cards are checked too
+r = m.check('mcp__hearthbot__request_decision', {'question': 'Keep the 21.5x exit multiple?', 'options': [
+    {'label': 'Keep', 'consequence': 'Target stays.'}]}, log(WAKE)); assert r and '21.5x' in r, r
+# other tools are never checked
+assert m.check('Bash', {'command': 'echo 67.5%'}, log(WAKE)) is None
+
+# gaps: explaining why ours differs needs a RECONCILED run
+GAP = 'We sit above the guide-implied figure because the guide side deducts SBC at $2.76B.'
+r = chk(GAP, WAKE, ENGINE); assert r and 'UNRECONCILED GAP' in r and 'UNSOURCED' not in r, r
+REC = ('bash', 'python3 /mnt/project-files/valuation/reconcile.py --expr "(e-s)/n" --a e=model_engine.json:q[3].ebit_pre_sbc '
+       '--a s=model_engine.json:q[3].sbc_ebit --a n=6.67e3 --b e=22770 --b s=model_engine.json:q[3].sbc --b n=6.67e3 --a-total 3.425 --b-total 3.30',
+       'figure: (e-s)/n\nours built 3.4250, stated 3.425: reproduced\nguide built 3.3042, stated 3.30: reproduced\nbridge\n  s 2,759.68 -> 2,100.00: +0.0989\n  residual 0\nRECONCILED')
+assert chk(GAP, WAKE, ENGINE, REC) is None
+BAD = ('bash', REC[1], 'ours built 3.3164, stated 3.425: NOT reproduced\nNOT RECONCILED: the build of ours does not reproduce')
+assert 'UNRECONCILED GAP' in chk(GAP, WAKE, ENGINE, BAD)
+# an earlier turn's reconciliation counts when its output holds a figure the sentence quotes
+assert chk('Ours is above the guide-implied 3.30 because of SBC.', WAKE, ENGINE, REC, WAKE) is None
+assert 'UNRECONCILED GAP' in chk('Ours is above the guide-implied figure because of SBC.', WAKE, ENGINE, REC, WAKE)
+# not gaps of this kind: target vs price, Street vs actual without ours, no explanation
+assert chk('Our research target is above the price because the AI ramp lands in FY27.', WAKE) is None
+assert chk('Revenue beat Street because AI demand was strong.', WAKE) is None
+assert chk('Ours sits above Street.', WAKE) is None
+
+# PostToolUse index keeps the numbers of long results past the log's cap
+ev = {'hook_event_name': 'PostToolUse', 'session_id': 'sx', 'tool_name': 'Read', 'tool_input': {},
+      'tool_response': 'x' * 31000 + ' margin 0.4412 '}
+m.index(ev)
+assert m.check(POST, {'text': 'Margin 44.1%.'}, log(WAKE), 'sx') is None
+assert m.check(POST, {'text': 'Margin 44.1%.'}, log(WAKE), 'sy') is not None
+print('ok')

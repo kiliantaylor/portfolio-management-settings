@@ -1,0 +1,269 @@
+#!/usr/bin/env python3
+"""PreToolUse hook: no figure in a message to Kilian that no tool printed, and no explained gap without a reconciliation
+(RULES 45; Kilian 2026-12-09 "don't ever give me flatly incorrect numbers why did that happen").
+
+The case: the AVGO pre-print thread quoted the guide-implied EPS on our basis as $3.33 and our margin as 67.5%, both wrong.
+It took the engine's cash-flow SBC line ($2.76B) where our EBIT charges $2.10B, worked the figures out by hand, and then
+explained the gap to our 3.425 instead of rebuilding it.
+
+Two checks on post_message / edit_message / request_decision / post_widget:
+1. UNSOURCED FIGURE. Every figure in the message (a $ amount, a %, bps, a multiple like 21.5x, an amount in B/M/K/T, or
+   any number with a decimal point) must match, at the rounding shown, a number that a tool printed in this session or
+   that came in a wake (Kilian's own messages, relays). Scale is allowed for the unit (66.2% matches 0.662; $2.76B matches
+   2,759.68 in millions). A figure worked out in your head has no match and is refused: compute it with code that reads
+   its source fields and quote the printed result. Numbers typed into a command count only if each typed decimal
+   (3+ significant digits) was itself printed earlier, so `python3 -c "print(3.33)"` proves nothing. Refusals (is_error
+   results) are never a source. Not checked: plain integers (counts, dates, rule and PR numbers), times, versions,
+   code spans and links. Approximate figures (~, about, roughly) get 3% leeway.
+2. UNRECONCILED GAP. A sentence that explains why ours differs from another figure (ours/our EPS/we sit/the model ...
+   above/below/gap/vs ... because/due to/driven by/the reason/accounts for) needs a RECONCILED run of
+   valuation/reconcile.py in this session (since Kilian's last message, or one whose output holds a figure the sentence
+   quotes). It rebuilds both figures from the same lines, each to its stated value, and bridges the gap line by line.
+   Sentences comparing a target with the price are not gaps of this kind and pass.
+Fails open. Long outputs: the PostToolUse half indexes numbers from results over the session log's 30,000-character cap.
+Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_figure_check.py
+"""
+import bisect, json, os, re, sys
+
+MSG = ('mcp__hearthbot__post_message', 'mcp__hearthbot__edit_message', 'mcp__hearthbot__request_decision',
+       'mcp__hearthbot__post_widget')
+SKIP_KEYS = {'id', 'opId', 'ref', 'url', 'container', 'kind', 'message_id', 'thread_id', 'engine', 'version', 'object',
+             'answering', 'attached_outputs', 'emoji', 'user', 'type', 'recommended', 'widget', 'draft'}
+INDEX_DIR = os.environ.get('FIGURE_CHECK_DIR', '/tmp/thread-guard-figs')
+CAP = 30000
+I = re.I
+
+# ---------- figures in a message ----------
+STRIP = [re.compile(r'```.*?```', re.S), re.compile(r'`[^`\n]*`'), re.compile(r'\]\([^)]*\)'),
+         re.compile(r'https?://\S+'), re.compile(r'\bv?\d+\.\d+\.\d+(?:\.\d+)*\b'), re.compile(r'#cmsg_\w+'),
+         re.compile(r'\b\d{1,2}:\d{2}(?::\d{2})?\b')]
+FIG = re.compile(r'(?<![\w.:/#@])(?P<cur>[$€£])?(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\d,]\d)(?!\.\d)'
+                 r'(?P<unit>\s?%|\s?percent\b|\s?bps?\b|\s?basis points?\b|[x×](?![\w])|(?:bn|B)(?![\w])|\s?billion\b|'
+                 r'(?:mn|M)(?![\w])|\s?million\b|T(?![\w])|\s?trillion\b|[Kk](?![\w])|\s?thousand\b)?')
+TIME_AFTER = re.compile(r'\s*(?:s|sec|secs|seconds?|min|mins|minutes?|h|hrs?|hours?|days?|d|weeks?|wks?|months?|mo|years?|'
+                        r'yrs?|y|am|pm|ET|UTC|GB|MB|KB|chars?|characters?|tokens?|ieq)\b', I)
+APPROX = re.compile(r'(?:~|≈|\babout|\baround|\broughly|\bapproximately|\bapprox\.?|\bnearly|\balmost|\bclose to|\bsome|'
+                    r'\bunder|\bover|\bjust)\s*[+\-−]?[$€£]?\s*$', I)
+FACTORS = {'': (1.0,), 'lit': (1.0, 1e3, 1e-3, 100.0, 0.01), '%': (1.0, 0.01), 'bps': (1.0, 0.01, 1e-4), 'x': (1.0,),
+           'B': (1.0, 1e3, 1e6, 1e9), 'M': (1.0, 1e-3, 1e3, 1e6), 'K': (1.0, 1e-3, 1e3), 'T': (1.0, 1e3, 1e6, 1e12)}
+
+
+def _unit(u):
+    u = (u or '').strip().lower()
+    if not u: return ''
+    if u in ('%', 'percent'): return '%'
+    if u.startswith('bp') or u.startswith('basis'): return 'bps'
+    if u in ('x', '×'): return 'x'
+    if u in ('b', 'bn', 'billion'): return 'B'
+    if u in ('m', 'mn', 'million'): return 'M'
+    if u in ('k', 'thousand'): return 'K'
+    if u in ('t', 'trillion'): return 'T'
+    return ''
+
+
+def plain(inp):
+    out = []
+    def walk(x, k=None):
+        if k in SKIP_KEYS: return
+        if isinstance(x, str): out.append(x)
+        elif isinstance(x, dict): [walk(v, kk) for kk, v in x.items()]
+        elif isinstance(x, list): [walk(v, k) for v in x]
+    walk(inp); return '\n'.join(out)
+
+
+def clean(text):
+    for rx in STRIP: text = rx.sub(' ', text)
+    return text
+
+
+def figures(text):
+    """[(shown text, value, decimals, unit, approx)] for each checked figure."""
+    text = clean(text)
+    out = []
+    for m in FIG.finditer(text):
+        num, unit, cur = m.group('num'), _unit(m.group('unit')), m.group('cur')
+        if not (cur or unit or '.' in num): continue
+        if not unit and TIME_AFTER.match(text, m.end()): continue
+        v = float(num.replace(',', ''))
+        if v == 0: continue
+        d = len(num.split('.')[1]) if '.' in num else 0
+        out.append((m.group(0).strip(), v, d, unit, bool(APPROX.search(text[max(0, m.start() - 16):m.start()]))))
+    return out
+
+
+# ---------- numbers tools printed ----------
+SRC_NUM = re.compile(r'\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?(?:[eE][+-]?\d+)?')
+TOTALS = re.compile(r'--[ab]-total[= ]\S+')  # reconcile.py's stated figures are the claim under test, not inputs
+LITERAL = re.compile(r'(?<![\w.])\d+\.\d+(?![\w.])')
+
+
+def numbers(text):
+    out = set()
+    for t in SRC_NUM.findall(text or ''):
+        try: out.add(abs(float(t.replace(',', ''))))
+        except ValueError: pass
+        if ',' in t:
+            for p in t.split(','):
+                try: out.add(float(p))
+                except ValueError: pass
+    out.discard(0.0)
+    return out
+
+
+def sig(lit):
+    return len(lit.replace('.', '').lstrip('0'))
+
+
+class Sources:
+    def __init__(self): self.v = []
+
+    def add(self, nums): self.v.extend(nums)
+
+    def done(self): self.v = sorted(set(self.v)); return self
+
+    def has(self, m, d, unit, approx=False):
+        h = 0.5 * 10 ** -d + 1e-9 * m
+        if approx: h = max(h, 0.03 * m)
+        for f in FACTORS.get(unit, (1.0,)):
+            lo, hi = (m - h) * f, (m + h) * f
+            i = bisect.bisect_left(self.v, lo - 1e-12 * abs(lo))
+            if i < len(self.v) and self.v[i] <= hi + 1e-12 * abs(hi): return True
+        return False
+
+
+def _entries(path):
+    try:
+        with open(path, encoding='utf-8') as f:
+            for line in f:
+                try: yield json.loads(line)
+                except ValueError: continue
+    except (OSError, TypeError):
+        return
+
+
+def _text(c):
+    if isinstance(c, str): return c
+    if isinstance(c, list): return '\n'.join(_text(b.get('text') if isinstance(b, dict) and 'text' in b else
+                                                    b.get('content') if isinstance(b, dict) else b) for b in c)
+    return '' if c is None else json.dumps(c)
+
+
+def session(path, sid=None):
+    """(Sources, reconciled runs [(after_last_wake, output)])."""
+    S, uses, runs, wake_i, k = Sources(), {}, [], -1, 0
+    for e in _entries(path):
+        msg = e.get('message') or {}
+        c = msg.get('content')
+        if e.get('type') == 'assistant':
+            for b in c if isinstance(c, list) else []:
+                if isinstance(b, dict) and b.get('type') == 'tool_use':
+                    uses[b.get('id')] = (b.get('name') or '', b.get('input') or {})
+            continue
+        if e.get('type') != 'user': continue
+        if isinstance(c, str):
+            S.add(numbers(c))
+            if 'from="human"' in c or 'author="user"' in c or '<wake' in c: wake_i = k
+            k += 1; continue
+        for b in c if isinstance(c, list) else []:
+            if not isinstance(b, dict): continue
+            if b.get('type') == 'text':
+                S.add(numbers(b.get('text'))); wake_i = k; k += 1; continue
+            if b.get('type') != 'tool_result' or b.get('is_error'): continue
+            out = _text(b.get('content'))
+            name, inp = uses.get(b.get('tool_use_id'), ('', {}))
+            cmd = str(inp.get('command') or '') if name == 'Bash' else ''
+            lits = [x for x in LITERAL.findall(TOTALS.sub(' ', cmd)) if sig(x) >= 3]
+            if lits:
+                S.done()
+                if not all(S.has(float(x), len(x.split('.')[1]), 'lit', False) for x in lits):
+                    k += 1; continue
+            S.add(numbers(out))
+            if 'reconcile.py' in cmd and re.search(r'^RECONCILED\s*$', out, re.M) and 'NOT RECONCILED' not in out:
+                runs.append((k, out))
+            k += 1
+    if sid:
+        try: S.add(float(x) for x in open(os.path.join(INDEX_DIR, re.sub(r'[^\w.-]', '_', sid) + '.txt')).read().split())
+        except (OSError, ValueError): pass
+    return S.done(), [(i > wake_i, o) for i, o in runs]
+
+
+# ---------- gaps ----------
+SENT = re.compile(r'(?<=[.!?])\s+(?=[A-Z*(\-])|\n+')
+EXPLAIN = re.compile(r"\b(?:because|due to|driven by|the (?:real |main |whole |only )?reasons?\b|explains?|explained by|"
+                     r"accounts? for|comes? from|stems? from|is down to|owing to|attributable to|caused by)\b", I)
+COMPARE = re.compile(r"\b(?:gap|difference|differs?|above|below|higher than|lower than|ahead of|short of|vs\.?|versus|"
+                     r"exceeds?|trails?|over|under|more than|less than)\b", I)
+OURS = re.compile(r"\b(?:ours|on our basis|our (?:[\w-]+ ){0,3}(?:eps|figure|number|estimate|margin|model|build|forecast|"
+                  r"revenue|ebit|ebitda|income|view|call|fcf|sbc|guide|figures|numbers|estimates)|we(?:'re| are| sit| land| come in| came in| were| sat)|"
+                  r"the model(?:'s)?|model's|the engine)\b", I)
+PRICE_SIDE = re.compile(r"\b(?:price|spot|last close|close|quote|share price|stock)\b", I)
+
+
+def gap_sentences(text):
+    return [s.strip() for s in SENT.split(clean(text)) if s.strip() and EXPLAIN.search(s) and COMPARE.search(s)
+            and OURS.search(s) and not PRICE_SIDE.search(s)]
+
+
+def reconciled(sentence, runs):
+    if any(after for after, _ in runs): return True
+    figs = figures(sentence)
+    for _, out in runs:
+        R = Sources(); R.add(numbers(out)); R.done()
+        if any(R.has(v, d, u, a) for _, v, d, u, a in figs): return True
+    return False
+
+
+# ---------- hook ----------
+def check(tool, inp, path, sid=None):
+    if tool not in MSG: return None
+    text = plain(inp)
+    figs = figures(text)
+    gaps = gap_sentences(text)
+    if not figs and not gaps: return None
+    S, runs = session(path, sid)
+    bad = []
+    for shown, v, d, u, a in figs:
+        if not S.has(v, d, u, a) and shown not in bad: bad.append(shown)
+    gaps = [g for g in gaps if not reconciled(g, runs)]
+    if not bad and not gaps: return None
+    parts = []
+    if bad:
+        parts.append(f'UNSOURCED FIGURE (RULES 45): {", ".join(bad[:8])}{" ..." if len(bad) > 8 else ""} '
+                     'matches no number a tool printed in this session or Kilian wrote. Compute each from its source fields '
+                     'with code that reads them (the JSON field, secfacts.py, preprint_figures.py, book.load()); numbers typed '
+                     'into the command must themselves have been printed by a tool. Then quote the printed result at its '
+                     'rounding.')
+    if gaps:
+        parts.append('UNRECONCILED GAP (RULES 45): "' + gaps[0][:160] + '" explains why ours differs from another figure, '
+                     'and no RECONCILED valuation/reconcile.py run backs it. Rebuild both figures from the same lines, each '
+                     'line read from the field that feeds that figure: python3 /mnt/project-files/valuation/reconcile.py '
+                     '--expr "EXPR" --a LINE=FILE.json:path ... --b LINE=... --a-total OURS --b-total OTHER. Explain the gap '
+                     'only by the lines its bridge shows; NOT RECONCILED means an input is wrong.')
+    return ' '.join(parts)
+
+
+def index(ev):
+    """PostToolUse: keep the numbers of results longer than the session log keeps."""
+    r = ev.get('tool_response')
+    t = r if isinstance(r, str) else json.dumps(r) if r is not None else ''
+    if len(t) <= CAP or ev.get('hook_event_name') != 'PostToolUse': return
+    inp = ev.get('tool_input') or {}
+    cmd = str(inp.get('command') or '') if ev.get('tool_name') == 'Bash' else ''
+    if any(sig(x) >= 3 for x in LITERAL.findall(cmd)): return
+    os.makedirs(INDEX_DIR, exist_ok=True)
+    with open(os.path.join(INDEX_DIR, re.sub(r'[^\w.-]', '_', str(ev.get('session_id') or 'session')) + '.txt'), 'a') as f:
+        f.write('\n'.join(repr(x) for x in numbers(t[CAP - 200:])) + '\n')
+
+
+if __name__ == '__main__':
+    try: ev = json.load(sys.stdin)
+    except ValueError: sys.exit(0)
+    try:
+        if ev.get('hook_event_name') == 'PostToolUse':
+            index(ev); sys.exit(0)
+        reason = check(ev.get('tool_name', ''), ev.get('tool_input') or {}, ev.get('transcript_path'), ev.get('session_id'))
+    except Exception as e:  # fail open
+        sys.stderr.write(f'figure_check: {e!r}\n'); sys.exit(0)
+    if reason:
+        print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
+                                                 'permissionDecisionReason': reason}}))

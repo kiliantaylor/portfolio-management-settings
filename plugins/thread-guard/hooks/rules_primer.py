@@ -15,24 +15,25 @@ LESSONS_MAX = 700
 LESSONS = '/mnt/project-files/usage/lessons.md'
 V = '/mnt/project-files/valuation/'
 PRIMER = '\n'.join([
-    "Kilian's rules, script first (thread-guard refuses the other route):",
+    "Kilian's rules, script first (thread-guard refuses other routes):",
     f"- Filed or not (SEC form, 8-K item): {V}edgar_filings.py check SYM --form F --since D; state YES/NO/FAILED (42).",
     f"- Page won't open: {V}source_ladder.py exhaust URL before saying so (40).",
     "- Filing figures: XBRL via secfacts.py; text only after secfacts.py untagged SYM URL (18).",
     f"- SYM's history (target by day/at a trade, legs, Street, sizing, trades, 8-Ks): {V}name_history.py SYM --since D (43).",
     "- Ours vs Street vs whisper pre-print (EPS, revenue, drivers): valuation/preprint_figures.py SYM.",
+    "- Figures: only what code printed from source fields; explain ours vs another via reconcile.py (45).",
     "- Book: book.load() / book_sync.trades(); trades quoted from the page's next-share table (32, 24).",
     "- Sizing dry runs: sizing_dry.py (37). Backtests: no fees; tax at review_settings rates (36).",
     "- Wording: research target (12m), upside/downside, times in ET, no fees, no lint, no close enough; "
-    "upside vs last price labelled; a method value names its source (10, 30).",
+    "upside vs last price labelled; method values name a source (10, 30).",
     "- No yes/no permission questions, no unenforced promises, no deferring approved work (30, 33). Found work is done now, "
-    "never 'logged for the next update' or 'not sized yet'; outside the ask: coordinator, new thread (33).",
-    "- Say each state-changing step in chat just before it runs (31). Stop means stop (41).",
-    "- Cards: post the context message alone first, a line-start section per option label with reasoning "
-    "and a link (valuation: a % or price; revenue/EPS: Street figure per FY), then request_decision (4, 25).",
-    "- A no-book accuracy study (no trades, no weights stepped through time): name it analyze_*.py (36).",
-    "- Tokens (results are re-read every call): grep -n then Read offset/limit; cap output (head or a file); batch "
-    "independent calls; post status every 2-3 min; new work, new thread.",
+    "never 'next update' or 'not sized yet'; outside the ask: coordinator, new thread (33).",
+    "- Say each state-changing step in chat before it runs (31). Stop means stop (41).",
+    "- Cards: context message alone first, a line-start section per option label (reasoning + link; valuation: % or "
+    "price; revenue/EPS: Street per FY), then request_decision (4, 25).",
+    "- A no-book accuracy study (no trades or weights through time): name it analyze_*.py (36).",
+    "- Tokens: grep -n then Read offset/limit; cap output (head or a file); batch independent calls; status every 2-3 min; "
+    "new work, new thread.",
 ])
 
 
