@@ -5,6 +5,10 @@ Rule (Kilian 2026-11-10, "when you give me cards relevant to valuations i need y
 sources + reasoning supporting each"; 2026-11-13 "enforce the every card needs reasoning laid out rule in code"):
 every decision card follows a message in the thread that gives the context, and for EACH option its reasoning (and, for
 a valuation card, its engine-sized effect). A card holds one short line per option, so the message is where the reasoning lives.
+RECONCILABLE OPTIONS (Kilian 2026-12-09, INTC DCAI card: "you give me outcomes which are not reconcilable with each other
+absent some catalyst you don't state"): each valuation option has "Pick if: <catalyst or evidence>" saying what would make a
+rational forecaster choose it over the others, and a vague source phrase in quotes ("take a while") is followed in the same
+sentence by what it means ("means ~2 quarters", "read as", "i.e."). Refused otherwise (PICK_IF, vague_uninterpreted()).
 SHORT FORM (Kilian 2026-12-09, INTC cards: "this is too much information for each card, i only need brief context for what
 the item is and justification for the logic behind each option unless you think there is important extra information"):
 brief context on what the item is, then one line per option justifying its logic. No Street-per-year block and no source
@@ -91,6 +95,27 @@ FYR = re.compile(r'\bFY\s?(20\d\d|\d\d)(?:\s?[-\u2013]\s?(?:FY\s?)?(20\d\d|\d\d)
 STREET = re.compile(r'\bstreet\b|\bconsensus\b', re.I)
 STREET_OK = re.compile(r'\d|none published|no consensus', re.I)
 NOSRC = re.compile(r'no (?:outside )?sources?\s*[:\-–—]\s*(.+)', re.I)
+# Kilian 2026-12-09 (INTC DCAI card: "you give me outcomes which are not reconcilable with each other absent some catalyst
+# you don't state ... explain why a rational actor would go with option 2 over option 1"; "what does 'take a while' mean and
+# could it actually mean a delay?"): each valuation option states the catalyst or evidence that would make it the pick, and
+# a vague quoted source phrase is followed by what it means.
+PICK_IF = re.compile(r'\b(?:pick|choose)(?: this| it)? (?:if|when)\b\s*[:\-–—]?\s*[A-Za-z]{2,}', re.I)
+VAGUE = re.compile(r'take (?:a )?(?:while|time)|over time|in time|soon|shortly|eventually|gradual(?:ly)?|near[- ]term|'
+                   r'long(?:er)?[- ]term|ramp(?:ing)?(?: up)?|later|in the coming (?:quarters|years|months)|at some point|'
+                   r'down the road|in due course|over the next few', re.I)
+QUOTED = re.compile(r'["“]([^"”\n]{2,200})["”]|(?<![A-Za-z])[\'‘]([^\'’\n]{2,200})[\'’](?![A-Za-z])')
+INTERP = re.compile(r'\bmeans?\b|\bread (?:it )?as\b|\bi\.e\.|\binterpret|\bwhich we take as\b|=\s*\S', re.I)
+
+
+def vague_uninterpreted(text):
+    """Vague phrases inside a quote with no interpretation in the same sentence after the quote (Kilian 2026-12-09)."""
+    out = []
+    for m in QUOTED.finditer(text or ''):
+        v = VAGUE.search(m.group(1) or m.group(2))
+        if not v: continue
+        rest = re.split(r'(?<=[.!?])\s|\n', (text or '')[m.end():], maxsplit=1)[0]
+        if not INTERP.search(rest): out.append(v.group(0))
+    return list(dict.fromkeys(out))
 ALLOW_CMD = re.compile(r'card_check\.py\s+allow-next\b')
 UNGATED_CMD = re.compile(r'card_check\.py\s+allow-ungated\b')
 VAL = os.environ.get('CARD_CHECK_VAL_DIR', '/mnt/project-files/valuation')
@@ -185,6 +210,12 @@ def problems(text, labels, valuation=None, process=False):
             P.append(f'option {i + 1} "{lab}": no reasoning: one line on the logic behind it')
         if valuation and not SIZED.search(sec):
             P.append(f'option {i + 1} "{lab}": valuation card but no sized number (its research target (12m) or % effect)')
+        if valuation and not process and not PICK_IF.search(sec):
+            P.append(f'option {i + 1} "{lab}": no "Pick if: <catalyst or evidence>": say what would make a rational forecaster '
+                     f'choose this option over the others (Kilian 2026-12-09: options must be reconcilable with each other)')
+    if valuation and not process:
+        P += [f'vague source phrase "{q}" not interpreted: follow it with what it means and whether it could mean a delay, '
+              f'e.g. "{q}" (means ~2 quarters, so ...)' for q in vague_uninterpreted(text)]
     if valuation and not process and starts and not (URL.search(text) or MDLINK.search(text)):
         nos = NOSRC.search(text)  # short form (2026-12-09): one link for the evidence, not one per option
         if not nos or not WORDS.search(nos.group(1)):
@@ -535,7 +566,9 @@ def hook():
     head = ('CARD REFUSED (project rule, Kilian 11-10/11-13: every card comes with its reasoning laid out). ')
     how = ('\nFix: post a message FIRST (its own step, not in the same batch as the card) with brief context on what the item '
            'is, then one line per option starting with the option label, giving the logic behind it and, for a valuation '
-           'card, its sized research target (12m) / % effect (a short source link is fine). Several cards may share one '
+           'card, its sized research target (12m) / % effect and "Pick if: <the catalyst or evidence that makes it the '
+           'rational pick over the others>"; a quoted vague source phrase is followed by what it means (a short source '
+           'link is fine). Several cards may share one '
            'message. Then post the card again. '
            'Check a draft with: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py draft MSG.md "' + '" "'.join(labels) + '"')
     if msg is None:

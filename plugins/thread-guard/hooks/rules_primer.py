@@ -30,7 +30,7 @@ PRIMER = '\n'.join([
     "never 'next update' or 'not sized yet'; outside the ask: coordinator, new thread (33).",
     "- Say each state-changing step in chat before it runs (31). Stop means stop (41).",
     "- Cards: message first, brief item context + one line per option label on its logic (valuation: % or "
-    "price), may be shared; then request_decision (4).",
+    "price + 'Pick if:' catalyst), may be shared; then request_decision (4).",
     "- A no-book accuracy study (no trades or weights through time): name it analyze_*.py (36).",
     "- Tokens: grep -n then Read offset/limit; cap output (head or a file); batch independent calls; status every 2-3 min; "
     "new work, new thread.",
