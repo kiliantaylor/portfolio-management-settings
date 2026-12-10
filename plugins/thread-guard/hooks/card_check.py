@@ -244,6 +244,27 @@ def no_estimate(msg, labels, inp=None):
     return list(dict.fromkeys(P))
 
 
+def relative_date(msg, inp=None):
+    """RULES 47 (Kilian 2026-12-10, INTC: Oregon Intel 3 'in the second half of next year' said 2026-10-29, booked Q3 FY2028; "don't
+    let any more mistakes of this type get past the citation gate"): every quoted relative time phrase in the context message and the
+    card is resolved on the day it was said, written beside the quote and placed there. valuation/relative_dates.py text_problems(),
+    on the fiscal calendar of the covered ticker the text names."""
+    try:
+        ed = os.environ.get('ESTIMATE_CHECK_DIR', '/mnt/project-files/valuation')
+        if ed not in sys.path: sys.path.insert(0, ed)
+        import relative_dates
+    except Exception: return []
+    text = '\n'.join([msg or ''] + [str((inp or {}).get(k, '')) for k in ('question', 'reason')] +
+                     [f"{o.get('label', '')}: {o.get('consequence', '')}" for o in (inp or {}).get('options') or [] if isinstance(o, dict)])
+    sym = None
+    try:
+        runs = os.path.join(ed, 'runs'); have = {n for d in sorted(os.listdir(runs))[-20:] if d[:2] == '20' for n in os.listdir(os.path.join(runs, d))}
+        sym = next((t for t in re.findall(r'\b[A-Z]{1,5}\b', text) if t in have), None)
+    except Exception: pass
+    try: return list(dict.fromkeys(relative_dates.text_problems(text, sym)))
+    except Exception: return []
+
+
 # ---------- transcript ----------
 
 def _entries(path):
@@ -559,6 +580,13 @@ def hook():
         deny(gate_txt + 'CARD REFUSED (RULES 46, Kilian 2026-12-09 "you should be estimating ... this is the llm forecasting part"):\n- '
              + '\n- '.join(NE) + '\nFix: estimate the item (deals and schedules, filed history, peers, management statements, outside '
              'forecasts), size the option with judgment_check.py, then post the context message and the card again.')
+        return
+    RD = relative_date(msg, inp)  # RULES 47: no override, so it is checked before allow-next
+    if RD:
+        deny(gate_txt + 'CARD REFUSED (RULES 47, Kilian 2026-12-10 INTC: Oct-2026 "second half of next year" = H2 2027, booked Q3 FY2028):\n- '
+             + '\n- '.join(RD) + '\nFix: after each quoted relative phrase write when it was said and the absolute period it means on the '
+             "company's fiscal calendar, e.g. 'in the second half of next year' (said 2026-10-29: H2 2027), place the option's event in "
+             'that period (later only by a lag the sentence states), then post the context message and the card again.')
         return
     if allow is not None and len(allow.strip()) >= 20:
         if gate_txt: deny(gate_txt)
