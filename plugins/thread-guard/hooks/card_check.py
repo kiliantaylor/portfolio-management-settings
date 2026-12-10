@@ -244,6 +244,27 @@ def no_estimate(msg, labels, inp=None):
     return list(dict.fromkeys(P))
 
 
+def round_share(msg, labels, inp=None):
+    """RULES 50 (Kilian 2026-12-10, NVDA card "Half of TPU growth off ACIE" on an assumed 50%, then "Quarter" on no better source:
+    "it can't take me having to ask a simple question for you to realize your own errors like this"): an option or recommendation
+    sized by a round share or a one-period ratio that the same text does not source, fit or sweep. Reads each option's section of
+    the context message and the card's question, reason and options, with valuation/share_check.py's text_problems()."""
+    try:
+        ed = os.environ.get('ESTIMATE_CHECK_DIR', '/mnt/project-files/valuation')
+        if ed not in sys.path: sys.path.insert(0, ed)
+        import share_check
+    except Exception: return []
+    card = '\n'.join([str((inp or {}).get(k, '')) for k in ('question', 'reason')] +
+                      [f"{o.get('label', '')}: {o.get('consequence', '')}" for o in (inp or {}).get('options') or [] if isinstance(o, dict)])
+    full = (msg or '') + '\n' + card  # a source or sweep for the share anywhere in the message or card covers it
+    P = []
+    for kind, ph, s in share_check.text_problems(full):
+        what = 'a round share' if kind == 'round-share' else 'a ratio or step taken from one period'
+        P.append(f'"{ph}" is {what} with no source beside it, no fit on several periods and no sweep ({s[:160]}): '
+                 f'source that share (src id or link right beside it), fit it, or sweep its range and size each value (RULES 50, no override)')
+    return list(dict.fromkeys(P))
+
+
 def relative_date(msg, inp=None):
     """RULES 47 (Kilian 2026-12-10, INTC: Oregon Intel 3 'in the second half of next year' said 2026-10-29, booked Q3 FY2028; "don't
     let any more mistakes of this type get past the citation gate"): every quoted relative time phrase in the context message and the
@@ -580,6 +601,12 @@ def hook():
         deny(gate_txt + 'CARD REFUSED (RULES 46, Kilian 2026-12-09 "you should be estimating ... this is the llm forecasting part"):\n- '
              + '\n- '.join(NE) + '\nFix: estimate the item (deals and schedules, filed history, peers, management statements, outside '
              'forecasts), size the option with judgment_check.py, then post the context message and the card again.')
+        return
+    RS = round_share(msg, labels, inp)  # RULES 50: no override, so it is checked before allow-next
+    if RS:
+        deny(gate_txt + 'CARD REFUSED (RULES 50, Kilian 2026-12-10 NVDA "Half of TPU growth off ACIE" on an assumed 50%):\n- '
+             + '\n- '.join(RS) + '\nFix: replace the picked share with one a source gives (cited beside it), a fit on several periods, '
+             'or a sweep of its range with each value sized (judgment_check.py), then post the context message and the card again.')
         return
     RD = relative_date(msg, inp)  # RULES 47: no override, so it is checked before allow-next
     if RD:
