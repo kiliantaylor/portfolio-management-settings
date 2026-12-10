@@ -461,6 +461,23 @@ def rules51():
          [('Keep 60% (booked)', '$296.51, +0.00%, 60% of Leo cost capitalized; fits the CFO\'s majority line. Pick if: production and launch are most of the cost.'),
           ('90% capitalized', '$302.70, +2.09%, 90% of Leo cost capitalized; fits the CFO\'s majority line. Pick if: satellites and launches are nearly all spend.')], False, ''),
     ]
+    # DY card 1 (2026-12-10): withdrawn to add each option's margin as RULES 51 requires; the corrected re-post goes through, a plain re-post does not
+    q = '1. Keep no Communications margin recovery in FY2028-30 against the CEO\'s FY2028 expansion?'
+    o_old = [('Keep no recovery (booked)', 'target $223.89 (+0.0%). Pick if: the FTTH slowdown deleverages crews.'),
+             ('Last full year less fuel', 'target $235.87 (+5.35%). Pick if: ramp costs lap in FY2028.')]
+    o_new = [('Keep no recovery (booked)', 'FY2028 margin 11.2%, target $223.89 (+0.0%). Pick if: the FTTH slowdown deleverages crews.'),
+             ('Last full year less fuel', 'FY2028 margin 12.4%, target $235.87 (+5.35%). Pick if: ramp costs lap in FY2028.')]
+    cm = 'cmsg_01DYDYDYDYDYDYDYDYDY'
+    old_card = card51(q, o_old); new_card = card51(q, o_new); new_card['id'] = 'c52'
+    hist = [msg(ctx51('DY Communications margin, FY2028-30.', o_old)), res('m1'), old_card,
+            {'type': 'tool_result', 'tool_use_id': 'c51', 'content': '{"message_id": "%s"}' % cm},
+            {'type': 'tool_use', 'id': 'x1', 'name': 'mcp__hearthbot__close_decision', 'input': {'message_id': cm}}, res('x1'),
+            msg(ctx51('DY Communications margin, FY2028-30.', o_new), uid='m2'), res('m2')]
+    r = run(hist, new_card)
+    R.append(check('RULES 51: DY re-post that adds each option\'s margin passes the no-re-post rule', r, False, reason=r))
+    same = card51(q, o_old); same['id'] = 'c53'
+    r = run(hist, same)
+    R.append(check('RULES 51: re-posting the same withdrawn card unchanged is still refused', r, True, 'repeats one you withdrew', r))
     for name, q, head, opts, bad, word in cases:
         r = run([msg(ctx51(head, opts)), res('m1')], card51(q, opts))
         R.append(check('RULES 51: ' + name, r, bad, word if bad else None, r) if bad else check('RULES 51: ' + name, r, False, reason=r))
