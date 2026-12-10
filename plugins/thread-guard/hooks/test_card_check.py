@@ -396,6 +396,12 @@ def dollar_label_tests():
     # RULES 46 (Kilian 2026-12-09, NFLX card B): an option that drops a known item for lack of a source is refused, allow-next or not
     r = run([msg(ctx + sec.replace('consumption.', 'consumption; no 2027 live-rights growth is counted because none is sized by a source.')), res('m1')], card(labs, q=q))
     R.append(check('RULES 46: option leaving an item out for lack of a source is refused', r, True, 'RULES 46', r))
+    # RULES 47 (Kilian 2026-12-10, INTC Oregon Intel 3): a quoted relative date resolved wrongly or not at all is refused
+    q47 = " The CEO plans Oregon 'in the second half of next year to be in the production' (said 2026-10-29: {})."
+    r = run([msg(ctx + sec.replace('consumption.', 'consumption.' + q47.format('H2 2028'))), res('m1')], card(labs, q=q))
+    R.append(check('RULES 47: Oct-2026 "second half of next year" written H2 2028 is refused', r, True, 'RULES 47', r))
+    r = run([msg(ctx + sec.replace('consumption.', 'consumption.' + q47.format('H2 2027'))), res('m1')], card(labs, q=q))
+    R.append(check('RULES 47: resolved to H2 2027 passes', r, False, reason=r))
     return R
 
 
