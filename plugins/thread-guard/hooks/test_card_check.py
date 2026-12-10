@@ -407,6 +407,57 @@ def dollar_label_tests():
     R.append(check('RULES 50: an unsourced "half of" in an option is refused', r, True, 'RULES 50', r))
     r = run([msg(ctx + sec.replace('consumption.', 'consumption, with half of the capex growth passed through (src 12 sizes it at 0.5).')), res('m1')], card(labs, q=q))
     R.append(check('RULES 50: the share sourced beside it passes', r, False, reason=r))
+    R += rules51()
+    return R
+
+
+def card51(q, opts):
+    return {'type': 'tool_use', 'id': 'c51', 'name': 'mcp__hearthbot__request_decision',
+            'input': {'question': q, 'options': [{'label': l, 'consequence': c} for l, c in opts], 'recommended': 0}}
+
+
+def ctx51(head, opts):
+    return head + ' Source: https://example.com/q3-call\n\n' + '\n'.join(f'**{l}**: {c}' for l, c in opts)
+
+
+def rules51():
+    """RULES 51 (Kilian 2026-12-10): the five cards he sent back that day, verbatim where the thread posted them, and fixed forms."""
+    R = []
+    cases = [  # (name, question, context head, options, refused?, text the refusal names)
+        ('META Meta One card: every option 0.00%', '1. Meta One Q4-26 paying share: which RevenueCat trial-to-paid median?',
+         'Q4-26 Meta One revenue = 15M subscriptions x paying share x $4 x 3; RevenueCat medians by trial length (src 51).',
+         [('5-9 day median 37.4% (set)', 'Meta One Q4-26 $67.32M, target $524.63. Pick if: no trial length is known.'),
+          ('4-day-or-less median 25.5%', 'Meta One Q4-26 $45.9M, target $524.62. Pick if: the trial lasts a few days.'),
+          ('17-32 day median 42.5%', 'Meta One Q4-26 $76.5M, target $524.63. Pick if: the trial runs about a month.')], True, 'zero-move'),
+        ('ABT EP shape card: -0.01% vs 0.00%', '1. Which FY2027 quarter shape for ABT\'s EP sales?',
+         'The EP FY2027 total stays 4,086.4 either way; the pick re-check found the template shape against the dated launches.',
+         [('Reshape to H1 +5.1pt / H2 +3pt', '-0.01% ($118.15). Y/y +19.4% in H1, +17.3% in H2. Pick if: you accept the CEO\'s dating.'),
+          ('Keep template shape', '0.00% ($118.16). Y/y 17.8 / 19.3 / 17.7 / 18.5%. Pick if: Q4 FY2027 speeds up.')], True, 'zero-move'),
+        ('T card: company-wide option on a consumer-only row', '1. Book Q4 2026 home internet adds company-wide or consumer-only? '
+         'The release\'s 500k internet and 250k fiber adds are company-wide, and the row is consumer-only.',
+         'T consumer broadband adds row for Q4 2026.',
+         [('Consumer-only Q4 adds', '$23.57 (-0.2%), 440k adds: business share 7.0% of fiber, leaving 233k consumer fiber. Pick if: the row stays consumer.'),
+          ('Keep company-wide 500k', '$31.62 (booked), 500k adds. Pick if: you read the release lines as consumer adds.')], True, 'flatly wrong'),
+        ('DY margin card: options without the margin they book', '1. Keep no Communications margin recovery in FY2028-30 against the CEO\'s FY2028 expansion?',
+         'DY Communications margin, FY2028-30.',
+         [('Keep no recovery (booked)', 'target $223.89 (+0.0%). Pick if: the FTTH slowdown deleverages crews.'),
+          ('Last full year less fuel', 'target $235.87 (+5.35%). Pick if: ramp costs lap in FY2028.')], True, 'level of that figure'),
+        ('DY margin card fixed: each option says its margin', '1. Keep no Communications margin recovery in FY2028-30 against the CEO\'s FY2028 expansion?',
+         'DY Communications margin, FY2028-30.',
+         [('Keep no recovery (booked)', 'FY2028 margin 11.2%, target $223.89 (+0.0%). Pick if: the FTTH slowdown deleverages crews.'),
+          ('Last full year less fuel', 'FY2028 margin 12.4%, target $235.87 (+5.35%). Pick if: ramp costs lap in FY2028.')], False, ''),
+        ('AMZN Leo card: 40% against the CFO\'s "majority"', '1. How much of Leo cost should AMZN capitalize from Q1 2027?',
+         'The CFO said they would "continue to expense the majority of Leo-related costs in Q4" (said 2026-10-30: Q4 FY2026) and capitalize from Q1 FY2027 (src 3).',
+         [('Keep 60% (booked)', '$296.51, +0.00%, 60% of Leo cost capitalized; fits the CFO\'s majority line. Pick if: production and launch are most of the cost.'),
+          ('40% capitalized', '$290.47, -2.04%, 40% of Leo cost capitalized. Pick if: expensed development is the larger part.')], True, 'management'),
+        ('AMZN fixed: both options fit the CFO', '1. How much of Leo cost should AMZN capitalize from Q1 2027?',
+         'The CFO said they would "continue to expense the majority of Leo-related costs in Q4" (said 2026-10-30: Q4 FY2026) and capitalize from Q1 FY2027 (src 3).',
+         [('Keep 60% (booked)', '$296.51, +0.00%, 60% of Leo cost capitalized; fits the CFO\'s majority line. Pick if: production and launch are most of the cost.'),
+          ('90% capitalized', '$302.70, +2.09%, 90% of Leo cost capitalized; fits the CFO\'s majority line. Pick if: satellites and launches are nearly all spend.')], False, ''),
+    ]
+    for name, q, head, opts, bad, word in cases:
+        r = run([msg(ctx51(head, opts)), res('m1')], card51(q, opts))
+        R.append(check('RULES 51: ' + name, r, bad, word if bad else None, r) if bad else check('RULES 51: ' + name, r, False, reason=r))
     return R
 
 

@@ -30,6 +30,9 @@ What this hook refuses (the card is never posted; the session gets the list of p
      PROCESS word, or with a covered ticker or $ price named), a section with no sized number (a % or a price).
      A code/process card (about a hook, check, override, nightly, PR, thread, workflow... and not a valuation card) still
      needs 1-4, but no source line (5) and no sized number, since neither exists for it (2026-12-01).
+  8. RULES 51 (2026-12-10, zero_move_card(), no override): every option's printed research target (12m) or % effect under 0.5%
+     (zero-move: trace it, fix the model or decide it yourself), an option that books another basis than the row the card says it
+     is (consumer vs company-wide ...), or, on a card about a figure, an option line with no level of that figure.
   7. (retired 2026-12-09, short form) the Street-per-fiscal-year block on the message. The set must still carry a
      consensus row for each year a card moves (judgment_check.py card-no-street, RULES.md 25); street_missing() stays
      for callers that want it.
@@ -284,6 +287,40 @@ def relative_date(msg, inp=None):
     except Exception: pass
     try: return list(dict.fromkeys(relative_dates.text_problems(text, sym)))
     except Exception: return []
+
+
+def zero_move_card(msg, labels, inp=None, valuation=True):
+    """RULES 51 (Kilian 2026-12-10): (1) META Meta One card, every option 0.00%: "build a check if something doesn't move the target at
+    all so you can either check if something is wrong ... or decide it yourself as a small item"; (2) T card "Keep company-wide 500k" on
+    a consumer-only row: "please stop giving me options that are flatly wrong"; (3) DY card 1: "if you bring me a card with a figure
+    (revenue, margin, ebit, etc.), you must tell me explicitly the quantity each option you provide corresponds to". Reads each option's
+    line on the card (then its section of the context message) with valuation/zero_move.py."""
+    try:
+        ed = os.environ.get('ESTIMATE_CHECK_DIR', '/mnt/project-files/valuation')
+        if ed not in sys.path: sys.path.insert(0, ed)
+        import zero_move as Z
+    except Exception: return []
+    opts = [(str(o.get('label', '')), str(o.get('consequence', ''))) for o in (inp or {}).get('options') or [] if isinstance(o, dict)]
+    text = msg or ''
+    starts = sorted((m.start(), m.end(), i) for i, lab in enumerate(labels) for m in [_label_re(lab).search(text)] if m)
+    sec = {labels[i]: text[e:starts[k + 1][0] if k + 1 < len(starts) else len(text)] for k, (s_, e, i) in enumerate(starts)}
+    q = str((inp or {}).get('question', ''))
+    P = []
+    if valuation:
+        # the card first (what Kilian reads); an option whose card line prints no target or effect falls back to its message section
+        texts = [f'{l} {c}' if any(x is not None for x in Z.option_moves([f'{l} {c}'])[0]) else f'{l} {c} {sec.get(l, "")}' for l, c in opts]
+        why = Z.text_zero_move(texts)
+        if why: P.append(f'zero-move card: {why}. Trace it: python3 {ed}/zero_move.py trace D SYM. If the change does not carry through '
+                         f'the model path, fix the model and re-size; if it does, decide it yourself (zero_move.py decide) and say so in one line')
+    for lab, w in Z.text_wrong(q + '\n' + text, opts + [(l, sec.get(l, '')) for l, _ in opts]):
+        P.append(f'option "{lab}" is flatly wrong for the row: {w}; when one valid option is left, book it and say so, no card')
+    if valuation:  # AMZN Leo 2026-12-10: an option against management's own stated figure needs a source that disputes it
+        for lab, w in Z.mgmt_problems(q + '\n' + text, [(l, f'{c} {sec.get(l, "")}') for l, c in opts]):
+            P.append(f'option "{lab}" {w}')
+    for lab in Z.quantity_missing(q, opts):
+        P.append(f'option "{lab}": the card is about a figure, so its card line must say the level of that figure it books '
+                 f'(e.g. "FY2028 margin 11.8%", "Q4 adds 440k"), not only its target effect')
+    return list(dict.fromkeys(P))
 
 
 # ---------- transcript ----------
@@ -608,6 +645,14 @@ def hook():
              + '\n- '.join(RS) + '\nFix: replace the picked share with one a source gives (cited beside it), a fit on several periods, '
              'or a sweep of its range with each value sized (judgment_check.py), then post the context message and the card again.')
         return
+    ZM = zero_move_card(msg, labels, inp, is_valuation(card_text + ' ' + (msg or '')))  # RULES 51: no override, so it is checked before allow-next
+    zm_txt = ('Also RULES 51:\n- ' + '\n- '.join(ZM) + '\n') if ZM else ''
+    if ZM and msg is not None:
+        deny(gate_txt + 'CARD REFUSED (RULES 51, Kilian 2026-12-10: zero-move cards, flatly wrong options, options without their quantity):\n- '
+             + '\n- '.join(ZM) + '\nFix: trace a zero-move card through the model path and fix it or decide it yourself; convert or drop a '
+             'wrong option (one valid option left: book it, no card); give each option the level of the figure it books. Then post the '
+             'context message and the card again. No override.')
+        return
     RD = relative_date(msg, inp)  # RULES 47: no override, so it is checked before allow-next
     if RD:
         deny(gate_txt + 'CARD REFUSED (RULES 47, Kilian 2026-12-10 INTC: Oct-2026 "second half of next year" = H2 2027, booked Q3 FY2028):\n- '
@@ -628,7 +673,7 @@ def hook():
            'Check a draft with: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py draft MSG.md "' + '" "'.join(labels) + '"')
     if msg is None:
         deny(gate_txt + head + 'No context message was posted since the last card (an earlier card\'s message counts '
-             'only when it has a section for each option of this card).' + how)
+             'only when it has a section for each option of this card).' + how + ('\n' + zm_txt if zm_txt else ''))
         return
     P = problems(msg, labels, valuation=is_valuation(card_text + ' ' + msg))
     if P:
