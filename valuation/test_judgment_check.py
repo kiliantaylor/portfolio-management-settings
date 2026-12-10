@@ -1,0 +1,118 @@
+"""Synthetic checks for judgment_check.py source resolution (no network, nothing written). Run: python3 test_judgment_check.py
+2026-11-16 bug: `src N` whose sources entry had no http URL (an uploaded broker digest) fell through to sources[N] and returned the
+NEXT source's link; SPCX 11-15 card cited src 13 (Morgan Stanley digest) and showed the Hund-Monk-Tice paper, and the check passed."""
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import judgment_check as jc
+
+ok = 0
+def check(cond, msg):
+    global ok
+    if not cond: sys.exit(f'FAIL: {msg}')
+    ok += 1
+
+D = dict(sources=[
+    dict(title='Q3 8-K', url='https://sec.gov/q3'),                                   # src 1
+    dict(title='Morgan Stanley digest', url='valuation/broker/digests/upload_x.json'),  # src 2: upload, no public link
+    dict(title='Hund-Monk-Tice', url='https://cfr.example/hmt.pdf'),                  # src 3
+    dict(title='No link at all', url=''),                                             # src 4
+    dict(title='Abs path', url='/mnt/project-files/valuation/runs/x/peers.md'),       # src 5
+    dict(title='Path key', path='valuation/notes/y.md'),                              # src 6
+    dict(title='file URL', url='file:///mnt/project-files/valuation/notes/t.pdf'),    # src 7 (AMAT src 125 shape)
+    dict(title='Next public', url='https://fool.example/old'),                        # src 8
+])
+
+u = jc._urls(['src 2'], D)
+check(not any('hmt' in x for x in u), f'src 2 must not borrow src 3 link: {u}')
+check(len(u) == 1 and u[0].startswith('/mnt/project-files/valuation/broker/digests/upload_x.json') and 'no public link' in u[0], f'upload shown as project file: {u}')
+check(jc._urls(['src 1'], D) == ['https://sec.gov/q3'], 'src 1 = sources[0]')
+check(jc._urls(['src 3'], D) == ['https://cfr.example/hmt.pdf'], 'src 3 = sources[2]')
+check(jc._urls(['src 4'], D) == [], f"src 4 has nothing, must not borrow src 5: {jc._urls(['src 4'], D)}")
+check(jc._urls(['src 19'], D) == [] and jc._urls(['src 0'], D) == [], 'out of range resolves to nothing')
+check(jc._urls(['src 5'], D)[0].startswith('/mnt/project-files/valuation/runs/x/peers.md'), 'absolute project path kept')
+check(jc._urls(['src 6'], D)[0].startswith('/mnt/project-files/valuation/notes/y.md'), 'path key used')
+u7 = jc._urls(['src 7'], D)
+check(len(u7) == 1 and u7[0].startswith('/mnt/project-files/valuation/notes/t.pdf') and 'fool' not in u7[0], f'file:// URL is a project file, not src 8: {u7}')
+check(jc._urls([3], D) == ['https://cfr.example/hmt.pdf'], 'bare int = src id')
+check(jc._urls(['src 1, 3'], D) == ['https://sec.gov/q3', 'https://cfr.example/hmt.pdf'], 'list of ids')
+check(len(jc._urls(['src 1-3'], D)) == 3, 'range of ids')
+check(jc._urls(['https://x.example/a src 3 slide 9'], D) == ['https://x.example/a', 'https://cfr.example/hmt.pdf'], 'url + src id')
+
+def card(srcs):
+    return dict(item='x', question='q', context='c' * 130, options=[
+        dict(label='A', reasoning='r' * 50, pick_if='demand holds', sources=srcs), dict(label='B', reasoning='r' * 50, pick_if='supply slips', sources=['src 1'])])
+rules = lambda srcs: [v['rule'] for v in jc.card_problems(0, card(srcs), D)]
+check(rules(['src 2']) == [], f'upload-only option passes as a real source: {rules(["src 2"])}')
+check(rules(['src 4']) == ['card-option-bad-src', 'card-option-no-link'], f'src with no link flagged: {rules(["src 4"])}')
+check(rules(['src 1', 'src 19']) == ['card-option-bad-src'], f'bad id flagged even beside a good one: {rules(["src 1", "src 19"])}')
+
+# Plausibility screen (Kilian 2026-11-18, NVDA supply floor at the history ratio: FY28 EPS $39.0 vs consensus $15.63; line 2.0x)
+SD = {'model': {'reconciled_inputs': {
+    'reference': {'consensus': [dict(metric='revenue', fy='FY2028', value=680.0, as_of='2026-11-05'),
+                                dict(metric='revenue', fy='FY2028', value=678.6, as_of='2026-11-17'),
+                                dict(metric='EPS', fy='FY2028', value=15.63, as_of='2026-11-17'),
+                                dict(metric='whisper EPS (Street + usual beat)', fy='FY2028', value=99.0, as_of='2026-11-17')]},
+    'guidance_check': [dict(metric='revenue growth', fy='FY2028', guide_low=0.75, guide_high=0.75)]}}}
+base = dict(revenue={2027: 423.0, 2028: 725.0}, eps={2028: 16.62})
+A = jc.anchors(SD, base)
+check(('consensus', 678.6) in A['revenue'][2028], f'latest consensus used: {A["revenue"]}')
+check(any(n == 'guide' and abs(v - 740.25) < 0.01 for n, v in A['revenue'][2028]), f'growth guide on booked prior year: {A["revenue"]}')
+check(A['eps'][2028] == [('consensus', 15.63)], f'whisper EPS is not an anchor: {A["eps"]}')
+pl = jc.plausibility(dict(revenue={2028: 1620.8}, eps={2028: 39.0}), base, A)
+check(pl['over'] and pl['metric'] == 'eps' and abs(pl['distance'] - 39.0 / 16.62) < 0.01, f'NVDA ratio option screened: {pl}')
+pl = jc.plausibility(dict(revenue={2028: 1418.2}, eps={2028: 33.0}), base, A)
+check(not pl['over'] and pl['distance'] < 2.0, f'1.99x stays an alternative: {pl}')
+pl = jc.plausibility(dict(revenue={2028: 330.0}, eps={2028: 10.0}), base, A)
+check(pl['over'] and pl['distance'] > 2.0, f'below half the lowest anchor screened: {pl}')
+pl = jc.plausibility(dict(revenue={2028: 700.0}), base, A)
+check(pl['distance'] == 1.0 and not pl['over'], f'inside band = 1.0: {pl}')
+A2 = jc.anchors(SD, base, dict(anchors=[dict(metric='revenue', fy='FY2028', value=1700.0, source='src 9', what='buyer build')]))
+pl = jc.plausibility(dict(revenue={2028: 1620.8}), base, A2)
+check(pl['distance'] == 1.0, f'a named anchor widens the band: {pl}')
+A3 = jc.anchors(SD, base, dict(anchors=[dict(metric='revenue', fy='FY2028', value=1700.0, source='', what='unsourced')]))
+check(A3 == A, 'an unsourced named anchor is ignored')
+pl = jc.plausibility(dict(revenue={2030: 9999.0}), base, A)
+check(pl['distance'] is None and not pl['over'], f'no outside anchor = screen does not apply: {pl}')
+check(jc._metric('Net sales') == 'revenue' and jc._metric('EPS diluted') == 'eps' and jc._metric('AI semiconductor revenue') is None, 'metric names')
+
+# ---- one card status (Kilian 2026-11-30 "figure it out"): every answer field counts, open is explicit, no record is refused ----
+cs = jc.card_state
+check(cs(dict(decided=dict(by='Kilian', card='cmsg_x', chose='Keep'))) == 'decided' and not jc._card_open(dict(decided='Kilian 2026-11-10 keep booked')), 'a `decided` record is an answer')
+check(all(cs({k: 'x'}) == 'decided' for k in ('decision', 'decided_by', 'answered', 'answer', 'chosen', 'kilian_pick', 'superseded')), 'every answer field counts')
+check(cs(dict(status='pre-split view (withdrawn 2026-11-18)', decided='x')) == 'withdrawn' and cs(dict(status='withdrawn: under 0.5%')) == 'withdrawn', 'withdrawn')
+check(cs(dict(status='open', posted=dict(card='cmsg_y'))) == 'open' and cs(dict(status='draft (gate round 2)')) == 'open' and cs(dict(status='not posted: under 5%')) == 'open', 'open is explicit')
+check(cs(dict(status='Re-opened 2026-11-24', decided='Kilian 11-10 keep booked')) == 'open', 'a re-opened card is open whatever older answer it carries')
+check(cs(dict(question='q')) == 'unknown' and cs(dict(status='sizes re-shown 2026-11-18')) == 'unknown' and jc._card_open(dict(question='q')), 'no record = unknown, checked as live')
+check(cs(dict(status='sizes re-shown 2026-11-18', decided='Kilian card')) == 'decided', 'a note in status does not hide the answer')
+
+# Kilian 2026-12-02 "i never asked for that fix it": context and reasoning must be there, with no character floor
+_r = lambda c: {v['rule'] for v in jc.card_problems(0, c, {})} & {'card-no-context', 'card-option-no-reasoning'}
+_o = lambda r: dict(label='A', reasoning=r, pick_if='peers re-rate', sources=['https://x.com'])
+check(not _r(dict(question='q', context='Exit P/E for TT; the set books 22x.', options=[_o('Peers trade there.'), _o('History: 18x.')])), 'short context and reasoning pass')
+check(_r(dict(question='q', context='', options=[_o(''), _o('History: 18x.')])) == {'card-no-context', 'card-option-no-reasoning'}, 'missing context or reasoning refused')
+
+# Kilian 2026-12-09 (INTC): "why do card numbers start at 14?" and "too much information for each card": only open cards,
+# numbered from 1, short form (brief context, one line per option, booked marked, one link, no Street block)
+import forecast_lint
+_set = dict(sources=D['sources'], judgment_calls_for_kilian=[
+    dict(question=f'old {k}', decided=dict(by='Kilian', card='cmsg_x', chose='A'), context='c', options=[]) for k in range(13)] + [
+    dict(item='ccpg_rev', question='PC units FY2027?', context='Client revenue; booked IDC -11.2%.', status='open', recommendation='Blend',
+         options=[dict(label='Blend', reasoning='Mean of the two post-Q3 forecasts.', sources=['src 1', 'src 3'], research_target=77.54, fv_effect_pct=0.48),
+                  dict(label='IDC', booked=True, reasoning='Newest forecast.', pick_if='the Q4 cut is the better read.', sources=['src 3'], research_target=77.17, fv_effect_pct=0.0)]),
+    dict(item='dcai_rev', question='DCAI FY2028?', context='Data-center revenue.', status='open', recommendation='Keep', options=[])])
+_j0, _g0 = jc._j, forecast_lint.round_guide_uses
+jc._j = lambda p, d=None: _set
+forecast_lint.round_guide_uses = lambda D_, s_: []
+try:
+    md = jc.cards('2026-12-09', 'TEST', gate=False)
+finally:
+    jc._j, forecast_lint.round_guide_uses = _j0, _g0
+check([c['question'] for c in jc.open_cards(_set)] == ['PC units FY2027?', 'DCAI FY2028?'], 'open_cards: answered cards left out')
+check('**TEST card 1: PC units FY2027?**' in md and '**TEST card 2: DCAI FY2028?**' in md and 'card 14' not in md, f'numbered from 1: {md[:200]}')
+check('- **IDC** (booked) $77.17 (+0.0%): Newest forecast. Pick if: the Q4 cut is the better read. [source](https://cfr.example/hmt.pdf)' in md, f'booked marked, pick_if, one link: {md}')
+_pk = lambda c: [v['rule'] for v in jc.card_problems(0, c, D) if v['rule'] == 'card-option-no-pick-if']
+check(len(_pk(_set['judgment_calls_for_kilian'][13])) == 1, 'open card: option without pick_if refused (Kilian 2026-12-09, reconcilable options)')
+check(_pk(dict(_set['judgment_calls_for_kilian'][13], status=None, decided=dict(by='Kilian', card='cmsg_x', chose='IDC'))) == [], 'answered card: no pick_if needed')
+check(md.count('[source]') == 2 and 'sec.gov' in md and 'Street' not in md and 'Recommended: Blend' in md, f'one link per option, no Street block: {md}')
+
+print(f'OK {ok} checks')

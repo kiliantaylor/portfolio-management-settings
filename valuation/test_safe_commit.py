@@ -1,0 +1,189 @@
+"""Refusal tests for valuation/safe_commit.py and the commit paths that use it (nightly.data_commit, book_sync.commit,
+precommit.py --hook, vgit.sh). Each test builds a scratch repo on local disk; nothing touches the project's git.
+  python3 valuation/test_safe_commit.py
+"""
+import os, shutil, subprocess, sys, tempfile, unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+import safe_commit as sc
+
+
+def g(root, *a, env=None):
+    r = subprocess.run(['git', '-C', root, '-c', 'safe.directory=*', '-c', 'user.name=t', '-c', 'user.email=t@t', *a],
+                       capture_output=True, text=True, env=env)
+    return r
+
+
+def w(root, path, text):
+    p = os.path.join(root, path); os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, 'w') as f: f.write(text)
+
+
+def rb(p):
+    with open(p, 'rb') as f: return f.read()
+
+
+def wb(p, b):
+    with open(p, 'wb') as f: f.write(b)
+
+
+def tree(root, rev='HEAD'):
+    return set(g(root, 'ls-tree', '-r', '--name-only', rev).stdout.split())
+
+
+def show(root, path, rev='HEAD'):
+    return g(root, 'show', f'{rev}:{path}').stdout
+
+
+class SafeCommit(unittest.TestCase):
+    def setUp(self):
+        self.r = tempfile.mkdtemp(prefix='safe_commit_test_')
+        g(self.r, 'init', '-q', '-b', 'master')
+        w(self.r, 'valuation/a.py', 'a1\n'); w(self.r, 'valuation/b.py', 'b1\n'); w(self.r, '.gitignore', 'ignored/\n')
+        g(self.r, 'add', '-A'); g(self.r, 'commit', '-qm', 'init')
+
+    def tearDown(self):
+        shutil.rmtree(self.r, ignore_errors=True)
+
+    def sc(self, paths, msg='m', **k):
+        k.setdefault('verify', False)
+        return sc.commit(paths, msg, root=self.r, **k)
+
+    def test_stale_shared_index_does_not_drop_other_threads_files(self):
+        """12-03 COHR case: thread A adds files; the shared index never learns of them; thread B commits its own file."""
+        w(self.r, 'audit/m/x.py', 'x\n'); w(self.r, 'audit/m/y.py', 'y\n')
+        stale = rb(os.path.join(self.r, '.git', 'index'))
+        self.assertTrue(self.sc(['audit/m'])['ok'])
+        wb(os.path.join(self.r, '.git', 'index'), stale)  # shared index back to before A's commit
+        w(self.r, 'valuation/a.py', 'a2\n')
+        r = self.sc(['valuation/a.py'])
+        self.assertTrue(r['ok'], r)
+        self.assertEqual(r['changed'], [('M', 'valuation/a.py')])
+        self.assertTrue({'audit/m/x.py', 'audit/m/y.py'} <= tree(self.r))
+        # control: a plain commit from that stale index is what dropped them
+        wb(os.path.join(self.r, '.git', 'index'), stale)
+        g(self.r, 'add', 'valuation/b.py'); w(self.r, 'valuation/b.py', 'b2\n'); g(self.r, 'add', 'valuation/b.py')
+        g(self.r, 'commit', '-qm', 'plain')
+        self.assertFalse({'audit/m/x.py'} <= tree(self.r))
+
+    def test_same_second_same_size_rewrite_is_committed(self):
+        """12-09 flake: the shared index's stat cache copied with a fresh mtime hid a same-second rewrite of equal size."""
+        S, p = 1_000_000_000, os.path.join(self.r, 'valuation/a.py')
+        g(self.r, 'config', 'core.trustctime', 'false')
+        os.utime(p, (S, S)); g(self.r, 'add', 'valuation/a.py'); os.utime(os.path.join(self.r, '.git', 'index'), (S, S))
+        w(self.r, 'valuation/a.py', 'a2\n'); os.utime(p, (S, S))
+        r = self.sc(['valuation/a.py'])
+        self.assertEqual(r['changed'], [('M', 'valuation/a.py')], r)
+        self.assertEqual(show(self.r, 'valuation/a.py'), 'a2\n')
+
+    def test_stale_shared_index_does_not_revert_other_threads_edits(self):
+        """11-30 ade16d7 case: a stale index entry would re-commit old text of a file this commit never named."""
+        stale = rb(os.path.join(self.r, '.git', 'index'))
+        w(self.r, 'valuation/b.py', 'b2 newer\n'); self.assertTrue(self.sc(['valuation/b.py'])['ok'])
+        wb(os.path.join(self.r, '.git', 'index'), stale)
+        w(self.r, 'valuation/a.py', 'a2\n')
+        self.assertTrue(self.sc(['valuation/a.py'])['ok'])
+        self.assertEqual(show(self.r, 'valuation/b.py'), 'b2 newer\n')
+
+    def test_other_threads_staged_work_is_not_taken(self):
+        w(self.r, 'valuation/b.py', 'half done\n'); g(self.r, 'add', 'valuation/b.py')  # another thread staged it
+        w(self.r, 'valuation/a.py', 'a2\n')
+        r = self.sc(['valuation/a.py'])
+        self.assertTrue(r['ok']); self.assertEqual(show(self.r, 'valuation/b.py'), 'b1\n')
+
+    def test_refuses_foreign_paths(self):
+        """check() refuses a built change that holds a path the caller did not name."""
+        env = dict(os.environ, GIT_INDEX_FILE=os.path.join(self.r, '.git', 'x.index'))
+        base = g(self.r, 'rev-parse', 'HEAD').stdout.strip()
+        g(self.r, 'read-tree', base, env=env)
+        w(self.r, 'valuation/a.py', 'a2\n'); w(self.r, 'valuation/b.py', 'b2\n')
+        g(self.r, 'add', 'valuation/a.py', 'valuation/b.py', env=env)
+        ch = sc._changes(self.r, env, base)
+        P = sc.check(self.r, ch, ['valuation/a.py'], [], env, base, verify=False)
+        self.assertTrue(any('did not name' in p and 'valuation/b.py' in p for p in P), P)
+
+    def test_refuses_unnamed_delete(self):
+        env = dict(os.environ, GIT_INDEX_FILE=os.path.join(self.r, '.git', 'x.index'))
+        base = g(self.r, 'rev-parse', 'HEAD').stdout.strip()
+        g(self.r, 'read-tree', base, env=env); g(self.r, 'rm', '-q', '--cached', 'valuation/b.py', env=env)
+        P = sc.check(self.r, sc._changes(self.r, env, base), ['valuation'], [], env, base, verify=False)
+        self.assertTrue(any('delete' in p and 'valuation/b.py' in p for p in P), P)
+
+    def test_file_off_disk_is_never_a_deletion(self):
+        """runs_archive takes old run files off disk; a folder commit must not record that as a delete."""
+        os.remove(os.path.join(self.r, 'valuation/b.py')); w(self.r, 'valuation/a.py', 'a2\n')
+        r = self.sc(['valuation'])
+        self.assertTrue(r['ok'], r); self.assertIn('valuation/b.py', tree(self.r))
+
+    def test_ref_race_rebuilds_on_new_head(self):
+        """Another commit lands between the build and the HEAD swap: retried on the new HEAD, both changes kept."""
+        w(self.r, 'valuation/a.py', 'a2\n')
+        def race(attempt):
+            if attempt == 0:
+                w(self.r, 'valuation/b.py', 'b-other\n')
+                self.assertTrue(sc.commit(['valuation/b.py'], 'other thread', root=self.r, verify=False)['ok'])
+        r = self.sc(['valuation/a.py'], _between=race)
+        self.assertTrue(r['ok'], r); self.assertEqual(r['attempts'], 2)
+        self.assertEqual(show(self.r, 'valuation/a.py'), 'a2\n'); self.assertEqual(show(self.r, 'valuation/b.py'), 'b-other\n')
+        self.assertEqual(g(self.r, 'rev-list', '--count', 'HEAD').stdout.strip(), '3')
+
+    def test_trailer_and_nothing_to_commit(self):
+        w(self.r, 'valuation/a.py', 'a2\n')
+        r = self.sc(['valuation/a.py'], msg='a.py: change')
+        self.assertIn(sc.TRAILER, g(self.r, 'log', '-1', '--format=%B').stdout)
+        r2 = self.sc(['valuation/a.py'])
+        self.assertTrue(r2['ok']); self.assertEqual(r2['changed'], [])
+
+    def test_requires_paths_and_message(self):
+        self.assertFalse(self.sc([], msg='m')['ok'])
+        self.assertFalse(self.sc(['valuation/a.py'], msg='  ')['ok'])
+
+    def test_precommit_runs_and_refuses_data_delete(self):
+        """verify=True runs routines/precommit.py on the private index: a named delete of run data is still RULES 34."""
+        w(self.r, 'valuation/runs/2026-12-01/ABC/result.json', '{}\n'); g(self.r, 'add', '-A'); g(self.r, 'commit', '-qm', 'run')
+        r = self.sc([], deletes=['valuation/runs/2026-12-01/ABC/result.json'], verify=True)
+        self.assertFalse(r['ok']); self.assertTrue(any('RULES 34' in p for p in r['problems']), r)
+        self.assertIn('valuation/runs/2026-12-01/ABC/result.json', tree(self.r))
+
+    def test_ignored_named_file_is_committed(self):
+        """book_sync names data/trades.json, which .gitignore skips: a named file is still committed."""
+        w(self.r, 'ignored/trades.json', '[]\n')
+        self.assertTrue(self.sc(['ignored/trades.json'])['ok']); self.assertIn('ignored/trades.json', tree(self.r))
+
+    def test_data_commit_uses_safe_commit(self):
+        import nightly
+        w(self.r, 'valuation/runs/2026-12-02/ABC/result.json', '{"t": 1}\n')
+        w(self.r, 'valuation/b.py', 'other thread staged\n'); g(self.r, 'add', 'valuation/b.py')
+        nightly.data_commit('2026-12-02', root=self.r)
+        self.assertIn('valuation/runs/2026-12-02/ABC/result.json', tree(self.r))
+        self.assertEqual(show(self.r, 'valuation/b.py'), 'b1\n')
+        self.assertIn(sc.TRAILER, g(self.r, 'log', '-1', '--format=%B').stdout)
+
+    def test_cli_refuses_commit_all(self):
+        self.assertEqual(sc.main(['-am', 'msg']), 2)
+        self.assertEqual(sc.main(['-a', '-m', 'msg']), 2)
+
+
+class Hook(unittest.TestCase):
+    def test_plain_commit_refused_by_hook(self):
+        env = dict(os.environ); env.pop('SAFE_COMMIT', None)
+        r = subprocess.run([sys.executable, os.path.join(ROOT, 'routines', 'precommit.py'), '--hook'], capture_output=True, text=True, env=env)
+        self.assertEqual(r.returncode, 1); self.assertIn('safe_commit.py', r.stderr)
+
+    def test_hook_text_passes_flag(self):
+        sys.path.insert(0, os.path.join(ROOT, 'routines')); import git_hooks
+        self.assertIn('precommit.py" --hook', git_hooks.HOOK)
+
+    def test_vgit_refuses_add(self):
+        r = subprocess.run(['sh', os.path.join(HERE, 'vgit.sh'), 'add', 'valuation/x.py'], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 1); self.assertIn('refused', r.stderr)
+
+    def test_vgit_commit_all_refused(self):
+        r = subprocess.run(['sh', os.path.join(HERE, 'vgit.sh'), 'commit', '-am', 'x'], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 2); self.assertIn('COMMIT REFUSED', r.stderr)
+
+
+if __name__ == '__main__':
+    unittest.main()

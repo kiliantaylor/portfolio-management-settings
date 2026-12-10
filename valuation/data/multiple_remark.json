@@ -1,0 +1,604 @@
+{
+ "about": "Spot-derived exit-multiple legs re-marked at each close by multiple_remark.py (Kilian 2026-12-02). Legs not listed are forecaster or judgment multiples and stay as booked. struck = the close the booked multiple was set on. rounds = the round each entry was written for; held = legs of that round that stay as booked, with why. name_update.py finish refuses a round whose entry is stale (multiple_remark.spec_problems).",
+ "names": {
+  "ABT": [
+   {
+    "metric": "P/E",
+    "mode": "k_rule",
+    "x": "pe",
+    "own": "ABT",
+    "peers": [
+     "MDT",
+     "BSX",
+     "SYK",
+     "BDX",
+     "ZBH",
+     "TMO",
+     "DHR",
+     "JNJ",
+     "SHL.DE",
+     "4543.T",
+     "7733.T"
+    ],
+    "struck": "2026-10-23",
+    "k_booked": 0.8,
+    "gap_struck": 1.043349,
+    "gap_struck_src": "own 17.57x / peer median 16.84x at the struck close (the booked peer_basis)"
+   },
+   {
+    "metric": "EV/EBITDA",
+    "mode": "own",
+    "x": "ev",
+    "own": "ABT",
+    "struck": "2026-10-23"
+   }
+  ],
+  "AMAT": [
+   {
+    "metric": "P/E",
+    "mode": "k_rule",
+    "x": "pe",
+    "own": "AMAT",
+    "peers": [
+     "LRCX",
+     "KLAC",
+     "ASML",
+     "ONTO",
+     "NVMI",
+     "8035.T",
+     "ASM.AS",
+     "6525.T",
+     "7735.T",
+     "6920.T"
+    ],
+    "struck": "2026-11-13",
+    "k_booked": 0.8,
+    "gap_struck": 0.919203,
+    "gap_struck_src": "own 20.08x / peer median 21.845x at the struck close (the booked peer_basis)"
+   },
+   {
+    "metric": "FCF yield",
+    "mode": "peers",
+    "x": "pfcf",
+    "peers": [
+     "LRCX",
+     "KLAC",
+     "ASML",
+     "ONTO",
+     "NVMI",
+     "8035.T",
+     "ASM.AS",
+     "6525.T",
+     "7735.T",
+     "6920.T"
+    ],
+    "struck": "2026-11-13",
+    "note": "peers on 'pfcf' (price / NTM FCF = filed TTM FCF margin x consensus revenue, refreshed nightly by peer_fcf_feed.py; Kilian 2026-12-07 'can you automate this'); non-US listings fall back to price, flagged"
+   }
+  ],
+  "APP": [
+   {
+    "metric": "P/E",
+    "mode": "k_rule",
+    "x": "pe",
+    "own": "APP",
+    "peers": [
+     "META",
+     "GOOGL",
+     "TTD",
+     "MGNI",
+     "PINS",
+     "RDDT"
+    ],
+    "struck": "2026-11-23",
+    "k_booked": 0.8,
+    "gap_struck": 0.880518,
+    "gap_struck_src": "own 18.35x / peer median 20.84x at the struck close (the booked peer_basis)"
+   }
+  ],
+  "AVGO": [
+   {
+    "metric": "P/E",
+    "mode": "own",
+    "x": "pe",
+    "own": "AVGO",
+    "struck": "2026-11-18"
+   },
+   {
+    "metric": "FCF yield",
+    "mode": "follow",
+    "follow": "P/E#0",
+    "struck": "2026-11-18"
+   }
+  ],
+  "BKNG": [
+   {
+    "metric": "P/E",
+    "mode": "k_rule",
+    "x": "pe",
+    "own": "BKNG",
+    "peers": [
+     "EXPE",
+     "AMS.MC",
+     "ABNB"
+    ],
+    "struck": "2026-10-23",
+    "k_booked": 0.8,
+    "gap_struck": 0.878214,
+    "gap_struck_src": "own 12.98x / peer median 14.78x at the struck close (the booked peer_basis)"
+   }
+  ],
+  "COHR": [
+   {
+    "metric": "P/E",
+    "mode": "k_rule",
+    "x": "pe",
+    "own": "COHR",
+    "peers": [
+     "FN",
+     "AAOI",
+     "CRDO",
+     "CIEN",
+     "MTSI"
+    ],
+    "struck": "2026-11-03",
+    "k_booked": 0.8,
+    "gap_struck": 0.933484,
+    "gap_struck_src": "own 20.63x / peer median 22.1x at the struck close (the booked peer_basis)"
+   }
+  ],
+  "CRDO": [
+   {
+    "metric": "FCF yield",
+    "mode": "peers",
+    "x": "pfcf",
+    "peers": [
+     "ALAB",
+     "MRVL",
+     "AVGO",
+     "LITE",
+     "MTSI",
+     "CIEN",
+     "RMBS"
+    ],
+    "struck": "2026-11-16",
+    "note": "peers on 'pfcf' (price / NTM FCF = filed TTM FCF margin x consensus revenue, refreshed nightly by peer_fcf_feed.py; Kilian 2026-12-07 'can you automate this'); non-US listings fall back to price, flagged"
+   }
+  ],
+  "DY": [
+   {
+    "metric": "P/E",
+    "mode": "k_rule",
+    "x": "pe",
+    "own": "DY",
+    "peers": [
+     "MTZ",
+     "PWR",
+     "PRIM",
+     "MYRG"
+    ],
+    "struck": "2026-11-24",
+    "k_booked": 0.8,
+    "gap_struck": 0.710801,
+    "gap_struck_src": "own 10.2x / peer median 14.35x at the struck close (the booked peer_basis)"
+   },
+   {
+    "metric": "EV/EBITDA",
+    "mode": "k_rule",
+    "x": "ev",
+    "own": "DY",
+    "peers": [
+     "PRIM",
+     "MYRG"
+    ],
+    "struck": "2026-11-02",
+    "w": {
+     "DY": 0.712969
+    },
+    "w_src": "DY market cap 6,666.9 / pro-forma EV 9,350.9 at the 2026-11-02 close (the booked peer_basis: 221.05 x 30.16M + net debt 2,479.7 + supplier finance 204.3); PRIM and MYRG from runs/2026-11-02/DY/peers.json",
+    "k_booked": 0.8,
+    "gap_struck": 0.681463,
+    "gap_struck_src": "own 9,350.9 / 990.7 = 9.4387x / PRIM-MYRG median 13.8506x (runs/2026-11-02/DY/peers.json) at the struck close (the booked peer_basis); 13.8506 x 0.681463^0.8 = 10.19x as booked before the 1.0011 growth term"
+   }
+  ],
+  "GOOGL": [
+   {
+    "metric": "P/E",
+    "mode": "k_rule",
+    "x": "pe@2027-01-01",
+    "own": "GOOGL",
+    "peers": [
+     "MSFT",
+     "AMZN",
+     "RDDT",
+     "META",
+     "APP"
+    ],
+    "struck": "2026-10-23",
+    "note": "CY2027 basis as booked (FY2026 consensus carries stake gains)",
+    "k_booked": 0.8,
+    "gap_struck": 1.0014,
+    "gap_struck_src": "own 21.46x / peer median 21.43x at the struck close (the booked peer_basis)"
+   },
+   {
+    "segment": "Google Services",
+    "mode": "peers",
+    "x": "pe@2027-01-01",
+    "peers": [
+     "META",
+     "RDDT",
+     "APP",
+     "NFLX"
+    ],
+    "struck": "2026-10-23"
+   },
+   {
+    "segment": "Google Cloud",
+    "mode": "peers",
+    "x": "pe@2027-01-01",
+    "peers": [
+     "MSFT",
+     "AMZN",
+     "ORCL"
+    ],
+    "struck": "2026-10-23"
+   },
+   {
+    "segment": "Alphabet-level costs",
+    "mode": "follow",
+    "follow": "Google Services",
+    "struck": "2026-10-23"
+   },
+   {
+    "segment": "Other Bets",
+    "mode": "follow",
+    "follow": "P/E#0",
+    "follow_part": "peer",
+    "struck": "2026-10-23"
+   }
+  ],
+  "INTC": [
+   {
+    "metric": "P/E",
+    "mode": "k_rule",
+    "x": "pe",
+    "own": "INTC",
+    "peers": [
+     "AMD",
+     "QCOM",
+     "NVDA",
+     "AVGO",
+     "MRVL"
+    ],
+    "struck": "2026-11-23",
+    "k_booked": 0.8,
+    "gap_struck": 2.104072,
+    "gap_struck_src": "own 46.5x / peer median 22.1x at the struck close (the booked peer_basis)"
+   }
+  ],
+  "NFLX": [
+   {
+    "metric": "P/E",
+    "mode": "k_rule",
+    "x": "pe",
+    "own": "NFLX",
+    "peers": [
+     "DIS",
+     "SONY",
+     "META",
+     "GOOGL",
+     "AMZN",
+     "SPOT"
+    ],
+    "struck": "2026-12-09",
+    "k_booked": 0.8,
+    "gap_struck": 0.833419,
+    "gap_struck_src": "own 16.21x / peer median 19.45x at the struck close (the booked peer_basis, 2026-12-08 refresh)"
+   }
+  ],
+  "NVDA": [
+   {
+    "metric": "P/E",
+    "mode": "k_rule",
+    "x": "pe",
+    "own": null,
+    "peers": [
+     "AVGO",
+     "TSM",
+     "MRVL",
+     "AMD"
+    ],
+    "struck": "2026-11-17",
+    "note": "own multiple held at its pre-event 15.09x (2026-10-23 close): the key-person and accounting-probe factors (Kilian cards 2026-11-22/23/24) are market-implied from NVDA price moves, so re-marking the own term would count them twice",
+    "k_booked": 0.8,
+    "gap_struck": 0.655659,
+    "gap_struck_src": "own 15.09x / peer median 23.015x at the struck close (the booked peer_basis)"
+   },
+   {
+    "metric": "FCF yield",
+    "mode": "market",
+    "x": "pfcf",
+    "own": null,
+    "struck": "2026-12-04",
+    "note": "market-median k-rule (Kilian cards 2026-12-07 'Market median, k 0.9' and the rebook): yield = M x (own / M)^market_k, M = top-1000 median NTM FCF yield (market_fcf_feed.py); own held at its pre-event 5.9945% (2026-10-23 close) as the P/E leg; replaces the AVGO/TSM/MRVL/AMD peer k-rule booked earlier 12-07"
+   }
+  ],
+  "T": [
+   {
+    "metric": "EV/EBITDA",
+    "mode": "own",
+    "x": "ev",
+    "own": "T",
+    "struck": "2026-11-16"
+   },
+   {
+    "metric": "P/E",
+    "mode": "own",
+    "x": "pe",
+    "own": "T",
+    "struck": "2026-11-16"
+   },
+   {
+    "metric": "FCF yield",
+    "mode": "own",
+    "x": "px",
+    "own": "T",
+    "struck": "2026-11-16"
+   }
+  ],
+  "VST": [
+   {
+    "metric": "EV/EBITDA",
+    "mode": "peers",
+    "x": "ev",
+    "peers": [
+     "CEG",
+     "TLN",
+     "NRG"
+    ],
+    "offset": 1.1,
+    "growth": 0.9782,
+    "struck": "2026-11-04",
+    "note": "Kilian card 2026-11-04 '8.9x, peer median less discount': the peer median re-marks, the 1.1x discount and growth term 0.9782 stay"
+   }
+  ],
+  "AMZN": [
+   {
+    "metric": "P/E",
+    "mode": "k_rule",
+    "x": "pe@2027-01-01",
+    "own": "AMZN",
+    "peers": [
+     "MSFT",
+     "GOOGL",
+     "META"
+    ],
+    "struck": "2026-11-17",
+    "note": "CY2027 Zacks basis as booked (peer refresh at the Nov 17 2026 close); booked 22.75x = k-rule 22.83x x growth factor 0.9964 (exit_growth.py 2026-11-23), the factor rides along",
+    "k_booked": 0.8,
+    "gap_struck": 1.2764,
+    "gap_struck_src": "own 23.97x / peer median 18.78x at the struck close (comps_review_2026_11_18)"
+   },
+   {
+    "segment": "AWS",
+    "mode": "peers",
+    "x": "pe@2027-01-01",
+    "peers": [
+     "MSFT",
+     "ORCL",
+     "GOOGL"
+    ],
+    "struck": "2026-11-17"
+   },
+   {
+    "segment": "Advertising",
+    "mode": "peers",
+    "x": "pe@2027-01-01",
+    "peers": [
+     "META",
+     "GOOGL",
+     "RDDT",
+     "APP"
+    ],
+    "struck": "2026-11-17"
+   },
+   {
+    "segment": "Stores",
+    "mode": "peers",
+    "x": "pe@2027-01-01",
+    "peers": [
+     "WMT",
+     "COST",
+     "MELI",
+     "SE",
+     "SHOP"
+    ],
+    "struck": "2026-11-17"
+   }
+  ],
+  "SNOW": [
+   {
+    "metric": "EV/sales",
+    "mode": "k_rule",
+    "x": "ps",
+    "own": "SNOW",
+    "peers": [
+     "MDB",
+     "DDOG",
+     "NET",
+     "DT",
+     "ESTC"
+    ],
+    "struck": "2026-12-02",
+    "note": "booked 11.94x = peer median 5.52x x (own 14.84 / 5.52)^0.8 x growth factor 0.9803 (Kilian card 2026-12-03 'k = 0.8: 11.94x'); EV/sales re-marked on price/sales (SNOW net cash ~1% of EV), the factor rides along",
+    "k_booked": 0.8,
+    "gap_struck": 2.688406,
+    "gap_struck_src": "own 14.84x / peer median 5.52x at the struck close (the booked peer_basis)"
+   },
+   {
+    "metric": "P/E",
+    "mode": "k_rule",
+    "x": "pe",
+    "own": "SNOW",
+    "peers": [
+     "MDB",
+     "DDOG",
+     "NET",
+     "DT",
+     "ESTC"
+    ],
+    "struck": "2026-12-02",
+    "note": "booked 91.21x = peer median 34.25x x (own 103.97 / 34.25)^0.9 x growth factor 0.9803 (exit_k 0.9)"
+   }
+  ],
+  "META": [
+   {
+    "metric": "P/E",
+    "mode": "peers",
+    "x": "px",
+    "peers": [
+     "GOOGL",
+     "MSFT",
+     "AMZN",
+     "NFLX",
+     "PINS",
+     "RDDT",
+     "APP"
+    ],
+    "struck": "2026-10-23",
+    "note": "booked 18.5x = the 7-peer GAAP TTM median 19.9x less a judgment discount (peer_basis); every peer price in runs/2026-11-24/META/peers.json is the 2026-10-23 close; TTM denominators held ('px'), the discount rides as a ratio"
+   },
+   {
+    "sotp": "Family of Apps",
+    "mode": "follow",
+    "follow": "P/E#0",
+    "struck": "2026-10-23",
+    "note": "FoA EV/EBIT 15.5x = the 18.5x core P/E x (1 - 16.5% tax) (part note): moves with the P/E leg"
+   }
+  ]
+ },
+ "rounds": {
+  "ABT": "2026-11-27",
+  "AMAT": "2026-11-24",
+  "APP": "2026-11-18",
+  "AVGO": "2026-11-20",
+  "BKNG": "2026-11-20",
+  "COHR": "2026-11-23",
+  "CRDO": "2026-12-02",
+  "DY": "2026-11-24",
+  "GOOGL": "2026-11-27",
+  "INTC": "2026-11-24",
+  "NFLX": "2026-12-08",
+  "NVDA": "2026-12-04",
+  "T": "2026-11-16",
+  "VST": "2026-11-19",
+  "AMZN": "2026-12-02",
+  "META": "2026-11-24",
+  "SNOW": "2026-12-02"
+ },
+ "held": {
+  "CRDO": {
+   "P/E#0": "forecaster multiple (agents 2 and 5, pre-growth 23.5x held): not spot-derived",
+   "EV/sales#0": "median of the agents' EV/sales multiples: not spot-derived"
+  },
+  "INTC": {
+   "sotp:": "SOTP part multiples (18x / 15x EV/EBIT) are judgment multiples: not spot-derived"
+  },
+  "AMZN": {
+   "Venture loss add-back": "multiple 1.0 by construction: its ntm_metric is the basis correction 3,064 x (Stores - P/E), re-marked as a coupled segment item"
+  },
+  "GOOGL": {
+   "remaining items 2026-10-19: conglomerate overlay": "overlay on the stakes only (Waymo / Isomorphic stakes are the fixed parts); its note says it is not applied to the loss add-back: no multiple in it"
+  },
+  "SNOW": {
+   "FCF yield#0": "weight 0 cross-check only (Kilian card 2026-12-03 'No FCF yield leg (P/E 0.2)'): not in the target"
+  }
+ },
+ "exit_k": 0.9,
+ "exit_k_note": "Kilian card 2026-12-02 'k 0.9' (wrds/results/exit_multiple_anchor/README.md: k 0.9 vs 0.8 -0.0034 median |log error|, t -5.6, 2005-2024). New rounds strike their k-rule legs at exit_k (METHOD.md 'Exit multiple'); a leg booked at another k carries k_booked + gap_struck.",
+ "market_k": 0.9,
+ "market_k_note": "Kilian card 2026-12-07 'Market median, k 0.9': FCF-yield legs of names without usable peers use mode 'market', yield = M x (own / M)^market_k, M = median NTM FCF yield of the top-1000 US common (market_fcf_feed.py, data/market_fcf/median.json). Evidence wrds/results/nonpeer_fcf_leg/README.md.",
+ "coupled": {
+  "GOOGL": [
+   {
+    "target": "Waymo / Other Bets SOTP",
+    "kind": "adjustment",
+    "fixed": 70560.0,
+    "terms": [
+     {
+      "leg": "Other Bets",
+      "coef": 5174.2366
+     }
+    ],
+    "why": "Waymo loss add-back 9,590.8 x 65% x 0.83 capitalised at the Other Bets multiple (booked 21.43x, the P/E peer median) + stake $70.56B (fixed); cancels the Other Bets loss at the same multiple"
+   },
+   {
+    "target": "remaining items 2026-10-19: Isomorphic Labs",
+    "kind": "adjustment",
+    "fixed": 9520.0,
+    "terms": [
+     {
+      "leg": "Other Bets",
+      "coef": 332.0
+     }
+    ],
+    "why": "Isomorphic loss add-back 0.4B x 0.83 capitalised at the Other Bets multiple (booked 21.43x) + stake $9.52B (fixed)"
+   },
+   {
+    "target": "remaining items 2026-10-19: legal remedies",
+    "kind": "adjustment",
+    "fixed": -8748.0,
+    "terms": [
+     {
+      "leg": "P/E#0",
+      "coef": -237.0766
+     }
+    ],
+    "why": "DOJ search-appeal piece -0.0015 x NTM net income to common 158,051.1 capitalised at the P/E leg (booked 21.45x) + EU DMA -998 and ad tech -7,750 (fixed)"
+   }
+  ],
+  "AMZN": [
+   {
+    "target": "Amazon Leo: loss add-back",
+    "kind": "adjustment",
+    "fixed": 0.0,
+    "terms": [
+     {
+      "leg": "P/E#0",
+      "coef": 1915.0
+     }
+    ],
+    "why": "Leo loss add-back $2.5B x 0.766 capitalised at the P/E leg multiple (booked 22.75x)"
+   },
+   {
+    "target": "Zoox: loss add-back",
+    "kind": "adjustment",
+    "fixed": 0.0,
+    "terms": [
+     {
+      "leg": "P/E#0",
+      "coef": 1149.0
+     }
+    ],
+    "why": "Zoox loss add-back $1.5B x 0.766 capitalised at the P/E leg multiple (booked 22.75x)"
+   },
+   {
+    "target": "Venture loss add-back",
+    "kind": "segment",
+    "fixed": 0.0,
+    "terms": [
+     {
+      "leg": "Stores",
+      "coef": 3064.0
+     },
+     {
+      "leg": "P/E#0",
+      "coef": -3064.0
+     }
+    ],
+    "why": "basis correction -(2,500 + 1,500) x 0.766 x (P/E - Stores): on the SOTP leg the Leo and Zoox losses sit inside Stores, so the add-back moves to the Stores multiple"
+   }
+  ]
+ },
+ "coupled_note": "Items capitalised at a re-marked leg multiple move with it: value = fixed + sum(coef x leg value now); the spec must reproduce the booked item (multiple_remark.coupled_check). Coordinator note 2026-12-02 from the GOOGL model review: the Waymo / Isomorphic add-backs stayed at 21.43x while Other Bets was re-marked. AMZN (2026-12-02): Leo and Zoox add-backs follow P/E#0, the venture basis correction (segment ntm_metric) follows Stores - P/E; the legal-remedies adjustment is driver-built and its formula names segmult_Advertising / segmult_Stores (model_drivers.seg_mults) instead of 18.44 / 39.81, so it moves with those legs."
+}

@@ -1,0 +1,252 @@
+{
+ "symbol": "COHR",
+ "update_date": "2026-11-23",
+ "base": "2026-11-17",
+ "mode": "update",
+ "mode_reason": "base 2026-11-17 is a driver model (no full runs: Kilian 2026-11-04)",
+ "trigger": "Big-4 capex path: NVDA 11-20 gate-clean hs_capex (750.70/1,009.45/1,305.26) replaces older 733/1,080/1,330 path in constant:mkt/dc_capture (shared_inputs.py consumer; Kilian 'fix now' 11-23)",
+ "playbook": "semis",
+ "base_fair_value": 309.6385714996401,
+ "base_fair_value_source": "driver model",
+ "filings_since_base": [],
+ "created_utc": "2026-11-23T18:36Z",
+ "changed_inputs": [
+  "constant:mkt",
+  "driver:dc_capture",
+  "Quarter interest and other income (driver_build.quarters.interest = int_exp, other_income = oth_inc)",
+  "balance.interest_rate",
+  "horizon P/E (NTM) leg 1",
+  "leg 2 EPS (output: the leg-2 margin row x horizon NTM revenue, less interest, after tax, per share)",
+  "adjustment: Marvell-Lumentum after NTM"
+ ],
+ "what_changed": "Shared Big-4 capex path (owner NVDA, round 2026-11-20, gate-clean hs_capex 750.70/1,009.45/1,305.26 $B CY26/27/28; reconciled_inputs.shared_inputs.hs_capex) replaces the older 733/1,080/1,330 in constant:mkt: CY2028 D&C market 87,616 (from CY2027 63,888 x 1,305.26/1,009.45 x 3.5/3.3), CY2029 115,152; CY2025-27 totals unchanged. dc_capture re-derived as the unchanged capacity-bound D&C build (only PhotonLink outside the LTA moves with the market) over the new market; judgment alternatives on constant:mkt and dc_capture re-sized, Goldman +12% (2026-09-25) and CY2028-flat cases added. RULES 29: quarter interest and other income are now driver_build lines (int_exp / oth_inc from driver_models/COHR/interest_rate/cohr_lines.py on the 10-Q Note 8 stack); Q1 FY27 ties to filed GAAP 1.90, non-GAAP 2.09, Zacks 1.80. Date roll to 2026-11-23 re-derives leg 1 at 19.48x (NTM EPS 16.79), leg 2 20.23x on EPS 12.78, Marvell-Lumentum 1,157.4 $M. Research target 309.64 -> 312.17 (+0.82%: roll +0.74%, capex path +0.25%, non-operating lines -0.17%).",
+ "driver_model": true,
+ "flags": [],
+ "gate_rounds": [
+  {
+   "utc": "2026-11-23T22:10Z",
+   "why": "first round"
+  },
+  {
+   "utc": "2026-11-23T22:23Z",
+   "why": "trigger: round-1 fix pass of 28 failures changed changes, comps_review, disagreements, fair_value, long_dated_review, scenarios, driver dc_capture, driver lta_rev, guidance_check rows (Q2 FY27 EPS, first $4B quarter, FY29 op margin, FY27 growth), consensus sources and src 40 speakers; reason: these are the fix agent's own fixes, so the one independent re-check is better than carding the rows or asking for Kilian's gate_accept, which would accept unchecked fixes",
+   "trigger": "round-1 fix pass of 28 failures changed changes, comps_review, disagreements, fair_value, long_dated_review, scenarios, driver dc_capture, driver lta_rev, guidance_check rows (Q2 FY27 EPS, first $4B quarter, FY29 op margin, FY27 growth), consensus sources and src 40 speakers",
+   "reason": "these are the fix agent's own fixes, so the one independent re-check is better than carding the rows or asking for Kilian's gate_accept, which would accept unchecked fixes",
+   "changed": [
+    "model.reconciled_inputs.scenarios",
+    "supervisor.json changes",
+    "supervisor.json comps_review",
+    "supervisor.json disagreements",
+    "supervisor.json fair_value",
+    "supervisor.json long_dated_review",
+    "driver dc_capture (Datacenter & Communications revenue excluding the PhotonLink LTA as a share of the AI-cluster Ethernet optics market)",
+    "driver lta_rev (PhotonLink LTA contracted revenue (~$20B over five years from early CY2028, before realization))",
+    "guidance_check FY2027 pro forma revenue growth (management) FY2027",
+    "guidance_check first $4B revenue quarter (management) FY2028",
+    "guidance_check non-GAAP EPS diluted Q2 FY2027",
+    "guidance_check non-GAAP operating margin (long-term target) FY2029 (>24% 'next 3 to 4 years' from 2025-05-28)",
+    "guidance_check non-GAAP tax rate FY2027",
+    "judgment_alternatives dc_capture",
+    "judgment_alternatives constant:corp",
+    "judgment_alternatives lta_rev",
+    "judgment_alternatives constant:mkt",
+    "judgment_alternatives dc_margin",
+    "judgment_alternatives ind_rev",
+    "judgment_alternatives ind_margin",
+    "judgment_alternatives horizon P/E (NTM) leg 1",
+    "judgment_alternatives dc_mor",
+    "judgment_alternatives hs_self_funded",
+    "judgment_alternatives balance.interest_rate",
+    "judgment_calls_for_kilian #0 (constant:mkt)",
+    "judgment_calls_for_kilian #1 (dc_capture)",
+    "inputs_detail row \"balance.interest_rate\"",
+    "inputs_detail row \"driver:dc_capture\"",
+    "inputs_detail row \"driver:lta_rev\""
+   ]
+  },
+  {
+   "utc": "2026-11-23T22:30Z",
+   "why": "trigger: round-2 fix pass changed model.reconciled_inputs.scenarios (upside/downside stories re-measured from the 2026-11-20 close, Marvell-Lumentum variants -9.70/+24.50) and src 51 timeliness none_newer (Lightwave 55402198 opened: actuals only); reason: these are the fix agent's own fixes, so one independent re-check beats carding them or asking Kilian for gate_accept on unchecked text",
+   "trigger": "round-2 fix pass changed model.reconciled_inputs.scenarios (upside/downside stories re-measured from the 2026-11-20 close, Marvell-Lumentum variants -9.70/+24.50) and src 51 timeliness none_newer (Lightwave 55402198 opened: actuals only)",
+   "reason": "these are the fix agent's own fixes, so one independent re-check beats carding them or asking Kilian for gate_accept on unchecked text",
+   "changed": [
+    "model.reconciled_inputs.scenarios",
+    "judgment_alternatives dc_capture",
+    "judgment_alternatives constant:corp",
+    "judgment_alternatives lta_rev",
+    "judgment_alternatives constant:mkt",
+    "judgment_alternatives dc_margin",
+    "judgment_alternatives ind_rev",
+    "judgment_alternatives ind_margin",
+    "judgment_alternatives horizon P/E (NTM) leg 1",
+    "judgment_alternatives dc_mor",
+    "judgment_alternatives hs_self_funded",
+    "judgment_alternatives balance.interest_rate"
+   ]
+  }
+ ],
+ "fixes": [
+  {
+   "utc": "2026-12-02T23:05Z",
+   "build": "../../attach/project-files/valuation/driver_models/COHR/optics_1202/build.py",
+   "touched": {
+    "paths": [
+     "driver_build.quarters.constants.mkt.10",
+     "driver_build.quarters.constants.mkt.11",
+     "driver_build.quarters.constants.mkt.12",
+     "driver_build.quarters.constants.mkt.13",
+     "driver_build.quarters.constants.mkt.14",
+     "driver_build.quarters.constants.mkt.15",
+     "driver_build.quarters.constants.mkt.6",
+     "driver_build.quarters.constants.mkt.7",
+     "driver_build.quarters.constants.mkt.8",
+     "driver_build.quarters.constants.mkt.9",
+     "driver_build.quarters.constants_note",
+     "drivers.dc_capture.derivation",
+     "drivers.dc_capture.quarters.10",
+     "drivers.dc_capture.quarters.11",
+     "drivers.dc_capture.quarters.12",
+     "drivers.dc_capture.quarters.13",
+     "drivers.dc_capture.quarters.14",
+     "drivers.dc_capture.quarters.15",
+     "drivers.dc_capture.quarters.6",
+     "drivers.dc_capture.quarters.7",
+     "drivers.dc_capture.quarters.8",
+     "drivers.dc_capture.quarters.9",
+     "drivers.dc_capture.source",
+     "drivers.dc_capture.years.0",
+     "drivers.dc_capture.years.1",
+     "drivers.dc_capture.years.2",
+     "inputs_detail.constant:mkt.derivation",
+     "inputs_detail.constant:mkt.source",
+     "inputs_detail.constant:mkt.source_ids.0",
+     "inputs_detail.constant:mkt.source_ids.1",
+     "inputs_detail.constant:mkt.source_ids.10",
+     "inputs_detail.constant:mkt.source_ids.11",
+     "inputs_detail.constant:mkt.source_ids.2",
+     "inputs_detail.constant:mkt.source_ids.3",
+     "inputs_detail.constant:mkt.source_ids.7",
+     "inputs_detail.constant:mkt.source_ids.8",
+     "inputs_detail.constant:mkt.source_ids.9",
+     "inputs_detail.constant:mkt.update_optics_fix",
+     "inputs_detail.constant:mkt.values_by_fy.1",
+     "inputs_detail.constant:mkt.values_by_fy.2"
+    ],
+    "n_paths": 77,
+    "rows": [
+     "constant:mkt",
+     "driver:dc_capture"
+    ],
+    "drivers": [
+     "dc_capture"
+    ],
+    "items": [
+     "constant:mkt",
+     "dc_capture",
+     "horizon P/E (NTM) leg 1",
+     "lta_rev"
+    ],
+    "cards": [
+     0,
+     1,
+     5,
+     6
+    ],
+    "sources": [
+     2,
+     3,
+     4,
+     9,
+     13,
+     22,
+     26,
+     32,
+     36,
+     38,
+     39,
+     40,
+     43,
+     44,
+     45,
+     47,
+     49,
+     52,
+     53,
+     54,
+     57,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75
+    ],
+    "top": [
+     "changes",
+     "fair_value",
+     "key_drivers",
+     "long_dated_review",
+     "reasoning",
+     "summary"
+    ]
+   },
+   "open_before": 6,
+   "model_value_before": 384.05980278792117
+  },
+  {
+   "utc": "2026-12-09T22:36Z",
+   "build": "../../attach/project-files/valuation/runs/2026-11-23/COHR/fixes/tax_cap_1209.py",
+   "touched": {
+    "paths": [
+     "driver_build.quarters.constants.int_exp.5",
+     "driver_build.quarters.constants.int_exp.6",
+     "driver_build.quarters.constants.int_exp.7",
+     "inputs_detail.Quarter interest and other income (driver_build.quarters.interest = int_exp, other_income = oth_inc).derivation",
+     "inputs_detail.Quarter interest and other income (driver_build.quarters.interest = int_exp, other_income = oth_inc).value",
+     "inputs_detail.balance.interest_rate.derivation",
+     "inputs_detail.tax_rate.basis",
+     "inputs_detail.tax_rate.derivation",
+     "inputs_detail.tax_rate.source_ids.0",
+     "inputs_detail.tax_rate.source_ids.1",
+     "inputs_detail.tax_rate.source_ids.2",
+     "years.1.tax_rate",
+     "years.2.tax_rate"
+    ],
+    "n_paths": 13,
+    "rows": [
+     "Quarter interest and other income (driver_build.quarters.interest = int_exp, other_income = oth_inc)",
+     "balance.interest_rate",
+     "tax_rate"
+    ],
+    "drivers": [],
+    "items": [
+     "balance.interest_rate",
+     "tax_rate"
+    ],
+    "cards": [],
+    "sources": [
+     1,
+     34,
+     38,
+     39,
+     59,
+     60,
+     61,
+     62,
+     66,
+     67,
+     76
+    ],
+    "top": []
+   },
+   "open_before": 6,
+   "model_value_before": 338.39941970711413
+  }
+ ]
+}
