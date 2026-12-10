@@ -402,6 +402,11 @@ def dollar_label_tests():
     R.append(check('RULES 47: Oct-2026 "second half of next year" written H2 2028 is refused', r, True, 'RULES 47', r))
     r = run([msg(ctx + sec.replace('consumption.', 'consumption.' + q47.format('H2 2027'))), res('m1')], card(labs, q=q))
     R.append(check('RULES 47: resolved to H2 2027 passes', r, False, reason=r))
+    # RULES 50 (Kilian 2026-12-10, NVDA "Half of TPU growth off ACIE" on an assumed 50%): an unsourced round share is refused
+    r = run([msg(ctx + sec.replace('consumption.', 'consumption, with half of the capex growth passed through.')), res('m1')], card(labs, q=q))
+    R.append(check('RULES 50: an unsourced "half of" in an option is refused', r, True, 'RULES 50', r))
+    r = run([msg(ctx + sec.replace('consumption.', 'consumption, with half of the capex growth passed through (src 12 sizes it at 0.5).')), res('m1')], card(labs, q=q))
+    R.append(check('RULES 50: the share sourced beside it passes', r, False, reason=r))
     return R
 
 
