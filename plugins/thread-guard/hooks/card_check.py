@@ -300,28 +300,10 @@ def zero_move_card(msg, labels, inp=None, valuation=True):
         if ed not in sys.path: sys.path.insert(0, ed)
         import zero_move as Z
     except Exception: return []
-    opts = [(str(o.get('label', '')), str(o.get('consequence', ''))) for o in (inp or {}).get('options') or [] if isinstance(o, dict)]
-    text = msg or ''
-    starts = sorted((m.start(), m.end(), i) for i, lab in enumerate(labels) for m in [_label_re(lab).search(text)] if m)
-    sec = {labels[i]: text[e:starts[k + 1][0] if k + 1 < len(starts) else len(text)] for k, (s_, e, i) in enumerate(starts)}
-    q = str((inp or {}).get('question', ''))
-    P = []
-    if valuation:
-        # the card first (what Kilian reads); an option whose card line prints no target or effect falls back to its message section
-        texts = [f'{l} {c}' if any(x is not None for x in Z.option_moves([f'{l} {c}'])[0]) else f'{l} {c} {sec.get(l, "")}' for l, c in opts]
-        why = Z.text_zero_move(texts)
-        if why: P.append(f'zero-move card: {why}. Trace it: python3 {ed}/zero_move.py trace D SYM. If the change does not carry through '
-                         f'the model path, fix the model and re-size; if it does, decide it yourself (zero_move.py decide) and say so in one line')
-    for lab, w in Z.text_wrong(q + '\n' + text, opts + [(l, sec.get(l, '')) for l, _ in opts]):
-        P.append(f'option "{lab}" is flatly wrong for the row: {w}; when one valid option is left, book it and say so, no card')
-    if valuation:  # AMZN Leo 2026-12-10: an option against management's own stated figure needs a source that disputes it
-        for lab, w in Z.mgmt_problems(q + '\n' + text, [(l, f'{c} {sec.get(l, "")}') for l, c in opts]):
-            P.append(f'option "{lab}" {w}')
-    for lab in Z.quantity_missing(q, opts):
-        P.append(f'option "{lab}": the card is about a figure, so its card line must say the level of that figure it books '
-                 f'(e.g. "FY2028 margin 11.8%", "Q4 adds 440k"), not only its target effect')
-    return list(dict.fromkeys(P))
-
+    if hasattr(Z, 'hook_problems'):  # the live copy (CRDO card 2, 2026-12-10): a fix there reaches threads whose plugin is older
+        try: return Z.hook_problems(msg, labels, inp, valuation, _label_re)
+        except Exception: pass
+    return []
 
 # ---------- transcript ----------
 
