@@ -561,15 +561,32 @@ def is_repost(path, inp):
             if b.get('type') == 'tool_use': uses.append(b)
             elif b.get('type') == 'tool_result': results[b.get('tool_use_id')] = b
     ok = lambda u: u.get('id') in results and not results[u['id']].get('is_error')
-    key, ids, withdrawn = _card_key(inp), set(), set()
+    key, ids, withdrawn, olds = _card_key(inp), set(), set(), {}
     for u in uses:
         i = u.get('input') or {}
         if u.get('name') == CARD_TOOL and ok(u) and _card_key(i) == key:
             c = results[u['id']].get('content')
-            ids.update(CMSG.findall(c if isinstance(c, str) else json.dumps(c)))
+            for m in CMSG.findall(c if isinstance(c, str) else json.dumps(c)): ids.add(m); olds[m] = i
         elif u.get('name') == CLOSE_TOOL and ok(u) and i.get('chose') is None and i.get('message_id'):
             withdrawn.add(i['message_id'])
-    return bool(ids & withdrawn)
+    hit = ids & withdrawn
+    if hit and all(rules51_fix(olds[m], inp) for m in hit):
+        return False  # RULES 51 correction (DY card 1, 2026-12-10): the withdrawn copy failed RULES 51 on its own card text, this one fixes it
+    return bool(hit)
+
+
+def rules51_fix(old, new):
+    """True when the withdrawn card `old` fails RULES 51 on its own card text (option quantities, a flatly wrong option, management's
+    figure) and `new`, the same question and labels, fails none of those: the re-post only adds what RULES 51 requires."""
+    try:
+        ed = os.environ.get('ESTIMATE_CHECK_DIR', '/mnt/project-files/valuation')
+        if ed not in sys.path: sys.path.insert(0, ed)
+        import zero_move as Z
+        labs = lambda x: [str(o.get('label', '')) for o in x.get('options') or [] if isinstance(o, dict)]
+        P = lambda x: [p for p in Z.hook_problems('', labs(x), x, valuation=False, label_re=_label_re)]
+        return bool(P(old)) and not P(new)
+    except Exception:
+        return False
 
 
 # ---------- cloud threads: no transcript on disk ----------
