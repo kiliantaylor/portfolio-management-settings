@@ -262,6 +262,17 @@ META = re.compile(r"\b(?:catch|catches|caught|refuse|refuses|flag|flags|detect|d
                   r"(?:weak spots?|false blocks?|gaps?)\b", re.I)  # describes what a weak-spot check does
 META_PASSIVE = re.compile(r"\b(?:weak spots?|false blocks?|gaps?)\b[^.\n]{0,30}?\b(?:is|are)\s+(?:still\s+|now\s+|also\s+)?"
                           r"(?:refused|caught|flagged|blocked|stopped)\b", I)
+# False blocks named as a goal or as what a step looks for ("replaying past posts for false blocks", "keep false blocks as low
+# as missed ones", "avoid false blocks"), not as one that exists; stripped before the gap tests, so a real gap in the same
+# sentence ("..., but it can still falsely block X") is still caught (12-18 replay review: a status line and a brief's goal).
+FB_GOAL = re.compile(r"\b(?:for|avoid\w*|reduc\w*|minimi[sz]\w*|keep\w*|cut\w*|fewer|without|prevent\w*|limit\w*|zero)\s+"
+                     r"(?:any\s+|new\s+|more\s+|other\s+)?false(?:ly)?[- ](?:blocks?|refusals?|alarms?|positives?|stops?)\b"
+                     r"(?:\s+as\s+(?:low|few|rare|much|little)\s+as\b)?", I)
+# A step the flow still asks of the session or a person ("the gate reports what it still needs", "the batch still needs
+# independent verdicts", "still needs your merge") is no gap in a check; stripped like FB_GOAL (12-18 replay review).
+STEP_NEED = re.compile(r"\b(?:reports?|shows?|tells?|lists?|says?|asks?\s+for)\s+(?:me\s+|us\s+)?what\s+(?:it|they|the\s+\w+)\s+still\s+needs?\b"
+                       r"|\bstill\s+needs?\s+(?:an?\s+|the\s+|its\s+|your\s+|his\s+|Kilian's\s+)?(?:independent\s+|reviewer'?s?\s+)*"
+                       r"(?:verdicts?|reviews?|reviewers?|answers?|approval|merges?|re-?reads?|sign-?off)\b", I)
 ASKED = re.compile(r"^\W*(?:Kilian|you|he|she|they)\s+(?:asked|wondered|questioned|raised|pointed out)\b", I)
 CHECK_TALK = re.compile(r"\b(?:check|checks|checker|hook|hooks|rule|rules|guard|gate)\b", I)
 RULE_DESC = re.compile(r"\bas long as\b|\bprovided (?:that )?\b|\bonly (?:if|when|with|once|after)\b|\bcounts? (?:as|when)\b|\bdescribed as\b|\b(?:is|are) refused (?:when|if|unless)\b", I)  # states the rule, not a gap
@@ -273,14 +284,15 @@ FINDING = re.compile(r"^\s*[✓✱○]|\bor (?:a )?(?:real|false alarm|genuine)\
 # In a brief (a hand-off to another session), naming a weak spot is how the fix is asked for: a sentence that asks for the
 # work, or is followed by one that does, is the brief, not a leftover (coordinator 2026-12-17: two briefs to build this very
 # rule were refused; Kilian 2026-12-17 "avoid false positives as much as false negatives").
-FIX_VERB = r"(?:fix|build|stop|make|add|write|close|remove|tighten|change|rework|rewrite|catch|handle|cover|block|refuse|allow|let|test|replay|check|verify)"
+FIX_VERB = r"(?:fix|clear|resolve|build|stop|make|add|write|close|remove|tighten|change|rework|rewrite|catch|handle|cover|block|refuse|allow|let|test|replay|check|verify)"
 # A brief asks for the fix when the gap sentence is itself an order to fix it ("Fix the hook so it also checks cards.",
 # "Please make the check cover cards: today it only checks posts.") or the very next sentence orders the fix of that gap
 # ("The hook only checks posts. Fix that."; "... Make it cover cards too."). An order is a sentence that starts with the verb.
 ASK_LEAD = re.compile(r"^\W*(?:(?:please|also|then|now|and)\W+)*" + FIX_VERB + r"\b", I)
 # an order that covers every gap the brief lists ("Please fix each cause", "fix them all", "fix all of these")
-ASK_ALL = re.compile(r"^\W*(?:(?:please|also|then|now|and)\W+)*" + FIX_VERB + r"\b[^.\n]{0,20}?\b(?:each|every|all|them|these|those|"
-                     r"both|the above)\b", I)
+# 12-18 replay review: an order may follow a time clause ("After PR 180 merges, clear whatever remains")
+ASK_ALL = re.compile(r"^\W*(?:(?:after|once|when)\b[^,.\n]{0,60},\s*)?(?:(?:please|also|then|now|and)\W+)*" + FIX_VERB +
+                     r"\b[^.\n]{0,20}?\b(?:each|every|all|them|these|those|both|the above|whatever (?:remains|is left)|the rest)\b", I)
 ASK_THAT = re.compile(r"^\W*(?:(?:please|also|then|now|and)\W+)*" + FIX_VERB + r"\b.*\b(?:it|this|that|these|those|them|the gap|this gap|that gap)\b", I)
 
 
@@ -323,6 +335,7 @@ def fixable_risks(raw, brief=False):
                       or (k and sents[k - 1].rstrip().endswith((';', ':')) and ASK_LEAD.search(sents[k - 1]))): continue  # "Fix X; today ..." 
         talk = {x.lower() for x in CHECK_TALK.findall(sent)}
         if talk == {'gate'} and re.search(r'\bround\b', sent, I): talk = set()   # a valuation round's gate is a step, not a check
+        sent = STEP_NEED.sub(' ', FB_GOAL.sub(' ', sent))
         if FALSE_BLOCK.search(sent) or PASS_GAP.search(sent) or (WEAK_SPOT.search(sent) and talk):
             out.append(sent.strip()[:120])
     return out
@@ -385,7 +398,7 @@ VIEW_WEAK = re.compile(
     r"\b(?:un(?:substantiated|proven|confirmed|validated|tested)|anecdotal|speculative)\b"
     r"|\bnot\s+(?:yet\s+|been\s+)?(?:substantiated|proven|confirmed|validated|established|backed|(?:statistically\s+)?significant)\b"
     r"|\b(?:too|very)\s+(?:few|small|thin|noisy|early|weak)\b|\bsmall\s+sample\b|\bonly\s+\d+\s+(?:prints|quarters|observations|"
-    r"data points|events|samples|years)\b|\b\d+\s+prints\b|\bnear[- ]zero\b|\b(?:low|weak|no)\s+(?:correlation|evidence|signal|"
+    r"data points|events|samples|years)\b|\b\d+\s+prints\b|\bnear[- ]zero\b(?![- ](?:cost|costs|usage|tokens?|spend|effort|time|overhead|load|fees?|price)\b)|\b(?:low|weak|no)\s+(?:correlation|evidence|signal|"
     r"track record)\b|\bnot enough\s+(?:evidence|data|history|prints|proof)\b|\binsufficient\s+(?:evidence|data|history)\b", I)
 VIEW_DISMISS = re.compile(
     r"\b(?:ignor\w*|discount\w*|dismiss\w*|disregard\w*|set (?:it |this |that )?aside|put (?:it |this |that )?aside|shelv\w*)\b"
@@ -398,7 +411,9 @@ VIEW_DISMISS = re.compile(
 VIEW_AFFIRM = re.compile(
     r"\bin proportion\b|\bnot (?:the same as )?wrong\b|\b(?:never|don't|do not|not|won't|shouldn't)\s+(?:mean\s+(?:we\s+)?)?"
     r"(?:ignore|discount|dismiss|disregard|set aside)\b|\bstill\s+(?:act|count|use|weigh|lean|size|carr)\w*\b|\brather than\s+"
-    r"(?:ignor|discount|dismiss|disregard)\w*\b|\bact(?:ing)? on it\b", I)
+    r"(?:ignor|discount|dismiss|disregard)\w*\b|\bact(?:ing)? on it\b"
+    # 12-18: describing a check change ("no longer reads as weak evidence", "no longer counts as dismissing a view")
+    r"|\bno\s+longer\s+(?:reads?|counts?|is\s+(?:read|counted|treated))\s+as\b", I)
 
 
 def dismissed_views(raw):
@@ -410,6 +425,9 @@ def dismissed_views(raw):
     out = []
     t = re.sub(r'```.*?```', ' ', _norm(raw), flags=re.S)
     t = re.sub(r'`[^`\n]*`', ' ', t)
+    t = QUOTED_MENTION.sub(' ', t)   # 12-18: a named or example quote is a mention; scare quotes on a claim are not
+    # 12-18: a link's text names where it goes ("[the model update you set aside](#cmsg_...)"), not a view being dismissed
+    t = re.sub(r'\[[^\]\n]{1,200}\]\((?:#[\w/-]+|https?://[^)\s]+|\.\.\.)\)', ' ', t)
     for sent in re.split(r'(?<=[.!?])\s+|\n', t):
         if VIEW_AFFIRM.search(sent): continue
         if VIEW_DIRECT.search(sent) or (VIEW_WEAK.search(sent) and VIEW_DISMISS.search(sent)): out.append(sent.strip()[:120])

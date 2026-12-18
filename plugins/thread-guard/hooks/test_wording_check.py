@@ -425,6 +425,17 @@ def main():
     assert W.fixable_risks('- Plugin hooks: backtest cost, found work, weak spot, wording, stop.') == []
     assert W.fixable_risks("34 were right and 21 were false blocks. I'm fixing one here and the rest go to a fix thread.") == []
     assert W.fixable_risks('21 were false blocks. They still need a fix.')
+    # 12-18 replay review: false blocks as a goal or as what a step looks for are no report; a real one beside it still is
+    assert W.fixable_risks('Running the full test suite and replaying past posts for false blocks now.') == []
+    assert W.fixable_risks("Keep false blocks as low as missed ones; test against today's cases.", brief=True) == []
+    assert W.fixable_risks('Avoid false positives as much as missed ones.') == []
+    assert W.fixable_risks('Testing for false blocks now, but it can still falsely block a routine card.')
+    assert W.fixable_risks('The wording check gives false positives on splits.')
+    # a step the flow asks for is no gap; an order after a time clause covers the gaps it follows
+    assert W.fixable_risks('Trying the merge of PR 181 now so the gate reports what it still needs.') == []
+    assert W.fixable_risks('Batch a27 still needs independent verdicts from the gate reviewer.') == []
+    assert W.fixable_risks('The check still needs a fix for scheduled tasks.')
+    assert W.fixable_risks('PR 131 is held by the gate on wrongful refusals in the wording check. After PR 180 merges, clear whatever remains, then merge PR 131.', brief=True) == []
     assert W.fixable_risks('The weak spot in the check is that it fails open.')
     # an audit finding about an item inside a model is not a claim that a name was never covered; claims about the name still are
     for t in ('In the Nov 24 Applied Materials update, the interest-expense swap still has no reasoned estimate.',
@@ -531,6 +542,18 @@ def main():
               'The CRDO sizing is left for the next update until quotes come in.', 'AMAT is not sized yet, until the open.'):
         assert _park(t), t                                                                      # refuse
     n += 5
+    # 12-18: usage cost wording and a link's text are not a dismissed view; real dismissals still are
+    for t in ('**Your reviews, near zero cost:** [the model update you set aside](#cmsg_01Ab)',
+              'Each review is near-zero cost, so we run them all.'):
+        assert not W.dismissed_views(t), t                                                       # allow
+    for t in ('11 prints with near-zero correlation, so we ignore it.', 'Our CRDO read is unconfirmed, so we set it aside.'):
+        assert W.dismissed_views(t), t                                                           # refuse
+    n += 4
+    # 12-18: describing the check change, with named or example quotes, passes; scare quotes on a claim do not
+    assert not W.dismissed_views('"Near zero cost" describes usage and no longer reads as weak evidence, and a link\'s text '
+                                 'like "the model update you set aside" no longer counts as dismissing a view.')                # allow
+    assert W.dismissed_views('The CRDO read is "unconfirmed", so we ignore it.')                                               # refuse
+    n += 2
     print(f'OK {n} checks')
 
 
