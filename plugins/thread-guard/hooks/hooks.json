@@ -301,6 +301,11 @@
           },
           {
             "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" class_check.py",
+            "timeout": 40
+          },
+          {
+            "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" check_change_gate.py",
             "timeout": 600
           }
@@ -328,6 +333,11 @@
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" weak_spot_check.py",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" class_check.py",
+            "timeout": 15
           }
         ]
       },
@@ -347,6 +357,16 @@
           {
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" relay_choices_check.py",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__memory__memory_write|mcp__memory__memory_append|mcp__memory__memory_str_replace",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" class_check.py",
             "timeout": 10
           }
         ]
