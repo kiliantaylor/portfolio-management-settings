@@ -1,0 +1,508 @@
+{
+ "as_of": "2026-12-18",
+ "live_quotes_as_of": "2026-12-19T01:16Z",
+ "sizing_mode": "max_sharpe",
+ "vol_target_x": 1.0232,
+ "re_sized_pass": false,
+ "turnover_lambda": 0.035,
+ "gamma_star": 2.8564,
+ "book": 20894.0,
+ "dry_run": null,
+ "note": "Per held name: shares held vs the risk-parity target (x times normal under the vol target), the lot and what set it, and for every trim and add rung the rule that set its price (by), what tests refused adds above it (passed_over: [highest, lowest] scan price) and any hold on it. Written by review.py on every run; the last pass of a run wins.",
+ "names": {
+  "NFLX": {
+   "summary": "held 23 sh vs target 24.9 sh; lot 2 sh; no add level: the scan range ends (60% from the last price); first trim 23 sh at 71.20 (+15.7%)",
+   "last": 61.53,
+   "held": 23,
+   "target_shares": 24.91,
+   "target_shares_at_normal_sizing": 24.34,
+   "held_vs_target": -1.91,
+   "target_weight": 0.0733,
+   "cap_weight": 0.1382,
+   "pinned_at_cap": false,
+   "vol_target_x": 1.0232,
+   "turnover_lambda": 0.035,
+   "gamma_star": 2.8564,
+   "book": 20894.0,
+   "lot": {
+    "lot": 2,
+    "set_by": "the target's move over a one-sigma one-week price move (IV30, 5.7%)",
+    "band": 0.014,
+    "target_noise_normal": 0.0137,
+    "changes": 10,
+    "floor": 0.01
+   },
+   "noise_floor_one_week": 0.0566,
+   "take_profit_ev": 71.2,
+   "stop_loss": 39.2716,
+   "entry_below": 58.050000000000004,
+   "entry_below_open_now": false,
+   "trim": [
+    {
+     "price": 71.2,
+     "shares": 23,
+     "total_after": 0,
+     "pct_from_last": 0.1572,
+     "due_now": false,
+     "by": "expected-value take-profit 71.20: above it the 12-month expected return is below the cash rate, every share left goes",
+     "scan_price": 71.22,
+     "target_at_price": 0,
+     "lot_at_price": {
+      "lot": 2,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 5.7%)"
+     },
+     "holds": null
+    }
+   ],
+   "trim_chain_ends": "every share is sold",
+   "add": [],
+   "add_chain_ends": "the scan range ends (60% from the last price)",
+   "add_refused_below_last_rung": null,
+   "name_holds": null,
+   "today": {
+    "action": "hold",
+    "trade_shares": 0,
+    "reason": "one more dollar here is worth +0.3% a year, inside the no-trade band (-3.5% to +3.51%); risk-parity target 24.9 sh, 1.9 sh above the 23 sh after today: a further add needs the target less the turnover penalty (3.5% a year per dollar moved, 22.3 sh here at today's price) to reach 24 sh, and it is 2.6 sh"
+   }
+  },
+  "NVDA": {
+   "summary": "held 16 sh vs target 5.3 sh; lot 1 sh; no add level: the scan range ends (60% from the last price); first trim 7 sh at 141.22 (+0.0%)",
+   "last": 141.22,
+   "held": 16,
+   "target_shares": 5.31,
+   "target_shares_at_normal_sizing": 5.19,
+   "held_vs_target": 10.69,
+   "target_weight": 0.0359,
+   "cap_weight": 0.1316,
+   "pinned_at_cap": false,
+   "vol_target_x": 1.0232,
+   "turnover_lambda": 0.035,
+   "gamma_star": 2.8564,
+   "book": 20894.0,
+   "lot": {
+    "lot": 1,
+    "set_by": "one share",
+    "band": 0.0278,
+    "target_noise_normal": 0.0272,
+    "changes": 10,
+    "floor": 0.01
+   },
+   "noise_floor_one_week": 0.0717,
+   "take_profit_ev": 248.53,
+   "stop_loss": 87.5553,
+   "entry_below": 160.36,
+   "entry_below_open_now": true,
+   "trim": [
+    {
+     "price": 141.22,
+     "shares": 7,
+     "total_after": 9,
+     "pct_from_last": 0.0,
+     "due_now": true,
+     "by": "now: the target at today's price is below the holding by at least one lot",
+     "scan_price": 141.22,
+     "target_at_price": 9,
+     "lot_at_price": {
+      "lot": 1,
+      "set_by": "one share"
+     },
+     "holds": null
+    },
+    {
+     "price": 151.35,
+     "shares": 1,
+     "total_after": 8,
+     "pct_from_last": 0.0717,
+     "due_now": false,
+     "by": "the target falls to 8 sh (held less one lot) at 142.28, lifted to the one-week noise floor (+7.2%)",
+     "scan_price": 142.28,
+     "target_at_price": 8,
+     "lot_at_price": {
+      "lot": 1,
+      "set_by": "one share"
+     },
+     "holds": null
+    },
+    {
+     "price": 169.82,
+     "shares": 1,
+     "total_after": 7,
+     "pct_from_last": 0.2025,
+     "due_now": false,
+     "by": "the target falls to 7 sh (held less one lot) at 169.82",
+     "scan_price": 169.82,
+     "target_at_price": 7,
+     "lot_at_price": {
+      "lot": 1,
+      "set_by": "one share"
+     },
+     "holds": null
+    }
+   ],
+   "trim_chain_ends": "three rungs shown",
+   "add": [],
+   "add_chain_ends": "the scan range ends (60% from the last price)",
+   "add_refused_below_last_rung": null,
+   "name_holds": null,
+   "today": {
+    "action": "trim",
+    "trade_shares": -7,
+    "reason": "one more dollar here is worth -11.6% a year, below the -3.5% a year it costs to sell (a loss sale: no tax saving counted; wash sale, 6 sh bought since 2026-12-04, so the loss moves to those shares' basis; incl. the 3.5% turnover penalty); risk-parity target 5.3 sh"
+   }
+  },
+  "AMAT": {
+   "summary": "held 3 sh vs target 2.7 sh; lot 1 sh; no add level: the scan range ends (60% from the last price); first trim 3 sh at 404.42 (+23.2%)",
+   "last": 328.26001,
+   "held": 3,
+   "target_shares": 2.66,
+   "target_shares_at_normal_sizing": 2.6,
+   "held_vs_target": 0.34,
+   "target_weight": 0.0418,
+   "cap_weight": 0.0869,
+   "pinned_at_cap": false,
+   "vol_target_x": 1.0232,
+   "turnover_lambda": 0.035,
+   "gamma_star": 2.8564,
+   "book": 20894.0,
+   "lot": {
+    "lot": 1,
+    "set_by": "one share",
+    "band": 0.0151,
+    "target_noise_normal": 0.0147,
+    "changes": 10,
+    "floor": 0.01
+   },
+   "noise_floor_one_week": 0.096,
+   "take_profit_ev": 404.42,
+   "stop_loss": 139.4047,
+   "entry_below": null,
+   "entry_below_open_now": true,
+   "trim": [
+    {
+     "price": 404.42,
+     "shares": 3,
+     "total_after": 0,
+     "pct_from_last": 0.232,
+     "due_now": false,
+     "by": "expected-value take-profit 404.42: above it the 12-month expected return is below the cash rate, every share left goes",
+     "scan_price": 404.58,
+     "target_at_price": 0,
+     "lot_at_price": {
+      "lot": 1,
+      "set_by": "one share"
+     },
+     "holds": null
+    }
+   ],
+   "trim_chain_ends": "every share is sold",
+   "add": [],
+   "add_chain_ends": "the scan range ends (60% from the last price)",
+   "add_refused_below_last_rung": null,
+   "name_holds": null,
+   "today": {
+    "action": "hold",
+    "trade_shares": 0,
+    "reason": "one more dollar here is worth -0.8% a year, inside the no-trade band (-3.5% to +3.51%); risk-parity target 2.7 sh"
+   }
+  },
+  "ABT": {
+   "summary": "held 20 sh vs target 29.3 sh; lot 2 sh; no add level: the scan range ends (60% from the last price); first trim 20 sh at 114.54 (+9.2%)",
+   "last": 104.93,
+   "held": 20,
+   "target_shares": 29.29,
+   "target_shares_at_normal_sizing": 28.62,
+   "held_vs_target": -9.29,
+   "target_weight": 0.1471,
+   "cap_weight": 0.1779,
+   "pinned_at_cap": false,
+   "vol_target_x": 1.0232,
+   "turnover_lambda": 0.035,
+   "gamma_star": 2.8564,
+   "book": 20894.0,
+   "lot": {
+    "lot": 2,
+    "set_by": "the target's move over a one-sigma one-week price move (IV30, 4.1%)",
+    "band": 0.0174,
+    "target_noise_normal": 0.017,
+    "changes": 10,
+    "floor": 0.01
+   },
+   "noise_floor_one_week": 0.0412,
+   "take_profit_ev": 114.54,
+   "stop_loss": 75.4356,
+   "entry_below": null,
+   "entry_below_open_now": true,
+   "trim": [
+    {
+     "price": 114.54,
+     "shares": 20,
+     "total_after": 0,
+     "pct_from_last": 0.0916,
+     "due_now": false,
+     "by": "expected-value take-profit 114.54: above it the 12-month expected return is below the cash rate, every share left goes",
+     "scan_price": 114.64,
+     "target_at_price": 0,
+     "lot_at_price": {
+      "lot": 1,
+      "set_by": "one share"
+     },
+     "holds": null
+    }
+   ],
+   "trim_chain_ends": "every share is sold",
+   "add": [],
+   "add_chain_ends": "the scan range ends (60% from the last price)",
+   "add_refused_below_last_rung": null,
+   "name_holds": {
+    "big_miss": {
+     "fiscal_quarter": "Dec 2026",
+     "ours_eps": 1.4846,
+     "street_eps": 1.64,
+     "gap_pct": -9.5,
+     "ours_note": "auto from model 2026-11-27 (runs/2026-11-27/ABT/supervisor.json): engine Q4 FY2026 EPS 1.485 (the model Sheet's; EBIT 3,352, tax 15.5%) + Zacks measure: company adjusted diluted EPS (excludes intangible amortization and specified items; stock comp not excluded) (model: Abbott adjusted operating earn",
+     "street_source": "Nasdaq.com next-report text (Zacks consensus)",
+     "next_report": "2027-01-28",
+     "computed_D": "2026-12-18",
+     "basis_flags": [
+      "guide_unchecked"
+     ],
+     "block_from": "2026-12-18",
+     "block_until": "2027-01-29",
+     "expected_miss": true,
+     "reason": "our Dec 2026 EPS 1.48 is 9% below the Street 1.64: adds wait until after that print (2027-01-28)",
+     "source": "expected_miss.py (Kilian 2026-10-30 card)"
+    }
+   },
+   "today": {
+    "action": "hold",
+    "trade_shares": 0,
+    "reason": "one more dollar here is worth +1.1% a year, inside the no-trade band (-3.5% to +3.51%); adds paused: our Dec 2026 EPS 1.48 is 9% below the Street 1.64: adds wait until after that print (2027-01-28); risk-parity target 29.3 sh, 9.3 sh above the 20 sh after today: a further add needs the target less the turnover penalty (3.5% a year per dollar moved, 30.5 sh here at today's price) to reach 21 sh, and it is -1.2 sh"
+   }
+  },
+  "T": {
+   "summary": "held 98 sh vs target 123.2 sh; lot 5 sh; no add level: the scan range ends (60% from the last price); first trim 98 sh at 26.32 (+11.4%)",
+   "last": 23.62,
+   "held": 98,
+   "target_shares": 123.2,
+   "target_shares_at_normal_sizing": 120.41,
+   "held_vs_target": -25.2,
+   "target_weight": 0.1393,
+   "cap_weight": 0.1525,
+   "pinned_at_cap": false,
+   "vol_target_x": 1.0232,
+   "turnover_lambda": 0.035,
+   "gamma_star": 2.8564,
+   "book": 20894.0,
+   "lot": {
+    "lot": 5,
+    "set_by": "the target's move over a one-sigma one-week price move (IV30, 3.8%)",
+    "band": 0.0139,
+    "target_noise_normal": 0.0136,
+    "changes": 10,
+    "floor": 0.01
+   },
+   "noise_floor_one_week": 0.0382,
+   "take_profit_ev": 26.32,
+   "stop_loss": 15.8732,
+   "entry_below": null,
+   "entry_below_open_now": true,
+   "trim": [
+    {
+     "price": 26.32,
+     "shares": 98,
+     "total_after": 0,
+     "pct_from_last": 0.1143,
+     "due_now": false,
+     "by": "expected-value take-profit 26.32: above it the 12-month expected return is below the cash rate, every share left goes",
+     "scan_price": 26.34,
+     "target_at_price": 0,
+     "lot_at_price": {
+      "lot": 4,
+      "set_by": "the target's move over a one-sigma one-week price move (IV30, 3.8%)"
+     },
+     "holds": null
+    }
+   ],
+   "trim_chain_ends": "every share is sold",
+   "add": [],
+   "add_chain_ends": "the scan range ends (60% from the last price)",
+   "add_refused_below_last_rung": null,
+   "name_holds": null,
+   "today": {
+    "action": "hold",
+    "trade_shares": 0,
+    "reason": "one more dollar here is worth +0.8% a year, inside the no-trade band (-3.7% to +3.51%); risk-parity target 123.2 sh, 25.2 sh above the 98 sh after today: a further add needs the target less the turnover penalty (3.5% a year per dollar moved, 103.9 sh here at today's price) to reach 99 sh, and it is 19.3 sh"
+   }
+  },
+  "CRDO": {
+   "summary": "held 6 sh vs target 3.8 sh; lot 1 sh; no add level: the scan range ends (60% from the last price); first trim 1 sh at 102.41 (+0.0%)",
+   "last": 102.41,
+   "held": 6,
+   "target_shares": 3.84,
+   "target_shares_at_normal_sizing": 3.75,
+   "held_vs_target": 2.16,
+   "target_weight": 0.0188,
+   "cap_weight": 0.0688,
+   "pinned_at_cap": false,
+   "vol_target_x": 1.0232,
+   "turnover_lambda": 0.035,
+   "gamma_star": 2.8564,
+   "book": 20894.0,
+   "lot": {
+    "lot": 1,
+    "set_by": "one share",
+    "band": 0.0102,
+    "target_noise_normal": 0.0089,
+    "changes": 10,
+    "floor": 0.01
+   },
+   "noise_floor_one_week": 0.134,
+   "take_profit_ev": 176.89,
+   "stop_loss": 28.0235,
+   "entry_below": null,
+   "entry_below_open_now": true,
+   "trim": [
+    {
+     "price": 102.41,
+     "shares": 1,
+     "total_after": 5,
+     "pct_from_last": 0.0,
+     "due_now": true,
+     "by": "now: the target at today's price is below the holding by at least one lot",
+     "scan_price": 102.41,
+     "target_at_price": 5,
+     "lot_at_price": {
+      "lot": 1,
+      "set_by": "one share"
+     },
+     "holds": null
+    },
+    {
+     "price": 116.13,
+     "shares": 1,
+     "total_after": 4,
+     "pct_from_last": 0.134,
+     "due_now": false,
+     "by": "the target falls to 4 sh (held less one lot) at 112.39, lifted to the one-week noise floor (+13.4%)",
+     "scan_price": 112.39,
+     "target_at_price": 4,
+     "lot_at_price": {
+      "lot": 1,
+      "set_by": "one share"
+     },
+     "holds": null
+    },
+    {
+     "price": 150.29,
+     "shares": 1,
+     "total_after": 3,
+     "pct_from_last": 0.4675,
+     "due_now": false,
+     "by": "the target falls to 3 sh (held less one lot) at 150.29",
+     "scan_price": 150.29,
+     "target_at_price": 3,
+     "lot_at_price": {
+      "lot": 1,
+      "set_by": "one share"
+     },
+     "holds": null
+    }
+   ],
+   "trim_chain_ends": "three rungs shown",
+   "add": [],
+   "add_chain_ends": "the scan range ends (60% from the last price)",
+   "add_refused_below_last_rung": null,
+   "name_holds": null,
+   "today": {
+    "action": "trim",
+    "trade_shares": -1,
+    "reason": "one more dollar here is worth -7.1% a year, below the -3.5% a year it costs to sell (a loss sale: no tax now, and no harvest value is counted; incl. the 3.5% turnover penalty); risk-parity target 3.8 sh"
+   }
+  },
+  "INTC": {
+   "summary": "held 16 sh vs target 11.4 sh; lot 1 sh; no add level: the scan range ends (60% from the last price); first trim 2 sh at 58.80 (+0.0%)",
+   "last": 58.8,
+   "held": 16,
+   "target_shares": 11.38,
+   "target_shares_at_normal_sizing": 11.12,
+   "held_vs_target": 4.62,
+   "target_weight": 0.032,
+   "cap_weight": 0.0883,
+   "pinned_at_cap": false,
+   "vol_target_x": 1.0232,
+   "turnover_lambda": 0.035,
+   "gamma_star": 2.8564,
+   "book": 20894.0,
+   "lot": {
+    "lot": 1,
+    "set_by": "one share",
+    "band": 0.0102,
+    "target_noise_normal": 0.0059,
+    "changes": 10,
+    "floor": 0.01
+   },
+   "noise_floor_one_week": 0.0895,
+   "take_profit_ev": 91.13,
+   "stop_loss": 25.5064,
+   "entry_below": 58.67,
+   "entry_below_open_now": false,
+   "trim": [
+    {
+     "price": 58.8,
+     "shares": 2,
+     "total_after": 14,
+     "pct_from_last": 0.0,
+     "due_now": true,
+     "by": "now: the target at today's price is below the holding by at least one lot",
+     "scan_price": 58.8,
+     "target_at_price": 14,
+     "lot_at_price": {
+      "lot": 1,
+      "set_by": "one share"
+     },
+     "holds": null
+    },
+    {
+     "price": 76.44,
+     "shares": 1,
+     "total_after": 13,
+     "pct_from_last": 0.3,
+     "due_now": false,
+     "by": "the target falls to 13 sh (held less one lot) at 76.44",
+     "scan_price": 76.44,
+     "target_at_price": 13,
+     "lot_at_price": {
+      "lot": 1,
+      "set_by": "one share"
+     },
+     "holds": null
+    },
+    {
+     "price": 83.94,
+     "shares": 1,
+     "total_after": 12,
+     "pct_from_last": 0.4275,
+     "due_now": false,
+     "by": "the target falls to 12 sh (held less one lot) at 83.94",
+     "scan_price": 83.94,
+     "target_at_price": 12,
+     "lot_at_price": {
+      "lot": 1,
+      "set_by": "one share"
+     },
+     "holds": null
+    }
+   ],
+   "trim_chain_ends": "three rungs shown",
+   "add": [],
+   "add_chain_ends": "the scan range ends (60% from the last price)",
+   "add_refused_below_last_rung": null,
+   "name_holds": null,
+   "today": {
+    "action": "trim",
+    "trade_shares": -2,
+    "reason": "the book vol target stepped down: sells back to 14 sh (held x new x / old x, not below its target), not held back by the tax or turnover band; risk-parity target 11.4 sh"
+   }
+  }
+ }
+}
